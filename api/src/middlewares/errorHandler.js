@@ -18,7 +18,7 @@ export function errorHandler(err, req, res, next) {
     return;
   }
 
-  if (err instanceof SyntaxError && 'body' in err) {
+  if (err.type === 'entity.parse.failed') {
     res.status(400).json({ error: { code: 'INVALID_JSON', message: 'El cuerpo de la solicitud no es JSON válido' } });
     return;
   }

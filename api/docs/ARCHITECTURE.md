@@ -1,0 +1,136 @@
+# Arquitectura de Movi API
+
+Documento de referencia para las próximas etapas de desarrollo. Define las capas, las reglas
+obligatorias, el plan de archivos por módulo y el flujo de autenticación.
+
+## 1. Capas y responsabilidades
+
+```
+route → validate → controller → service → repository → MySQL
+```
+
+| Capa | Puede | No puede |
+|---|---|---|
+| **route** | Declarar el path HTTP, encadenar middlewares (`auth`, `requireRole`, `validate`, rate limiters) y apuntar al controller. | Contener lógica de negocio ni acceso a datos. |
+| **validate** (middleware) | Parsear `body`/`params`/`query` con Zod y normalizar la entrada. | Acceder a la base ni aplicar reglas de negocio. |
+| **controller** | Leer `req.user`, `req.validated`, llamar al service y devolver la respuesta HTTP (status + JSON). | Escribir SQL, manejar transacciones ni tomar decisiones de negocio. |
+| **service** | Orquestar la lógica de negocio, abrir transacciones (`withTransaction`), llamar a uno o más repositories, lanzar `AppError`. | Conocer `req`/`res` ni escribir SQL directamente. |
+| **repository** | Ejecutar queries parametrizadas contra MySQL y mapear filas (snake_case) a objetos de dominio (camelCase). | Contener lógica de negocio ni validaciones de reglas. |
+
+El `controller` solo traduce HTTP ↔ service. Toda regla de negocio vive en `service`. Todo SQL
+vive en `repository`.
+
+## 2. Reglas obligatorias
+
+- **`business_id` siempre sale de `req.user`** (cargado desde el JWT por el middleware `auth`).
+  Nunca se acepta desde `body`, `params` o `query`.
+- **Solo queries parametrizadas** (`?`). Nunca se concatena SQL con valores de entrada.
+- **Los repositories reciben `conn = pool` como último parámetro**, para poder correr dentro de
+  una transacción (`withTransaction`) o con el pool directamente en lecturas simples.
+- **Toda operación que toca stock o genera movimientos corre dentro de `withTransaction`**,
+  bloqueando las filas involucradas con `SELECT ... FOR UPDATE` antes de modificarlas.
+- **`variants.stock` solo se modifica desde `stock.service.js`**. Ningún otro service escribe esa
+  columna directamente.
+- **`sales.paid_amount` es la suma de `sale_payments` activos.** Se recalcula dentro de la misma
+  transacción que registra cada cobro o anulación de pago.
+- **Los movimientos nunca se borran.** Se anulan cambiando su `status` a `'voided'`. Recuperar un
+  movimiento anulado recalcula el stock afectado, no reinserta el movimiento original.
+- **Los montos se manejan como `string` (DECIMAL) o centavos (enteros), nunca con `float`**, para
+  no perder precisión.
+- **Formato de error uniforme**: `{ error: { code, message, details? } }` en todas las respuestas
+  de error (ver `middlewares/errorHandler.js`).
+- **Convención de nombres**: código (identificadores, variables, funciones) en inglés; mensajes
+  de usuario en español; JSON de la API en `camelCase`; columnas de la base en `snake_case`, con
+  el mapeo entre ambos a cargo del repository correspondiente.
+
+## 3. Plan de archivos por módulo (futuro)
+
+| Módulo | Route | Controller | Service | Repository | Validator |
+|---|---|---|---|---|---|
+| **auth** | `auth.routes.js` | `auth.controller.js` | `auth.service.js` | `users.repository.js`, `businesses.repository.js` | `auth.validator.js` |
+| **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `categories.validator.js` |
+| **attributes** | `attributes.routes.js` | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `attributes.validator.js` |
+| **products** | `products.routes.js` | `products.controller.js` | `products.service.js` | `products.repository.js`, `variants.repository.js` | `products.validator.js` |
+| **movements** (ingreso, egreso, historial, anular, papelera, recuperar) | `movements.routes.js` | `movements.controller.js` | `movements.service.js` | `movements.repository.js` | `movements.validator.js` |
+| **sales** (venta, entrega, devolución/cambio) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js` | `sales.validator.js` |
+| **payments** | `payments.routes.js` | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
+
+Transversales (no asociados a un módulo HTTP):
+
+- `services/stock.service.js`: único punto de escritura de `variants.stock`.
+- `utils/codeGenerator.js`: generación de códigos/SKUs.
+- `utils/money.js`: utilidades para manejo de montos como string/centavos.
+- `constants/enums.js`: enums compartidos (roles, status de movimiento, métodos de pago, etc.).
+- `middlewares/rateLimit.js`: límites de tasa por endpoint sensible (login, creación masiva, etc.).
+- `scripts/create-user.js`: script de línea de comandos para crear usuarios/negocios iniciales.
+
+## 4. Roles y control de acceso
+
+Existen dos roles: **`admin`** y **`seller`** (vendedor), definidos en `constants/enums.js`
+(`ROLES.ADMIN`, `ROLES.SELLER`).
+
+- El acceso a un negocio se valida mediante la tabla `user_businesses` (relación usuario ↔
+  negocio ↔ rol dentro de ese negocio) junto con `users.active` (el usuario debe estar activo).
+- El middleware `auth` carga `req.user = { id, businessId, role }`.
+- El middleware `requireRole(...roles)` se usa en las rutas que requieren un rol específico (por
+  ejemplo, operaciones administrativas solo para `admin`).
+- Ningún endpoint de negocio debe asumir el rol o el `businessId` desde otro lugar que no sea
+  `req.user`.
+
+## 5. Autenticación
+
+### Flujo de login
+
+Cada negocio tiene su propio panel (PWA), que envía el **slug del negocio** junto con las
+credenciales. `POST /api/v1/auth/login` (`services/auth.service.js#login`):
+
+1. Busca el negocio por `slug` (`businesses.repository.js#findBySlug`).
+2. Busca el usuario por `email` (`users.repository.js#findByEmail`).
+3. Compara la contraseña con `bcrypt.compare`. **Si el email no existe**, igual se corre
+   `bcrypt.compare` contra un hash dummy generado una sola vez al cargar el módulo, para que el
+   tiempo de respuesta no permita distinguir si el email existe (mitigación de timing attack).
+4. Verifica que el usuario esté activo (`users.active = 1`) y que tenga una membresía vigente en
+   `user_businesses` para ese negocio (`users.repository.js#findMembership`).
+5. Si falla cualquiera de los pasos 2 a 4, la respuesta es **siempre la misma**: `401
+   INVALID_CREDENTIALS`, sin indicar si falló el email, la contraseña, el negocio o que el
+   usuario está inactivo.
+6. Si todo es válido, firma un JWT (HS256, `JWT_SECRET`, expiración `JWT_EXPIRES_IN`).
+
+### Payload del token
+
+```json
+{ "sub": 123, "businessId": 45, "role": "admin" }
+```
+
+`sub` es el id del usuario, `businessId` el negocio para el que se autenticó. El `role` del
+token es **informativo únicamente**: no se usa para autorizar nada, porque el middleware `auth`
+siempre revalida el rol contra la base en cada request (ver abajo).
+
+### Validación en cada request
+
+El middleware `auth` (`middlewares/auth.js`), además de verificar la firma y la expiración del
+token, **consulta la base en cada request**:
+
+1. Verifica el JWT. Token ausente o malformado → `401 UNAUTHORIZED`. Expirado → `401
+   TOKEN_EXPIRED`. Firma inválida → `401 INVALID_TOKEN`.
+2. Busca el usuario por `sub` y exige que esté activo (`users.repository.js#findById`).
+3. Busca la membresía vigente en `user_businesses` para `businessId`
+   (`users.repository.js#findMembership`).
+4. Si el usuario no existe, está inactivo, o no tiene membresía → `401 UNAUTHORIZED`.
+5. `req.user = { id, businessId, role }`, con **`role` leído de la base**, no del token. Esto
+   garantiza que un cambio de rol (o la baja de un usuario) tenga efecto inmediato, sin esperar a
+   que expire un token ya emitido.
+
+`requireRole(...roles)` lanza `403 FORBIDDEN` si `req.user.role` no está en la lista permitida.
+
+### Catálogo de errores de auth
+
+| Código | HTTP | Cuándo |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | Body de `/auth/login` inválido (email, password o businessSlug con formato incorrecto). |
+| `INVALID_CREDENTIALS` | 401 | Email, contraseña, negocio o membresía incorrectos, o usuario inactivo (nunca se distingue cuál). |
+| `UNAUTHORIZED` | 401 | Token ausente, o válido pero el usuario/membresía ya no existen o el usuario está inactivo. |
+| `TOKEN_EXPIRED` | 401 | El JWT venció. |
+| `INVALID_TOKEN` | 401 | El JWT tiene firma inválida o está malformado. |
+| `FORBIDDEN` | 403 | El rol de `req.user` no está permitido para ese endpoint (`requireRole`). |
+| `TOO_MANY_ATTEMPTS` | 429 | Se superó el límite de intentos de `POST /auth/login` (`loginLimiter`). |

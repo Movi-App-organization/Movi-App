@@ -6,16 +6,12 @@ stock o de productos queda registrado como un movimiento con fecha, hora y usuar
 
 ## Requisitos
 
-- Node.js >= 20
+- Node.js >= 24
 - MySQL 8
 
 ## Instalación
 
-Este paquete es parte de un workspace de npm: la instalación se hace desde la raíz del repo, no
-desde `api/`.
-
 ```powershell
-cd ..
 npm install
 ```
 
@@ -50,20 +46,49 @@ curl http://localhost:3000/api/v1/health
 curl http://localhost:3000/api/v1/health/db
 ```
 
-## Deploy en Hostinger
+## Probar el login
 
-Hostinger exige un `package.json` en la raíz del repositorio (no permite elegir una subcarpeta),
-por eso el repo está armado como workspace de npm con `api` como único paquete.
+```powershell
+curl -X POST http://localhost:3000/api/v1/auth/login -H "Content-Type: application/json" -d '{\"email\":\"a@b.com\",\"password\":\"la-contraseña\",\"businessSlug\":\"verda\"}'
+```
+
+```powershell
+curl http://localhost:3000/api/v1/auth/me -H "Authorization: Bearer <token>"
+```
+
+## Crear el primer usuario
+
+`scripts/create-user.js` crea (o actualiza) un negocio, un usuario y su membresía. Pide la
+contraseña por consola si no se pasa `--password` (no se muestra en pantalla ni se loguea nunca).
+
+Modo normal (se conecta a la base definida en `.env`):
+
+```powershell
+node scripts/create-user.js --business-slug verda --business-name "Verda Clothing" --email a@b.com --name "Nombre" --role admin
+```
+
+Agregá `--reset-password` para cambiar la contraseña de un usuario que ya existe.
+
+Modo `--sql` (no se conecta a la base; imprime los `INSERT` para pegar en phpMyAdmin cuando no
+hay acceso remoto a MySQL):
+
+```powershell
+node scripts/create-user.js --business-slug verda --business-name "Verda Clothing" --email a@b.com --name "Nombre" --role admin --sql
+```
+
+## Deploy en Hostinger
 
 Configuración de la app Node.js en el panel de Hostinger:
 
-- **Entry file**: `api/src/server.js`
+- **Directorio raíz**: `api`
+- **Entry file**: `src/server.js`
 - **Build command**: vacío (no hay paso de build)
-- **Node.js version**: 20 o 22
+- **Node.js version**: 24.x
 - **Variables de entorno**: se cargan desde el panel de Hostinger (las mismas claves que
-  `.env.example`), nunca desde un archivo `.env` subido al servidor.
+  `.env.example`, sin `PORT`: Hostinger lo asigna), nunca desde un archivo `.env` subido al
+  servidor.
 
-La futura PWA (carpeta `app/`) no forma parte de este workspace: se despliega por separado.
+La PWA (deploy separado) no forma parte de este paquete.
 
 ## Documentación
 

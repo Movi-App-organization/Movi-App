@@ -4,7 +4,7 @@
   "description": "API REST multinegocio de Movi App",
   "main": "src/server.js",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=24" },
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js"
