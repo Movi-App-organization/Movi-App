@@ -26,6 +26,13 @@ export const pool = mysql.createPool({
   allowPublicKeyRetrieval: env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL,
 });
 
+// @@session.time_zone depende del SO del servidor MySQL (por defecto 'SYSTEM'), no de la opción
+// `timezone` de mysql2 (que solo afecta cómo el driver convierte Date<->string). Sin esto,
+// CURRENT_TIMESTAMP/NOW() de cada conexión nueva guardaría en hora local del servidor en vez de UTC.
+pool.on('connection', (connection) => {
+  connection.query("SET time_zone = '+00:00'");
+});
+
 export async function ping() {
   const conn = await pool.getConnection();
   try {

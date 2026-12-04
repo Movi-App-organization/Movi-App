@@ -62,6 +62,26 @@ export async function existsByCode(code, businessId, conn = pool) {
   return rows.length > 0;
 }
 
+export async function findByIdsWithProductActive(ids, businessId, conn = pool) {
+  if (ids.length === 0) return [];
+
+  const placeholders = ids.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT v.id, v.active, v.product_id, p.active AS product_active
+     FROM variants v
+     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+     WHERE v.business_id = ? AND v.id IN (${placeholders})`,
+    [businessId, ...ids],
+  );
+
+  return rows.map((row) => ({
+    id: row.id,
+    active: Boolean(row.active),
+    productId: row.product_id,
+    productActive: Boolean(row.product_active),
+  }));
+}
+
 export async function create({ businessId, productId, code, price }, conn) {
   const [result] = await conn.query(
     'INSERT INTO variants (business_id, product_id, code, price, stock) VALUES (?, ?, ?, ?, 0)',

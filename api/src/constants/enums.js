@@ -11,3 +11,7 @@ export const MOVEMENT_TYPES = Object.freeze({
   SALE: 'sale',
   RETURN: 'return',
 });
+
+// Zona horaria del negocio (fija, no DST). La base guarda todo en UTC (ver pool.on('connection')
+// en config/db.js); los filtros de fecha de movimientos convierten día local -> rango UTC con esto.
+export const BUSINESS_UTC_OFFSET = '-03:00';

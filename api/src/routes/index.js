@@ -5,6 +5,7 @@ import categoriesRoutes from './categories.routes.js';
 import attributesRoutes, { attributeValuesRouter } from './attributes.routes.js';
 import productsRoutes from './products.routes.js';
 import variantsRoutes from './variants.routes.js';
+import movementsRoutes from './movements.routes.js';
 
 const router = Router();
 
@@ -15,5 +16,6 @@ router.use('/attributes', attributesRoutes);
 router.use('/attribute-values', attributeValuesRouter);
 router.use('/products', productsRoutes);
 router.use('/variants', variantsRoutes);
+router.use('/movements', movementsRoutes);
 
 export default router;

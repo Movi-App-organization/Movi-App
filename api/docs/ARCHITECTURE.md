@@ -57,7 +57,7 @@ vive en `repository`.
 | **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `catalog.validator.js` |
 | **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
 | **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
-| **movements** (ingreso, egreso, historial, anular, papelera, recuperar) | `movements.routes.js` | `movements.controller.js` | `movements.service.js` | `movements.repository.js` | `movements.validator.js` |
+| **movements** (ingreso, egreso, historial ✅; anular, papelera, recuperar quedan para una etapa posterior) | `movements.routes.js` | `movements.controller.js` | `movements.service.js` | `movements.repository.js`, `variants.repository.js` | `movements.validator.js` |
 | **sales** (venta, entrega, devolución/cambio) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js` | `sales.validator.js` |
 | **payments** | `payments.routes.js` | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
 
@@ -184,3 +184,57 @@ nada).
 - Un error en cualquier paso de la validación o de la escritura revierte **toda** la transacción,
   incluidos los cambios de `name`/`price`/etc. ya "aplicados" antes del error dentro de la misma
   llamada.
+
+## 7. Movimientos: ingreso, egreso e historial
+
+### Zona horaria
+
+MySQL guarda `created_at` con `DEFAULT CURRENT_TIMESTAMP`, que depende de `@@session.time_zone`,
+**no** de la opción `timezone` de `mysql2` (esa opción solo controla cómo el driver convierte
+`Date` ↔ string al enviar/leer parámetros, nunca lo que el propio servidor calcula para
+`NOW()`/`CURRENT_TIMESTAMP`). Por default `@@session.time_zone` es `'SYSTEM'`, es decir la zona
+del sistema operativo del servidor MySQL. Por eso `config/db.js` fuerza, en cada conexión nueva
+del pool (`pool.on('connection', ...)`), `SET time_zone = '+00:00'`: toda la base (local y
+Hostinger) guarda siempre en UTC, sin depender de la configuración del servidor.
+
+El negocio opera en `BUSINESS_UTC_OFFSET` (`constants/enums.js`, fijo en `'-03:00'`, sin horario de
+verano). Los filtros `from`/`to` de `GET /movements` (fechas `YYYY-MM-DD`) se interpretan como días
+completos en esa zona y se convierten a un rango UTC armando directamente la fecha con el offset:
+`new Date(\`${from}T00:00:00${BUSINESS_UTC_OFFSET}\`)`, dejando que el motor de JS haga la
+conversión (nunca se suman o restan horas a mano). `to` es exclusivo: se usa el inicio del día
+siguiente a `to` en esa misma zona.
+
+### Ingreso (`POST /movements/stock-in`) y egreso (`POST /movements/stock-out`)
+
+Ambos abren una única `withTransaction` y reutilizan `stock.service.js` y
+`movements.repository.js` de la etapa anterior (sin cambios: la columna `movement_items.restock`
+no se usa todavía — queda con su default `1` incluso en egresos; su semántica real es para las
+devoluciones de una etapa futura, donde sí importa si el ítem vuelve o no al stock. La anulación de
+un movimiento decide cómo revertirlo por su `type`, no por `restock`).
+
+- **Ingreso**: `admin` y `seller`. `reason` opcional. Valida que cada `variantId` pertenezca al
+  negocio (`variants.repository.findByIdsWithProductActive`) y que tanto la variante como su
+  producto estén activos → si no, `422 VARIANT_INACTIVE`. Inserta el `movement`
+  (`type: 'stock_in'`) con `details: null`, inserta `movement_items` (`unit_price` = `unitCost`
+  normalizado con `money.js` si vino, si no `null`), llama a `stock.service.increase` y recién
+  ahí hace `UPDATE movements.details = { stockChanges: [...] }` con el resultado.
+- **Egreso**: solo `admin`. `reason` obligatorio. Permite variantes inactivas (sirve para sacar el
+  remanente de algo discontinuado). Mismo flujo con `stock.service.decrease`: si falta stock en
+  cualquier ítem, lanza `409 INSUFFICIENT_STOCK` **antes** de aplicar ningún `UPDATE` de stock; como
+  el `INSERT` del movimiento y sus `movement_items` están en la misma transacción, el rollback los
+  revierte también — no queda ningún rastro del intento fallido.
+- Variantes de otro negocio o inexistentes → `422 INVALID_REFERENCE`.
+
+### Historial (`GET /movements`) y detalle (`GET /movements/:id`)
+
+Lectura para `admin` y `seller`. El listado filtra por `type`, `status` (default `'active'`; la
+papelera de anulados es una etapa futura), `from`/`to`, `userId` y `variantId` — este último
+incluye movimientos donde la variante aparece en `movement_items` **o** en
+`details.stockChanges` (ajustes de stock de una edición de producto), con
+`JSON_CONTAINS(details->'$.stockChanges', JSON_OBJECT('variantId', ?))`. Devuelve
+`itemsCount`/`totalQuantity` por movimiento calculados con una segunda consulta agregada
+(`GROUP BY movement_id` sobre los ids de la página), sin N+1. El detalle arma los `items` con sus
+`values` de atributo con el mismo patrón de dos consultas con `IN` + agrupado en JS que usa
+`products.service.js`.
+
+Un movimiento de otro negocio responde `404 NOT_FOUND` (nunca revela que existe en otro negocio).

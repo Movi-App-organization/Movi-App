@@ -98,6 +98,22 @@ curl http://localhost:3000/api/v1/products -H "Authorization: Bearer <token>"
 curl http://localhost:3000/api/v1/categories -H "Authorization: Bearer <token>"
 ```
 
+## Movimientos (ingreso, egreso, historial)
+
+Ingreso: `admin` y `seller`. Egreso: solo `admin`. Historial y detalle: ambos.
+
+- `POST /api/v1/movements/stock-in` `{ "reason": "Compra a proveedor", "items": [{ "variantId": 1, "quantity": 10, "unitCost": "500.00" }] }`
+- `POST /api/v1/movements/stock-out` `{ "reason": "Rotura", "items": [{ "variantId": 1, "quantity": 2 }] }`
+- `GET /api/v1/movements?type=&status=active&from=&to=&userId=&variantId=&page=1&limit=20`
+- `GET /api/v1/movements/:id` → detalle completo con `items` y sus `values`
+
+`from`/`to` son fechas `YYYY-MM-DD` interpretadas como días completos en la zona del negocio
+(`-03:00`, fija). La base siempre guarda en UTC.
+
+```powershell
+curl -X POST http://localhost:3000/api/v1/movements/stock-in -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{\"items\":[{\"variantId\":1,\"quantity\":10}]}'
+```
+
 ## Crear el primer usuario
 
 `scripts/create-user.js` crea (o actualiza) un negocio, un usuario y su membresía. Pide la
