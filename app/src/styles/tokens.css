@@ -1,0 +1,177 @@
+/*
+ * Tokens del sistema de diseño Movi.
+ * Un negocio con marca propia (ej.: Verda) solo reemplaza la capa --color-primary-*,
+ * --font-sans y --radius-*. Los componentes nunca usan hex directos: siempre var(--token)
+ * o la utilidad de Tailwind mapeada en src/index.css.
+ */
+
+:root {
+  /* Primario · azul (default) */
+  --color-primary-50: #eff5ff;
+  --color-primary-100: #dbe7fe;
+  --color-primary-200: #bfd4fe;
+  --color-primary-300: #93b8fd;
+  --color-primary-400: #6092fa;
+  --color-primary-500: #3b6ff6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4fd8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+
+  /* Éxito · verde */
+  --color-success-50: #ecfdf3;
+  --color-success-100: #d1fadf;
+  --color-success-200: #a6f4c5;
+  --color-success-300: #6ce9a6;
+  --color-success-400: #32d583;
+  --color-success-500: #22c55e;
+  --color-success-600: #16a34a;
+  --color-success-700: #15803d;
+  --color-success-800: #166534;
+  --color-success-900: #14532d;
+
+  /* Peligro · rojo */
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-200: #fecaca;
+  --color-danger-300: #fca5a5;
+  --color-danger-400: #f87171;
+  --color-danger-500: #ef4444;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+  --color-danger-800: #991b1b;
+  --color-danger-900: #7f1d1d;
+
+  /* Advertencia · ámbar */
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-200: #fde68a;
+  --color-warning-300: #fcd34d;
+  --color-warning-400: #fbbf24;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+  --color-warning-800: #92400e;
+  --color-warning-900: #78350f;
+
+  /* Neutros · ink */
+  --color-ink-50: #f7f9fc;
+  --color-ink-100: #f1f5f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-300: #cbd5e1;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #64748b;
+  --color-ink-600: #475569;
+  --color-ink-700: #334155;
+  --color-ink-800: #1e293b;
+  --color-ink-900: #0f172a;
+
+  /* Semánticos */
+  --bg-app: var(--color-ink-50);
+  --bg-surface: #ffffff;
+  --border: var(--color-ink-200);
+  --text: var(--color-ink-900);
+  --text-muted: var(--color-ink-500);
+  --action: var(--color-primary-600);
+  --confirm: var(--color-success-600);
+  --danger: var(--color-danger-600);
+  --warning: var(--color-warning-600);
+  --focus-ring: var(--color-primary-200);
+
+  /* Tipografía */
+  --font-sans:
+    'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --text-display-size: 2rem; /* 32px */
+  --text-display-line: 2.5rem; /* 40px */
+  --text-h1-size: 1.5rem; /* 24px */
+  --text-h1-line: 2rem; /* 32px */
+  --text-h2-size: 1.125rem; /* 18px */
+  --text-h2-line: 1.625rem; /* 26px */
+  --text-body-size: 0.9375rem; /* 15px */
+  --text-body-line: 1.375rem; /* 22px */
+  --text-body-sm-size: 0.875rem; /* 14px */
+  --text-body-sm-line: 1.25rem; /* 20px */
+  --text-caption-size: 0.75rem; /* 12px */
+  --text-caption-line: 1rem; /* 16px */
+  --text-mono-size: 0.8125rem; /* 13px */
+  --text-mono-line: 1.25rem;
+
+  /* Espaciado (base 4) */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.25rem; /* 20 */
+  --space-6: 1.5rem; /* 24 */
+  --space-8: 2rem; /* 32 */
+  --space-10: 2.5rem; /* 40 */
+  --space-12: 3rem; /* 48 */
+
+  /* Radios (default, un negocio con marca propia solo pisa esta capa) */
+  --radius-sm: 0.5rem; /* 8 */
+  --radius-control: 0.625rem; /* 10 */
+  --radius-card: 0.875rem; /* 14 */
+  --radius-pill: 999px;
+
+  /* Sombras */
+  --shadow-sh-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-sh-2: 0 4px 10px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.06);
+  --shadow-sh-3: 0 12px 28px rgba(15, 23, 42, 0.14), 0 4px 8px rgba(15, 23, 42, 0.08);
+
+  /* Movimiento */
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 300ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Tema Verda: solo color primario, tipografía y radios (valores provisorios hasta tener la
+   marca definitiva de Verda). El resto de los tokens (semánticos, espaciado, sombras,
+   movimiento) se heredan sin cambios. */
+[data-theme='verda'] {
+  --color-primary-50: #f1faf4;
+  --color-primary-100: #dcf2e3;
+  --color-primary-200: #bce4c9;
+  --color-primary-300: #8ecfa3;
+  --color-primary-400: #5bb47c;
+  --color-primary-500: #3a9b5f;
+  --color-primary-600: #2f7d4c;
+  --color-primary-700: #26643d;
+  --color-primary-800: #204f33;
+  --color-primary-900: #1a3f29;
+
+  /* Provisorio: Verda no tiene tipografía propia definida todavía. Usamos un serif del
+     sistema (sin cargar una fuente nueva) para diferenciar visualmente el tema mientras se
+     define la marca real de Verda. */
+  --font-sans: Georgia, 'Times New Roman', serif;
+
+  --radius-sm: 0.375rem; /* 6 */
+  --radius-control: 0.375rem; /* 6 */
+  --radius-card: 0.5rem; /* 8 */
+  --radius-pill: 999px;
+}
+
+/* Modo oscuro (propuesta del sistema de diseño, mismos tokens). No se activa por defecto en
+   esta etapa: queda listo para un futuro toggle vía [data-color-scheme='dark']. */
+[data-color-scheme='dark'] {
+  --bg-app: #0b1220;
+  --bg-surface: #111a2e;
+  --border: #1f2a40;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --action: var(--color-primary-500);
+  --confirm: var(--color-success-500);
+  --danger: var(--color-danger-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-slow: 1ms;
+  }
+}
