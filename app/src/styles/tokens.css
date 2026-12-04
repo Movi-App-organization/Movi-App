@@ -129,30 +129,8 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* Tema Verda: solo color primario, tipografía y radios (valores provisorios hasta tener la
-   marca definitiva de Verda). El resto de los tokens (semánticos, espaciado, sombras,
-   movimiento) se heredan sin cambios. */
+/* Tema de Verda: se define en la Semana 4. */
 [data-theme='verda'] {
-  --color-primary-50: #f1faf4;
-  --color-primary-100: #dcf2e3;
-  --color-primary-200: #bce4c9;
-  --color-primary-300: #8ecfa3;
-  --color-primary-400: #5bb47c;
-  --color-primary-500: #3a9b5f;
-  --color-primary-600: #2f7d4c;
-  --color-primary-700: #26643d;
-  --color-primary-800: #204f33;
-  --color-primary-900: #1a3f29;
-
-  /* Provisorio: Verda no tiene tipografía propia definida todavía. Usamos un serif del
-     sistema (sin cargar una fuente nueva) para diferenciar visualmente el tema mientras se
-     define la marca real de Verda. */
-  --font-sans: Georgia, 'Times New Roman', serif;
-
-  --radius-sm: 0.375rem; /* 6 */
-  --radius-control: 0.375rem; /* 6 */
-  --radius-card: 0.5rem; /* 8 */
-  --radius-pill: 999px;
 }
 
 /* Modo oscuro (propuesta del sistema de diseño, mismos tokens). No se activa por defecto en
