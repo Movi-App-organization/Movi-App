@@ -14,8 +14,6 @@ export const pool = mysql.createPool({
   decimalNumbers: false,
   namedPlaceholders: false,
   enableKeepAlive: true,
-  // Necesario cuando el servidor usa el plugin de auth caching_sha2_password sin TLS.
-  allowPublicKeyRetrieval: true,
 });
 
 export async function ping() {
