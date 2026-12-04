@@ -56,7 +56,7 @@ vive en `repository`.
 | **auth** | `auth.routes.js` | `auth.controller.js` | `auth.service.js` | `users.repository.js`, `businesses.repository.js` | `auth.validator.js` |
 | **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `catalog.validator.js` |
 | **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
-| **products** | `products.routes.js` | `products.controller.js` | `products.service.js` | `products.repository.js`, `variants.repository.js` | `products.validator.js` |
+| **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
 | **movements** (ingreso, egreso, historial, anular, papelera, recuperar) | `movements.routes.js` | `movements.controller.js` | `movements.service.js` | `movements.repository.js` | `movements.validator.js` |
 | **sales** (venta, entrega, devolución/cambio) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js` | `sales.validator.js` |
 | **payments** | `payments.routes.js` | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
@@ -140,3 +140,47 @@ token, **consulta la base en cada request**:
 | `INVALID_TOKEN` | 401 | El JWT tiene firma inválida o está malformado. |
 | `FORBIDDEN` | 403 | El rol de `req.user` no está permitido para ese endpoint (`requireRole`). |
 | `TOO_MANY_ATTEMPTS` | 429 | Se superó el límite de intentos de `POST /auth/login` (`loginLimiter`). |
+
+## 6. Productos, variantes y movimientos de catálogo
+
+### Modelo
+
+Un producto (`products`) tiene una categoría y una o más variantes (`variants`): la variante es
+la unidad con precio y stock. Un producto sin variantes reales se modela como **una** variante sin
+valores de atributo. Cada variante puede tener valores de atributo (`variant_values` →
+`attribute_values`); todas las variantes de un mismo producto usan siempre el mismo conjunto de
+atributos (p. ej. Talle + Color), y no puede haber dos variantes del mismo producto con la misma
+combinación de valores (ni activa ni inactiva: si existe una inactiva con esa combinación hay que
+reactivarla, no crear otra).
+
+Los códigos de variante son numéricos de 8 dígitos (`id` del producto con padding a 6 + secuencia
+de variante con padding a 2; pasa a 3 dígitos si el producto supera 99 variantes), generados en
+`utils/codeGenerator.js` después del `INSERT` del producto. Al agregar variantes en una edición, si
+el código generado ya existe en el negocio (por ejemplo porque se editó uno a mano), se incrementa
+la secuencia hasta encontrar uno libre, dentro de la misma transacción.
+
+`variants.stock` solo se modifica desde `services/stock.service.js` (`increase`/`decrease`), que
+exige una conexión de transacción (nunca el pool directo), bloquea las filas con
+`SELECT ... FOR UPDATE` y, en `decrease`, valida que ningún resultado quede negativo **antes** de
+aplicar ningún `UPDATE` (si alguno queda negativo, lanza `409 INSUFFICIENT_STOCK` y no se escribe
+nada).
+
+### Movimientos `product_create` y `product_edit`
+
+- **Alta** (`POST /products`): una sola `withTransaction` — `INSERT products` → variantes con
+  stock 0 → códigos → `variant_values` → `INSERT movements` (`type: 'product_create'`,
+  `reason: null`) → `movement_items` + `stock.increase` solo para las variantes con
+  `initialStock > 0`.
+- **Edición** (`PATCH /products/:id`): una sola `withTransaction`, con `SELECT ... FOR UPDATE` del
+  producto. `reason` es obligatorio. El `movement` `product_edit` guarda en `details`:
+  - `changes`: `{ campo: { before, after } }` para los campos simples del producto.
+  - `variantsUpdated`: `{ variantId, changes: { campo: { before, after } } }` por variante editada.
+  - `variantsAdded`: variantes nuevas (con su `code`, `price`, `valueIds`).
+  - `stockChanges`: `[{ variantId, before, after, delta }]` — `movement_items.quantity` es
+    `UNSIGNED` y no puede guardar el signo de un ajuste, por eso los ajustes de stock
+    (`stockAdjustment`) viven acá, no en `movement_items`. Esta es la fuente que usará la
+    anulación (etapa futura) para revertirlos. Las variantes **agregadas** con `initialStock > 0`
+    sí van en `movement_items` del mismo movimiento (son alta de stock, no un ajuste).
+- Un error en cualquier paso de la validación o de la escritura revierte **toda** la transacción,
+  incluidos los cambios de `name`/`price`/etc. ya "aplicados" antes del error dentro de la misma
+  llamada.

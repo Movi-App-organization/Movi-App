@@ -87,3 +87,15 @@ export async function updateValue(id, businessId, value, conn = pool) {
     businessId,
   ]);
 }
+
+export async function findValuesByIds(ids, businessId, conn = pool) {
+  if (ids.length === 0) return [];
+
+  const placeholders = ids.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT id, attribute_id, value FROM attribute_values WHERE business_id = ? AND id IN (${placeholders})`,
+    [businessId, ...ids],
+  );
+
+  return rows.map((row) => ({ id: row.id, attributeId: row.attribute_id, value: row.value }));
+}

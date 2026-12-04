@@ -70,6 +70,30 @@ Escritura (`POST`/`PATCH`): solo `admin`. Sin `DELETE` en esta etapa.
 - `POST /api/v1/attributes/:id/values` `{ "value": "XL" }`
 - `PATCH /api/v1/attribute-values/:id` `{ "value": "XL" }`
 
+## Productos y variantes
+
+Crear producto: `admin` y `seller`. Editar: solo `admin`. Leer: ambos. Sin `DELETE` (se
+desactiva con `active: false`).
+
+- `GET /api/v1/products?q=&categoryId=&active=&page=1&limit=20` → `{ items, page, limit, total }`
+- `GET /api/v1/products/:id` → producto + categoría + variantes con sus valores
+- `GET /api/v1/variants/by-code/:code` → variante + producto
+- `POST /api/v1/products`
+  ```json
+  { "name": "Remera básica", "categoryId": 1, "variants": [
+    { "valueIds": [1, 3], "price": "9999.99", "initialStock": 10 }
+  ] }
+  ```
+- `PATCH /api/v1/products/:id` (`reason` obligatorio, 3–255 caracteres)
+  ```json
+  { "reason": "Ajuste de precio y stock", "name": "Remera básica V2",
+    "variants": { "update": [{ "id": 1, "price": "10999.99", "stockAdjustment": 5 }] } }
+  ```
+
+```powershell
+curl http://localhost:3000/api/v1/products -H "Authorization: Bearer <token>"
+```
+
 ```powershell
 curl http://localhost:3000/api/v1/categories -H "Authorization: Bearer <token>"
 ```
