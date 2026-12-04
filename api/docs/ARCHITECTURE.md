@@ -42,14 +42,20 @@ vive en `repository`.
 - **Convención de nombres**: código (identificadores, variables, funciones) en inglés; mensajes
   de usuario en español; JSON de la API en `camelCase`; columnas de la base en `snake_case`, con
   el mapeo entre ambos a cargo del repository correspondiente.
+- **Un id que pertenece a otro negocio responde `404 NOT_FOUND`, nunca `403 FORBIDDEN`**: no se
+  revela que el recurso existe en otro `business_id`. Por eso cada query de catálogo filtra por
+  `business_id`, incluidos los `UPDATE` (`WHERE id = ? AND business_id = ?`).
+- **Catálogo (categorías, atributos, valores): sin `DELETE` por ahora.** El borrado o archivado
+  de estas entidades se define en una etapa posterior; mientras tanto solo existen `GET`, `POST`
+  y `PATCH`.
 
 ## 3. Plan de archivos por módulo (futuro)
 
 | Módulo | Route | Controller | Service | Repository | Validator |
 |---|---|---|---|---|---|
 | **auth** | `auth.routes.js` | `auth.controller.js` | `auth.service.js` | `users.repository.js`, `businesses.repository.js` | `auth.validator.js` |
-| **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `categories.validator.js` |
-| **attributes** | `attributes.routes.js` | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `attributes.validator.js` |
+| **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `catalog.validator.js` |
+| **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
 | **products** | `products.routes.js` | `products.controller.js` | `products.service.js` | `products.repository.js`, `variants.repository.js` | `products.validator.js` |
 | **movements** (ingreso, egreso, historial, anular, papelera, recuperar) | `movements.routes.js` | `movements.controller.js` | `movements.service.js` | `movements.repository.js` | `movements.validator.js` |
 | **sales** (venta, entrega, devolución/cambio) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js` | `sales.validator.js` |

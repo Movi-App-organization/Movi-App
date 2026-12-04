@@ -7,4 +7,6 @@ node_modules/
 logs/
 *.log
 
+docs/postman/*.postman_environment.json
+
 .DS_Store

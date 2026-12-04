@@ -56,6 +56,24 @@ curl -X POST http://localhost:3000/api/v1/auth/login -H "Content-Type: applicati
 curl http://localhost:3000/api/v1/auth/me -H "Authorization: Bearer <token>"
 ```
 
+## Catálogo (categorías y atributos)
+
+Todos los endpoints requieren `Authorization: Bearer <token>`. Lectura: `admin` y `seller`.
+Escritura (`POST`/`PATCH`): solo `admin`. Sin `DELETE` en esta etapa.
+
+- `GET /api/v1/categories` / `GET /api/v1/categories/:id`
+- `POST /api/v1/categories` `{ "name": "Remeras" }`
+- `PATCH /api/v1/categories/:id` `{ "name": "Remeras y buzos" }`
+- `GET /api/v1/attributes` / `GET /api/v1/attributes/:id` → con `values` anidados
+- `POST /api/v1/attributes` `{ "name": "Talle", "values": ["S", "M", "L"] }`
+- `PATCH /api/v1/attributes/:id` `{ "name": "Talle" }`
+- `POST /api/v1/attributes/:id/values` `{ "value": "XL" }`
+- `PATCH /api/v1/attribute-values/:id` `{ "value": "XL" }`
+
+```powershell
+curl http://localhost:3000/api/v1/categories -H "Authorization: Bearer <token>"
+```
+
 ## Crear el primer usuario
 
 `scripts/create-user.js` crea (o actualiza) un negocio, un usuario y su membresía. Pide la
