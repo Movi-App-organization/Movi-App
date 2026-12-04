@@ -19,6 +19,10 @@ const envSchema = z.object({
   DB_PASSWORD: z.string().min(1, 'DB_PASSWORD es obligatorio'),
   DB_NAME: z.string().min(1, 'DB_NAME es obligatorio'),
   DB_CONNECTION_LIMIT: z.coerce.number().int().positive().default(10),
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
   JWT_EXPIRES_IN: z.string().default('8h'),
   CORS_ORIGINS: z.string().min(1, 'CORS_ORIGINS es obligatorio'),
@@ -45,6 +49,7 @@ export const env = Object.freeze({
   DB_PASSWORD: data.DB_PASSWORD,
   DB_NAME: data.DB_NAME,
   DB_CONNECTION_LIMIT: data.DB_CONNECTION_LIMIT,
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: data.DB_ALLOW_PUBLIC_KEY_RETRIEVAL,
   JWT_SECRET: data.JWT_SECRET,
   JWT_EXPIRES_IN: data.JWT_EXPIRES_IN,
   CORS_ORIGINS: data.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),

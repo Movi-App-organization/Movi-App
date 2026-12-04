@@ -1,6 +1,15 @@
 import mysql from 'mysql2/promise';
 import { env } from './env.js';
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+if (env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL && !LOCAL_HOSTS.has(env.DB_HOST)) {
+  console.warn(
+    `DB_ALLOW_PUBLIC_KEY_RETRIEVAL está en true pero DB_HOST ('${env.DB_HOST}') no es localhost. ` +
+      'Esta opción solo debería usarse en desarrollo local sin TLS.',
+  );
+}
+
 export const pool = mysql.createPool({
   host: env.DB_HOST,
   port: env.DB_PORT,
@@ -14,6 +23,7 @@ export const pool = mysql.createPool({
   decimalNumbers: false,
   namedPlaceholders: false,
   enableKeepAlive: true,
+  allowPublicKeyRetrieval: env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL,
 });
 
 export async function ping() {

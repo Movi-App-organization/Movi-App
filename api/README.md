@@ -84,9 +84,25 @@ Configuración de la app Node.js en el panel de Hostinger:
 - **Entry file**: `src/server.js`
 - **Build command**: vacío (no hay paso de build)
 - **Node.js version**: 24.x
-- **Variables de entorno**: se cargan desde el panel de Hostinger (las mismas claves que
-  `.env.example`, sin `PORT`: Hostinger lo asigna), nunca desde un archivo `.env` subido al
-  servidor.
+- **Variables de entorno**: se cargan desde el panel de Hostinger, nunca desde un archivo `.env`
+  subido al servidor. Cargar estas (mismas claves que `.env.example`, sin `PORT` porque lo asigna
+  Hostinger):
+
+  ```
+  NODE_ENV=production
+  DB_HOST=
+  DB_PORT=3306
+  DB_USER=
+  DB_PASSWORD=
+  DB_NAME=
+  DB_CONNECTION_LIMIT=5
+  JWT_SECRET=
+  JWT_EXPIRES_IN=8h
+  CORS_ORIGINS=
+  ```
+
+  No cargar `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` en Hostinger: es solo para desarrollo local con
+  MySQL 8 sin TLS.
 
 La PWA (deploy separado) no forma parte de este paquete.
 
