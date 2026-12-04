@@ -1,20 +1,14 @@
 import { CheckCircle2, X, XCircle } from 'lucide-react'
-import { createContext, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-
-type ToastKind = 'success' | 'error' | 'info'
+import { ToastContext } from './toastContext'
+import type { ToastContextValue, ToastKind } from './toastContext'
 
 type ToastItem = {
   id: number
   kind: ToastKind
   message: string
 }
-
-type ToastContextValue = {
-  show: (message: string, kind?: ToastKind) => void
-}
-
-export const ToastContext = createContext<ToastContextValue | null>(null)
 
 const iconByKind: Record<ToastKind, ReactNode> = {
   success: <CheckCircle2 className="h-5 w-5 text-success-500" aria-hidden />,

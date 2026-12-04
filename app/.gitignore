@@ -13,6 +13,12 @@ dist-ssr
 dev-dist
 *.local
 
+# El .gitignore de la raíz del repo ignora .env.* (por las dudas, para no commitear secretos de
+# la API). Estos dos no tienen secretos: son la configuración pública de cada negocio para esta
+# PWA, y si no se commitean no hay forma de levantar dev:verda/dev:demo en otra máquina.
+!.env.verda
+!.env.demo
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

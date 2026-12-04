@@ -1,23 +1,13 @@
-import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { envResult } from '../config/env'
 import { apiFetch, setUnauthorizedHandler } from '../lib/api'
+import { AuthContext } from './context'
+import type { AuthContextValue, AuthStatus } from './context'
 import type { LoginResponse, Session } from './types'
 
 const businessSlug = envResult.ok ? envResult.env.businessSlug : 'app'
 const TOKEN_KEY = `movi:${businessSlug}:token`
-
-type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
-
-type AuthContextValue = {
-  status: AuthStatus
-  session: Session | null
-  token: string | null
-  login: (email: string, password: string) => Promise<void>
-  logout: () => void
-}
-
-export const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY))
@@ -37,10 +27,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [logout])
 
   useEffect(() => {
-    if (!token) {
-      setStatus('unauthenticated')
-      return
-    }
+    // El estado inicial ('unauthenticated' cuando no hay token) ya se calculó en useState: acá
+    // solo validamos un token existente contra /auth/me.
+    if (!token) return
     let cancelled = false
     apiFetch<Session>('/auth/me', { token })
       .then((data) => {
