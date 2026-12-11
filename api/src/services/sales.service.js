@@ -9,7 +9,7 @@ import * as variantsRepository from '../repositories/variants.repository.js';
 import * as movementsService from './movements.service.js';
 import * as stockService from './stock.service.js';
 
-const saleNumber = (id) => `V-${String(id).padStart(4, '0')}`;
+export const saleNumber = (id) => `V-${String(id).padStart(4, '0')}`;
 
 const balanceOf = (sale) => fromCents(toCents(sale.total) - toCents(sale.paidAmount));
 

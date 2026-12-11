@@ -112,13 +112,16 @@ Ingreso: `admin` y `seller`. Egreso: solo `admin`. Historial y detalle: ambos.
 - `GET /api/v1/movements/trash?type=&from=&to=&userId=&variantId=&page=1&limit=20` (`admin` y
   `seller`) → movimientos anulados, con `voided: { at, by, reason }`
 
-Anular revierte el efecto del movimiento y recuperar lo vuelve a aplicar. El detalle incluye
+Anular revierte el efecto del movimiento y recuperar lo vuelve a aplicar. En una venta, anular
+también anula sus cobros activos y recuperar reactiva esos mismos cobros. El detalle incluye
 `audit`, con quién anuló o recuperó, cuándo y por qué. Errores `409`:
 
 | Código | Cuándo |
 |---|---|
 | `ALREADY_VOIDED` / `NOT_VOIDED` | Anular algo ya anulado / recuperar algo activo |
-| `VOID_NOT_SUPPORTED` | `sale` y `return`, todavía |
+| `VOID_NOT_SUPPORTED` | `return`, todavía |
+| `SALE_HAS_RETURNS` | Anular una venta con devoluciones activas |
+| `EXCHANGE_SALE` | Anular o recuperar directamente la venta generada por un cambio |
 | `INSUFFICIENT_STOCK` | Alguna variante quedaría con stock negativo |
 | `PRODUCT_IN_USE` | Anular la creación de un producto con otros movimientos activos |
 | `PRODUCT_VOIDED` | Recuperar algo de un producto cuya creación está anulada |

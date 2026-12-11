@@ -1,6 +1,7 @@
 import { pool } from '../config/db.js';
 
 const DETAILS_PRODUCT_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.productId')) AS UNSIGNED)";
+const DETAILS_EXCHANGE_SALE_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.exchangeSaleId')) AS UNSIGNED)";
 
 function mapVoided(row) {
   return {
@@ -98,6 +99,29 @@ export async function hasLaterActiveEdit(businessId, productId, movementId, conn
        AND ${DETAILS_PRODUCT_ID} = ?
      LIMIT 1`,
     [businessId, movementId, productId],
+  );
+  return rows.length > 0;
+}
+
+export async function hasActiveReturns(businessId, saleId, conn) {
+  const [rows] = await conn.query(
+    `SELECT 1 FROM movements m
+     WHERE m.business_id = ? AND m.type = 'return' AND m.status = 'active' AND m.movement_ref_id = ?
+     LIMIT 1`,
+    [businessId, saleId],
+  );
+  return rows.length > 0;
+}
+
+// Si la venta nació de un cambio: alguna devolución la nombra en details.exchangeSaleId.
+// Con `activeOnly` solo cuentan las devoluciones activas.
+export async function isExchangeSale(businessId, saleId, { activeOnly }, conn) {
+  const [rows] = await conn.query(
+    `SELECT 1 FROM movements m
+     WHERE m.business_id = ? AND m.type = 'return' ${activeOnly ? "AND m.status = 'active'" : ''}
+       AND ${DETAILS_EXCHANGE_SALE_ID} = ?
+     LIMIT 1`,
+    [businessId, saleId],
   );
   return rows.length > 0;
 }

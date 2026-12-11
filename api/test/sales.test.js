@@ -412,15 +412,13 @@ describe('ventas', () => {
     assert.equal(deliver.status, 404);
   });
 
-  it('una venta todavía no se anula y cuenta para PRODUCT_IN_USE', async () => {
+  it('una venta cuenta para PRODUCT_IN_USE', async () => {
     const { business, first } = await setup();
     const creationId = await lastMovementId(business, 'product_create');
-    const sale = await createSale(business, [{ variantId: first.id, quantity: 1 }]);
+    await createSale(business, [{ variantId: first.id, quantity: 1 }]);
 
-    const voidSale = await voidMovement(business.admin, sale.id);
     const voidCreation = await voidMovement(business.admin, creationId);
 
-    assert.equal(voidSale.body.error.code, 'VOID_NOT_SUPPORTED');
     assert.equal(voidCreation.body.error.code, 'PRODUCT_IN_USE');
   });
 });

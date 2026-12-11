@@ -57,8 +57,8 @@ vive en `repository`.
 | **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `catalog.validator.js` |
 | **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
 | **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
-| **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅; anular ventas y devoluciones queda para cuando exista ese módulo) | `movements.routes.js` | `movements.controller.js`, `voids.controller.js` | `movements.service.js`, `voids.service.js` | `movements.repository.js`, `variants.repository.js`, `products.repository.js` | `movements.validator.js`, `voids.validator.js` |
-| **sales** (venta y entrega ✅; devolución/cambio y anulación quedan pendientes) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js`, `movements.repository.js`, `variants.repository.js` | `sales.validator.js` |
+| **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅; anular devoluciones queda para cuando exista ese módulo) | `movements.routes.js` | `movements.controller.js`, `voids.controller.js` | `movements.service.js`, `voids.service.js` | `movements.repository.js`, `variants.repository.js`, `products.repository.js` | `movements.validator.js`, `voids.validator.js` |
+| **sales** (venta, entrega y anulación ✅; devolución/cambio queda pendiente) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js`, `movements.repository.js`, `variants.repository.js` | `sales.validator.js` |
 | **payments** (cobro y anulación de cobro ✅) | `payments.routes.js` (`/payments/:id/void`; el alta es `POST /sales/:id/payments`, en `sales.routes.js`) | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
 
 Transversales (no asociados a un módulo HTTP):
@@ -258,14 +258,14 @@ cada operación agrega una entrada a `details.audit`:
 | `product_create` | Sin otros movimientos activos del producto (`PRODUCT_IN_USE`). Resta el stock inicial y desactiva producto y variantes | Reactiva y suma el stock inicial |
 | `product_edit` | Solo la última edición activa (`NOT_LATEST_EDIT`). Campos a `before`, ajustes de stock inversos, variantes agregadas desactivadas y sin su stock inicial | Misma condición. Campos a `after`, ajustes otra vez, variantes agregadas reactivadas |
 
-`sale` y `return` responden `409 VOID_NOT_SUPPORTED`. No se puede recuperar nada de un producto
+`return` responde `409 VOID_NOT_SUPPORTED`. No se puede recuperar nada de un producto
 cuya creación está anulada (`409 PRODUCT_VOIDED`). Un campo sin `before` en `details` no se puede
 restaurar: el resto se revierte igual y la respuesta trae `partial: true` y
 `notReverted: [{ entity, id, field }]`.
 
 Cada operación corre en una sola `withTransaction` con aislamiento `READ COMMITTED`, para que las
-validaciones vean lo confirmado mientras esperaban un bloqueo. Orden de bloqueo: **movimiento →
-productos (por id) → variantes (por id)**. Se valida todo el stock antes de escribir; si algo
+validaciones vean lo confirmado mientras esperaban un bloqueo. Orden de bloqueo: **movimiento/venta →
+cobros → productos (por id) → variantes (por id)**. Se valida todo el stock antes de escribir; si algo
 falla no se aplica nada. Un deadlock responde `409 LOCK_CONFLICT`.
 
 ## Ventas
@@ -273,7 +273,7 @@ falla no se aplica nada. Un deadlock responde `409 LOCK_CONFLICT`.
 Una venta es un movimiento `type: 'sale'` más una fila en `sales` (misma id: `sales.movement_id`).
 El número visible es `V-` + id con padding a 4 (`V-0248`). Vender, consultar y entregar:
 `SALE_ROLES` (`admin` y `seller`). `SALE_ROLES` y `PAYMENT_ROLES` van aparte de `MOVEMENT_ROLES`
-en `constants/permissions.js`. Las ventas todavía no se anulan (`409 VOID_NOT_SUPPORTED`).
+en `constants/permissions.js`.
 
 ### Reglas
 
@@ -295,6 +295,24 @@ cálculo → `movements` → `movement_items` (con `unit_price` y `discount`) �
 `details.stockChanges` → `sales` → `sale_payments`.
 
 `POST /sales/:id/deliver` bloquea la venta y su movimiento antes de validar. No mueve stock.
+
+### Anular y recuperar una venta
+
+Se usan los endpoints de movimientos (`/movements/:id/void` y `/restore`), solo `admin`.
+
+- **Anular**: suma al stock todos los items, anula los cobros activos (motivo
+  `Anulación de la venta V-XXXX`) y guarda sus ids en `details.voidedPaymentIds`. `paid_amount` y
+  `payment_status` quedan como estaban.
+- **Recuperar**: resta el stock (`409 INSUFFICIENT_STOCK` si no alcanza), reactiva **solo** los
+  cobros de `details.voidedPaymentIds` y recalcula `paid_amount` y `payment_status`.
+- `409 SALE_HAS_RETURNS`: tiene devoluciones activas (`movement_ref_id` = la venta).
+- `409 EXCHANGE_SALE`: la venta nació de un cambio (`details.exchangeSaleId` de una devolución).
+  Anular la bloquea una devolución activa; recuperar, cualquiera, activa o anulada.
+- El stock sale solo de los items; `details.stockChanges` de la venta no se suma.
+
+Para las devoluciones: `voidSaleInTransaction(conn, user, saleId, reason)` y
+`restoreSaleInTransaction(conn, user, saleId, reason)`, en `voids.service.js`, hacen lo mismo
+dentro de una transacción ya abierta (con `readCommitted: true`) y no validan `EXCHANGE_SALE`.
 
 ## Cobros
 

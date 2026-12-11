@@ -7,7 +7,7 @@ import * as salesRepository from '../repositories/sales.repository.js';
 import * as salesService from './sales.service.js';
 
 // Orden de bloqueo: venta/movimiento -> cobros. La venta ya tiene que estar bloqueada.
-async function recalculate(businessId, sale, conn) {
+export async function recalculate(businessId, sale, conn) {
   const paid = toCents(await paymentsRepository.sumActiveBySale(sale.id, businessId, conn));
 
   await salesRepository.updatePayment(

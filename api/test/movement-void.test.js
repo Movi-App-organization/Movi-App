@@ -349,17 +349,13 @@ describe('anulación y recuperación de movimientos', () => {
     assert.equal(filtered.total, 0);
   });
 
-  it('rechaza sale y return porque todavía no están soportados', async () => {
+  it('rechaza return porque todavía no está soportado', async () => {
     const { business, createId } = await setup();
-    for (const [type, reason, refId] of [
-      ['sale', null, null],
-      ['return', 'Devolución', createId],
-    ]) {
-      const [result] = await pool.query(
-        'INSERT INTO movements (business_id, user_id, type, reason, movement_ref_id) VALUES (?, ?, ?, ?, ?)',
-        [business.id, business.admin.id, type, reason, refId],
-      );
-      assertError(await voidMovement(business.admin, result.insertId), 409, 'VOID_NOT_SUPPORTED');
-    }
+    const [result] = await pool.query(
+      `INSERT INTO movements (business_id, user_id, type, reason, movement_ref_id) VALUES (?, ?, 'return', ?, ?)`,
+      [business.id, business.admin.id, 'Devolución', createId],
+    );
+
+    assertError(await voidMovement(business.admin, result.insertId), 409, 'VOID_NOT_SUPPORTED');
   });
 });

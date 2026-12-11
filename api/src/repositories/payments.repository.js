@@ -54,6 +54,48 @@ export async function markVoided(id, businessId, { userId, reason }, conn) {
   );
 }
 
+// Bloquea los cobros activos de una venta y devuelve sus ids.
+export async function findActiveIdsBySaleForUpdate(saleId, businessId, conn) {
+  const [rows] = await conn.query(
+    `SELECT id FROM sale_payments WHERE business_id = ? AND sale_id = ? AND status = 'active' ORDER BY id FOR UPDATE`,
+    [businessId, saleId],
+  );
+  return rows.map((row) => row.id);
+}
+
+export async function lockByIds(ids, saleId, businessId, conn) {
+  if (ids.length === 0) return;
+
+  const placeholders = ids.map(() => '?').join(',');
+  await conn.query(
+    `SELECT id FROM sale_payments WHERE business_id = ? AND sale_id = ? AND id IN (${placeholders})
+     ORDER BY id FOR UPDATE`,
+    [businessId, saleId, ...ids],
+  );
+}
+
+export async function markVoidedMany(ids, businessId, { userId, reason, at }, conn) {
+  if (ids.length === 0) return;
+
+  const placeholders = ids.map(() => '?').join(',');
+  await conn.query(
+    `UPDATE sale_payments SET status = 'voided', voided_at = ?, voided_by = ?, void_reason = ?
+     WHERE business_id = ? AND id IN (${placeholders})`,
+    [at, userId, reason, businessId, ...ids],
+  );
+}
+
+export async function reactivateMany(ids, saleId, businessId, conn) {
+  if (ids.length === 0) return;
+
+  const placeholders = ids.map(() => '?').join(',');
+  await conn.query(
+    `UPDATE sale_payments SET status = 'active', voided_at = NULL, voided_by = NULL, void_reason = NULL
+     WHERE business_id = ? AND sale_id = ? AND id IN (${placeholders})`,
+    [businessId, saleId, ...ids],
+  );
+}
+
 // Devuelve la suma como string DECIMAL.
 export async function sumActiveBySale(saleId, businessId, conn) {
   const [rows] = await conn.query(
