@@ -40,6 +40,17 @@ export async function findByIdForUpdate(id, businessId, conn) {
   return { id: row.id, categoryId: row.category_id, name: row.name, active: Boolean(row.active) };
 }
 
+// Bloquea las filas en orden de id para evitar deadlocks.
+export async function findByIdsForUpdate(ids, businessId, conn) {
+  if (ids.length === 0) return;
+
+  const placeholders = ids.map(() => '?').join(',');
+  await conn.query(
+    `SELECT id FROM products WHERE business_id = ? AND id IN (${placeholders}) ORDER BY id FOR UPDATE`,
+    [businessId, ...ids],
+  );
+}
+
 export async function updateFields(id, businessId, fields, conn = pool) {
   const entries = Object.entries(fields);
   if (entries.length === 0) return;

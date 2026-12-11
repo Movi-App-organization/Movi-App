@@ -48,25 +48,28 @@ export const stockOutSchema = z
   })
   .superRefine((data, ctx) => checkUniqueVariantIds(data.items, ctx));
 
-export const voidSchema = z.object({
-  reason: z.string().trim().min(3).max(255),
-});
-
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Filtros que comparten el historial y la papelera.
+export const movementFiltersShape = {
+  type: z.enum(Object.values(MOVEMENT_TYPES)).optional(),
+  from: z.string().regex(DATE_RE, 'from debe tener formato YYYY-MM-DD').optional(),
+  to: z.string().regex(DATE_RE, 'to debe tener formato YYYY-MM-DD').optional(),
+  userId: z.coerce.number().int().positive().optional(),
+  variantId: z.coerce.number().int().positive().optional(),
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
+};
+
+export function checkDateRange(data, ctx) {
+  if (data.from && data.to && data.from > data.to) {
+    ctx.addIssue({ code: 'custom', path: ['to'], message: 'to no puede ser anterior a from' });
+  }
+}
 
 export const movementsQuerySchema = z
   .object({
-    type: z.enum(Object.values(MOVEMENT_TYPES)).optional(),
+    ...movementFiltersShape,
     status: z.enum(['active', 'voided']).default('active'),
-    from: z.string().regex(DATE_RE, 'from debe tener formato YYYY-MM-DD').optional(),
-    to: z.string().regex(DATE_RE, 'to debe tener formato YYYY-MM-DD').optional(),
-    userId: z.coerce.number().int().positive().optional(),
-    variantId: z.coerce.number().int().positive().optional(),
-    page: z.coerce.number().int().positive().default(1),
-    limit: z.coerce.number().int().positive().max(100).default(20),
   })
-  .superRefine((data, ctx) => {
-    if (data.from && data.to && data.from > data.to) {
-      ctx.addIssue({ code: 'custom', path: ['to'], message: 'to no puede ser anterior a from' });
-    }
-  });
+  .superRefine(checkDateRange);

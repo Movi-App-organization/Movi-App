@@ -98,7 +98,7 @@ curl http://localhost:3000/api/v1/products -H "Authorization: Bearer <token>"
 curl http://localhost:3000/api/v1/categories -H "Authorization: Bearer <token>"
 ```
 
-## Movimientos (ingreso, egreso, historial, anulación)
+## Movimientos (ingreso, egreso, historial, anulación y papelera)
 
 Ingreso: `admin` y `seller`. Egreso: solo `admin`. Historial y detalle: ambos.
 
@@ -106,12 +106,24 @@ Ingreso: `admin` y `seller`. Egreso: solo `admin`. Historial y detalle: ambos.
 - `POST /api/v1/movements/stock-out` `{ "reason": "Rotura", "items": [{ "variantId": 1, "quantity": 2 }] }`
 - `GET /api/v1/movements?type=&status=active&from=&to=&userId=&variantId=&page=1&limit=20`
 - `GET /api/v1/movements/:id` → detalle completo con `items` y sus `values`
-- `POST /api/v1/movements/:id/void` `{ "reason": "Cargado por error" }` (obligatorio, 3–255 caracteres)
+- `POST /api/v1/movements/:id/void` `{ "reason": "Cargado por error" }` (solo `admin`; motivo
+  obligatorio, 3–255 caracteres)
+- `POST /api/v1/movements/:id/restore` `{ "reason": "..." }` (solo `admin`; body opcional)
+- `GET /api/v1/movements/trash?type=&from=&to=&userId=&variantId=&page=1&limit=20` (`admin` y
+  `seller`) → movimientos anulados, con `voided: { at, by, reason }`
 
-Anular: cada tipo lo anula quien puede crearlo (`stock_in`: `admin` y `seller`; `stock_out` y
-`product_edit`: solo `admin`). Responde el movimiento anulado más `partial` y `notReverted`.
-Errores `409`: `ALREADY_VOIDED`, `VOID_NOT_SUPPORTED` (`sale`, `return`, `product_create`),
-`INSUFFICIENT_STOCK` y `EDIT_CONFLICT`.
+Anular revierte el efecto del movimiento y recuperar lo vuelve a aplicar. El detalle incluye
+`audit`, con quién anuló o recuperó, cuándo y por qué. Errores `409`:
+
+| Código | Cuándo |
+|---|---|
+| `ALREADY_VOIDED` / `NOT_VOIDED` | Anular algo ya anulado / recuperar algo activo |
+| `VOID_NOT_SUPPORTED` | `sale` y `return`, todavía |
+| `INSUFFICIENT_STOCK` | Alguna variante quedaría con stock negativo |
+| `PRODUCT_IN_USE` | Anular la creación de un producto con otros movimientos activos |
+| `PRODUCT_VOIDED` | Recuperar algo de un producto cuya creación está anulada |
+| `NOT_LATEST_EDIT` | La edición no es la última activa del producto |
+| `LOCK_CONFLICT` | Chocó con otra operación en curso: reintentar |
 
 `from`/`to` son fechas `YYYY-MM-DD` interpretadas como días completos en la zona del negocio
 (`-03:00`, fija). La base siempre guarda en UTC.

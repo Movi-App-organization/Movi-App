@@ -42,9 +42,11 @@ export async function ping() {
   }
 }
 
-export async function withTransaction(fn) {
+export async function withTransaction(fn, { readCommitted = false } = {}) {
   const conn = await pool.getConnection();
   try {
+    // Sin SESSION, vale solo para la transacción que empieza a continuación.
+    if (readCommitted) await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await conn.beginTransaction();
     const result = await fn(conn);
     await conn.commit();

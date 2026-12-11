@@ -122,3 +122,7 @@ export async function editProduct(business, productId, changes) {
 export function voidMovement(user, movementId, body = { reason: 'Cargado por error' }) {
   return request(user, 'POST', `/movements/${movementId}/void`, body);
 }
+
+export function restoreMovement(user, movementId, body) {
+  return request(user, 'POST', `/movements/${movementId}/restore`, body);
+}

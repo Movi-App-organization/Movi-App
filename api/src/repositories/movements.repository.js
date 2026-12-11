@@ -1,5 +1,15 @@
 import { pool } from '../config/db.js';
 
+const DETAILS_PRODUCT_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.productId')) AS UNSIGNED)";
+
+function mapVoided(row) {
+  return {
+    at: row.voided_at,
+    by: row.voided_by ? { id: row.voided_by, name: row.voided_by_name } : null,
+    reason: row.void_reason,
+  };
+}
+
 export async function create({ businessId, userId, type, reason, details }, conn) {
   const [result] = await conn.query(
     'INSERT INTO movements (business_id, user_id, type, reason, details) VALUES (?, ?, ?, ?, ?)',
@@ -37,12 +47,62 @@ export async function findByIdForUpdate(id, businessId, conn) {
   return rows[0] ?? null;
 }
 
-export async function markVoided(id, businessId, { userId, reason }, conn) {
+export async function markVoided(id, businessId, { userId, reason, at }, conn) {
   await conn.query(
-    `UPDATE movements SET status = 'voided', voided_at = CURRENT_TIMESTAMP, voided_by = ?, void_reason = ?
+    `UPDATE movements SET status = 'voided', voided_at = ?, voided_by = ?, void_reason = ?
      WHERE id = ? AND business_id = ?`,
-    [userId, reason, id, businessId],
+    [at, userId, reason, id, businessId],
   );
+}
+
+export async function markActive(id, businessId, conn) {
+  await conn.query(
+    `UPDATE movements SET status = 'active', voided_at = NULL, voided_by = NULL, void_reason = NULL
+     WHERE id = ? AND business_id = ?`,
+    [id, businessId],
+  );
+}
+
+// Movimientos activos que tocan el producto, sin contar `excludeId`. Las ediciones se
+// reconocen por details.productId (pueden no tener items) y el resto por sus items.
+export async function hasOtherActiveMovements(businessId, productId, excludeId, conn) {
+  const [rows] = await conn.query(
+    `SELECT 1 FROM movements m
+     WHERE m.business_id = ? AND m.status = 'active' AND m.id <> ?
+       AND (
+         ${DETAILS_PRODUCT_ID} = ?
+         OR EXISTS (
+           SELECT 1 FROM movement_items mi
+           JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
+           WHERE mi.business_id = m.business_id AND mi.movement_id = m.id AND v.product_id = ?
+         )
+       )
+     LIMIT 1`,
+    [businessId, excludeId, productId, productId],
+  );
+  return rows.length > 0;
+}
+
+export async function hasLaterActiveEdit(businessId, productId, movementId, conn) {
+  const [rows] = await conn.query(
+    `SELECT 1 FROM movements m
+     WHERE m.business_id = ? AND m.type = 'product_edit' AND m.status = 'active' AND m.id > ?
+       AND ${DETAILS_PRODUCT_ID} = ?
+     LIMIT 1`,
+    [businessId, movementId, productId],
+  );
+  return rows.length > 0;
+}
+
+export async function isProductCreationVoided(businessId, productId, conn) {
+  const [rows] = await conn.query(
+    `SELECT 1 FROM movements m
+     WHERE m.business_id = ? AND m.type = 'product_create' AND m.status = 'voided'
+       AND ${DETAILS_PRODUCT_ID} = ?
+     LIMIT 1`,
+    [businessId, productId],
+  );
+  return rows.length > 0;
 }
 
 export async function findById(id, businessId, conn = pool) {
@@ -68,14 +128,8 @@ export async function findById(id, businessId, conn = pool) {
     details: row.details,
     createdAt: row.created_at,
     user: { id: row.user_id, name: row.user_name },
-    voided:
-      row.status === 'voided'
-        ? {
-            at: row.voided_at,
-            by: row.voided_by ? { id: row.voided_by, name: row.voided_by_name } : null,
-            reason: row.void_reason,
-          }
-        : null,
+    voided: row.status === 'voided' ? mapVoided(row) : null,
+    audit: row.details?.audit ?? [],
   };
 }
 
@@ -140,9 +194,11 @@ export async function search(businessId, { type, status, fromUtc, toUtc, userId,
 
   const offset = (page - 1) * limit;
   const [rows] = await conn.query(
-    `SELECT m.id, m.type, m.status, m.reason, m.created_at, m.user_id, u.name AS user_name
+    `SELECT m.id, m.type, m.status, m.reason, m.created_at, m.user_id, u.name AS user_name,
+            m.voided_at, m.voided_by, vb.name AS voided_by_name, m.void_reason
      FROM movements m
      JOIN users u ON u.id = m.user_id
+     LEFT JOIN users vb ON vb.id = m.voided_by
      WHERE ${whereClause}
      ORDER BY m.created_at DESC, m.id DESC
      LIMIT ? OFFSET ?`,
@@ -158,6 +214,7 @@ export async function search(businessId, { type, status, fromUtc, toUtc, userId,
       reason: row.reason,
       createdAt: row.created_at,
       user: { id: row.user_id, name: row.user_name },
+      ...(row.status === 'voided' ? { voided: mapVoided(row) } : {}),
     })),
   };
 }

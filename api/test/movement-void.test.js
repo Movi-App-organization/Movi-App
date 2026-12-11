@@ -11,57 +11,87 @@ import {
   editProduct,
   lastMovementId,
   voidMovement,
+  restoreMovement,
   request,
 } from './helpers.js';
 
 const stocks = (product) => product.variants.map((v) => v.stock);
+const actives = (product) => product.variants.map((v) => v.active);
 
 async function setup() {
   const business = await createBusiness();
   const product = await createProduct(business);
   const [first, second] = product.variants;
-  return { business, product, first, second };
+  const createId = await lastMovementId(business, 'product_create');
+  return { business, product, first, second, createId };
 }
 
-async function assertStillActive(business, movementId) {
-  const res = await request(business.admin, 'GET', `/movements/${movementId}`);
-  assert.equal(res.body.status, 'active');
+function assertOk(res) {
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return res.body;
 }
 
-describe('POST /movements/:id/void', () => {
+function assertError(res, status, code) {
+  assert.equal(res.status, status, JSON.stringify(res.body));
+  assert.equal(res.body.error.code, code);
+}
+
+async function getMovement(business, movementId) {
+  return assertOk(await request(business.admin, 'GET', `/movements/${movementId}`));
+}
+
+describe('anulación y recuperación de movimientos', () => {
   before(startServer);
   after(stopServer);
 
-  it('anula un stock_in y resta el stock', async () => {
+  it('anula y recupera un stock_in', async () => {
     const { business, product, first, second } = await setup();
     const movement = await stockMovement(business, 'stock-in', [
       { variantId: first.id, quantity: 5 },
       { variantId: second.id, quantity: 3 },
     ]);
 
-    const res = await voidMovement(business.admin, movement.id);
-
-    assert.equal(res.status, 200, JSON.stringify(res.body));
-    assert.equal(res.body.status, 'voided');
-    assert.equal(res.body.voided.reason, 'Cargado por error');
-    assert.equal(res.body.voided.by.id, business.admin.id);
-    assert.ok(res.body.voided.at);
-    assert.equal(res.body.partial, false);
-    assert.deepEqual(res.body.notReverted, []);
+    const voided = assertOk(await voidMovement(business.admin, movement.id));
+    assert.equal(voided.status, 'voided');
+    assert.equal(voided.voided.reason, 'Cargado por error');
+    assert.equal(voided.voided.by.id, business.admin.id);
+    assert.ok(voided.voided.at);
     assert.deepEqual(stocks(await getProduct(business, product.id)), [10, 10]);
+
+    const restored = assertOk(await restoreMovement(business.admin, movement.id));
+    assert.equal(restored.status, 'active');
+    assert.equal(restored.voided, null);
+    assert.deepEqual(stocks(await getProduct(business, product.id)), [15, 13]);
   });
 
-  it('anula un stock_out y devuelve el stock', async () => {
+  it('anula y recupera un stock_out', async () => {
     const { business, product, first } = await setup();
     const movement = await stockMovement(business, 'stock-out', [{ variantId: first.id, quantity: 4 }]);
 
-    const res = await voidMovement(business.admin, movement.id);
-
-    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assertOk(await voidMovement(business.admin, movement.id));
     assert.deepEqual(stocks(await getProduct(business, product.id)), [10, 10]);
+
+    assertOk(await restoreMovement(business.admin, movement.id));
+    assert.deepEqual(stocks(await getProduct(business, product.id)), [6, 10]);
   });
 
-  it('anula un product_edit: campos, stock y variantes agregadas', async () => {
+  it('anula y recupera un product_create', async () => {
+    const { business, product, createId } = await setup();
+
+    assertOk(await voidMovement(business.admin, createId));
+    const voided = await getProduct(business, product.id);
+    assert.equal(voided.active, false);
+    assert.deepEqual(actives(voided), [false, false]);
+    assert.deepEqual(stocks(voided), [0, 0]);
+
+    assertOk(await restoreMovement(business.admin, createId));
+    const restored = await getProduct(business, product.id);
+    assert.equal(restored.active, true);
+    assert.deepEqual(actives(restored), [true, true]);
+    assert.deepEqual(stocks(restored), [10, 10]);
+  });
+
+  it('anula y recupera un product_edit: campos, stock y variantes agregadas', async () => {
     const { business, product, first, second } = await setup();
     const movementId = await editProduct(business, product.id, {
       name: 'Remera premium',
@@ -69,28 +99,30 @@ describe('POST /movements/:id/void', () => {
       active: false,
       variants: {
         update: [
-          { id: first.id, price: '150.00', code: 'REM-S', stockAdjustment: -3 },
+          // A propósito en orden inverso al de los ids.
           { id: second.id, active: false, stockAdjustment: 2 },
+          { id: first.id, price: '150.00', code: 'REM-S', stockAdjustment: -3 },
         ],
         add: [{ valueIds: [business.valueIds[2]], price: '120.00', initialStock: 6 }],
       },
     });
+    const edited = await getProduct(business, product.id);
 
-    const res = await voidMovement(business.admin, movementId);
+    const voided = assertOk(await voidMovement(business.admin, movementId));
+    assert.equal(voided.partial, false);
+    assert.deepEqual(voided.notReverted, []);
+    const reverted = await getProduct(business, product.id);
+    assert.equal(reverted.name, 'Remera');
+    assert.equal(reverted.categoryId, business.categoryIds[0]);
+    assert.equal(reverted.active, true);
+    assert.equal(reverted.variants[0].price, '100.00');
+    assert.equal(reverted.variants[0].code, first.code);
+    // La variante agregada sigue existiendo, inactiva y sin su stock inicial.
+    assert.deepEqual(actives(reverted), [true, true, false]);
+    assert.deepEqual(stocks(reverted), [10, 10, 0]);
 
-    assert.equal(res.status, 200, JSON.stringify(res.body));
-    assert.equal(res.body.partial, false);
-    const restored = await getProduct(business, product.id);
-    assert.equal(restored.name, 'Remera');
-    assert.equal(restored.categoryId, business.categoryIds[0]);
-    assert.equal(restored.active, true);
-    assert.equal(restored.variants[0].price, '100.00');
-    assert.equal(restored.variants[0].code, first.code);
-    assert.equal(restored.variants[1].active, true);
-    // La variante agregada sigue existiendo, inactiva y sin el stock inicial.
-    assert.equal(restored.variants.length, 3);
-    assert.equal(restored.variants[2].active, false);
-    assert.deepEqual(stocks(restored), [10, 10, 0]);
+    assertOk(await restoreMovement(business.admin, movementId));
+    assert.deepEqual(await getProduct(business, product.id), edited);
   });
 
   it('restaura códigos que pasaron de una variante a otra en la misma edición', async () => {
@@ -103,18 +135,16 @@ describe('POST /movements/:id/void', () => {
         ],
       },
     });
+    const codes = async () => (await getProduct(business, product.id)).variants.map((v) => v.code);
 
-    const res = await voidMovement(business.admin, movementId);
+    assertOk(await voidMovement(business.admin, movementId));
+    assert.deepEqual(await codes(), [first.code, second.code]);
 
-    assert.equal(res.status, 200, JSON.stringify(res.body));
-    const restored = await getProduct(business, product.id);
-    assert.deepEqual(
-      restored.variants.map((v) => v.code),
-      [first.code, second.code],
-    );
+    assertOk(await restoreMovement(business.admin, movementId));
+    assert.deepEqual(await codes(), ['NUEVO', first.code]);
   });
 
-  it('rechaza con la lista completa si el stock quedaría negativo, sin aplicar nada', async () => {
+  it('no anula un stock_in si ese stock ya se usó, y no cambia nada', async () => {
     const { business, product, first, second } = await setup();
     const movement = await stockMovement(business, 'stock-in', [
       { variantId: first.id, quantity: 5 },
@@ -127,38 +157,55 @@ describe('POST /movements/:id/void', () => {
 
     const res = await voidMovement(business.admin, movement.id);
 
-    assert.equal(res.status, 409, JSON.stringify(res.body));
-    assert.equal(res.body.error.code, 'INSUFFICIENT_STOCK');
+    assertError(res, 409, 'INSUFFICIENT_STOCK');
     assert.deepEqual(res.body.error.details.insufficientStock, [
       { variantId: first.id, available: 3, requested: 5 },
       { variantId: second.id, available: 1, requested: 5 },
     ]);
     assert.deepEqual(stocks(await getProduct(business, product.id)), [3, 1]);
-    await assertStillActive(business, movement.id);
+    const current = await getMovement(business, movement.id);
+    assert.equal(current.status, 'active');
+    assert.deepEqual(current.audit, []);
   });
 
-  it('rechaza una doble anulación sin revertir dos veces', async () => {
+  it('no recupera un stock_out si no alcanza el stock, y no cambia nada', async () => {
+    const { business, product, first } = await setup();
+    const movement = await stockMovement(business, 'stock-out', [{ variantId: first.id, quantity: 8 }]);
+    assertOk(await voidMovement(business.admin, movement.id));
+    await stockMovement(business, 'stock-out', [{ variantId: first.id, quantity: 5 }]);
+
+    const res = await restoreMovement(business.admin, movement.id);
+
+    assertError(res, 409, 'INSUFFICIENT_STOCK');
+    assert.deepEqual(stocks(await getProduct(business, product.id)), [5, 10]);
+    const current = await getMovement(business, movement.id);
+    assert.equal(current.status, 'voided');
+    assert.equal(current.audit.length, 1);
+  });
+
+  it('rechaza una doble anulación y recuperar un movimiento activo', async () => {
     const { business, product, first } = await setup();
     const movement = await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
-    assert.equal((await voidMovement(business.admin, movement.id)).status, 200);
 
-    const res = await voidMovement(business.admin, movement.id);
+    assertError(await restoreMovement(business.admin, movement.id), 409, 'NOT_VOIDED');
+    assertOk(await voidMovement(business.admin, movement.id));
+    assertError(await voidMovement(business.admin, movement.id), 409, 'ALREADY_VOIDED');
 
-    assert.equal(res.status, 409);
-    assert.equal(res.body.error.code, 'ALREADY_VOIDED');
     assert.deepEqual(stocks(await getProduct(business, product.id)), [10, 10]);
   });
 
-  it('exige un motivo', async () => {
+  it('exige motivo para anular; para recuperar es opcional pero no puede ser vacío', async () => {
     const { business, first } = await setup();
     const movement = await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
 
     for (const body of [{}, { reason: '' }, { reason: '   ' }]) {
-      const res = await voidMovement(business.admin, movement.id, body);
-      assert.equal(res.status, 400, JSON.stringify(body));
-      assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+      assertError(await voidMovement(business.admin, movement.id, body), 400, 'VALIDATION_ERROR');
     }
-    await assertStillActive(business, movement.id);
+    assert.equal((await getMovement(business, movement.id)).status, 'active');
+
+    assertOk(await voidMovement(business.admin, movement.id));
+    assertError(await restoreMovement(business.admin, movement.id, { reason: '' }), 400, 'VALIDATION_ERROR');
+    assertOk(await restoreMovement(business.admin, movement.id, {}));
   });
 
   it('responde 404 para un movimiento de otro negocio', async () => {
@@ -166,37 +213,65 @@ describe('POST /movements/:id/void', () => {
     const other = await createBusiness();
     const movement = await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
 
-    const res = await voidMovement(other.admin, movement.id);
-
-    assert.equal(res.status, 404);
-    await assertStillActive(business, movement.id);
+    assertError(await voidMovement(other.admin, movement.id), 404, 'NOT_FOUND');
+    assertOk(await voidMovement(business.admin, movement.id));
+    assertError(await restoreMovement(other.admin, movement.id), 404, 'NOT_FOUND');
   });
 
-  it('rechaza un product_edit si una edición posterior cambió los campos', async () => {
-    const { business, product, first } = await setup();
-    const movementId = await editProduct(business, product.id, {
-      name: 'Nombre A',
-      variants: { update: [{ id: first.id, price: '150.00', active: false, stockAdjustment: 5 }] },
-    });
-    await editProduct(business, product.id, {
-      name: 'Nombre B',
-      variants: { update: [{ id: first.id, price: '200.00', active: true }] },
-    });
+  it('un seller no puede anular ni recuperar', async () => {
+    const { business, first } = await setup();
+    const movement = await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
 
-    const res = await voidMovement(business.admin, movementId);
+    assertError(await voidMovement(business.seller, movement.id), 403, 'FORBIDDEN');
+    assertOk(await voidMovement(business.admin, movement.id));
+    assertError(await restoreMovement(business.seller, movement.id), 403, 'FORBIDDEN');
+  });
 
-    assert.equal(res.status, 409, JSON.stringify(res.body));
-    assert.equal(res.body.error.code, 'EDIT_CONFLICT');
-    assert.deepEqual(res.body.error.details.conflicts.map((c) => `${c.entity}.${c.field}`).sort(), [
-      'product.name',
-      'variant.active',
-      'variant.price',
-    ]);
-    const current = await getProduct(business, product.id);
-    assert.equal(current.name, 'Nombre B');
-    assert.equal(current.variants[0].price, '200.00');
-    assert.equal(current.variants[0].stock, 15);
-    await assertStillActive(business, movementId);
+  it('no anula un product_create si el producto tiene otros movimientos activos', async () => {
+    const { business, product, first, createId } = await setup();
+    const movement = await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
+
+    assertError(await voidMovement(business.admin, createId), 409, 'PRODUCT_IN_USE');
+    assert.deepEqual(stocks(await getProduct(business, product.id)), [15, 10]);
+
+    // Una edición sin items (solo el nombre) también cuenta.
+    assertOk(await voidMovement(business.admin, movement.id));
+    const editId = await editProduct(business, product.id, { name: 'Otro nombre' });
+    assertError(await voidMovement(business.admin, createId), 409, 'PRODUCT_IN_USE');
+
+    assertOk(await voidMovement(business.admin, editId));
+    assertOk(await voidMovement(business.admin, createId));
+  });
+
+  it('no recupera movimientos de un producto cuya creación está anulada', async () => {
+    const { business, product, first, createId } = await setup();
+    const movement = await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
+    const editId = await editProduct(business, product.id, { name: 'Otro nombre' });
+    for (const id of [editId, movement.id, createId]) {
+      assertOk(await voidMovement(business.admin, id));
+    }
+
+    assertError(await restoreMovement(business.admin, movement.id), 409, 'PRODUCT_VOIDED');
+    assertError(await restoreMovement(business.admin, editId), 409, 'PRODUCT_VOIDED');
+    assert.deepEqual(stocks(await getProduct(business, product.id)), [0, 0]);
+
+    assertOk(await restoreMovement(business.admin, createId));
+    assertOk(await restoreMovement(business.admin, movement.id));
+    assertOk(await restoreMovement(business.admin, editId));
+  });
+
+  it('solo anula o recupera la última edición activa del producto', async () => {
+    const { business, product } = await setup();
+    const olderId = await editProduct(business, product.id, { name: 'Nombre A' });
+    const newerId = await editProduct(business, product.id, { name: 'Nombre B' });
+
+    assertError(await voidMovement(business.admin, olderId), 409, 'NOT_LATEST_EDIT');
+    assert.equal((await getProduct(business, product.id)).name, 'Nombre B');
+
+    assertOk(await voidMovement(business.admin, newerId));
+    await editProduct(business, product.id, { name: 'Nombre C' });
+    assertError(await restoreMovement(business.admin, newerId), 409, 'NOT_LATEST_EDIT');
+    assert.equal((await getProduct(business, product.id)).name, 'Nombre C');
   });
 
   it('en una edición sin "before" revierte el stock y avisa lo que no revirtió', async () => {
@@ -212,11 +287,10 @@ describe('POST /movements/:id/void', () => {
       movementId,
     ]);
 
-    const res = await voidMovement(business.admin, movementId);
+    const res = assertOk(await voidMovement(business.admin, movementId));
 
-    assert.equal(res.status, 200, JSON.stringify(res.body));
-    assert.equal(res.body.partial, true);
-    assert.deepEqual(res.body.notReverted, [
+    assert.equal(res.partial, true);
+    assert.deepEqual(res.notReverted, [
       { entity: 'product', id: product.id, field: 'name' },
       { entity: 'variant', id: first.id, field: 'price' },
     ]);
@@ -226,36 +300,66 @@ describe('POST /movements/:id/void', () => {
     assert.equal(current.variants[0].stock, 10);
   });
 
-  it('un seller puede anular un stock_in', async () => {
+  it('guarda en audit quién anuló y quién recuperó', async () => {
     const { business, first } = await setup();
     const movement = await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
 
-    const res = await voidMovement(business.seller, movement.id);
+    assertOk(await voidMovement(business.admin, movement.id, { reason: 'Duplicado' }));
+    assertOk(await restoreMovement(business.admin, movement.id, { reason: 'No era duplicado' }));
+    assertOk(await voidMovement(business.admin, movement.id, { reason: 'Sí lo era' }));
+    assertOk(await restoreMovement(business.admin, movement.id));
 
-    assert.equal(res.status, 200, JSON.stringify(res.body));
-    assert.equal(res.body.voided.by.id, business.seller.id);
+    const { audit, details } = await getMovement(business, movement.id);
+    assert.deepEqual(
+      audit.map((entry) => [entry.action, entry.reason, entry.by.id]),
+      [
+        ['void', 'Duplicado', business.admin.id],
+        ['restore', 'No era duplicado', business.admin.id],
+        ['void', 'Sí lo era', business.admin.id],
+        ['restore', null, business.admin.id],
+      ],
+    );
+    assert.ok(audit.every((entry) => entry.at && entry.by.name === 'admin'));
+    // La auditoría no pisa el resto de details.
+    assert.equal(details.stockChanges.length, 1);
   });
 
-  it('un seller no puede anular un stock_out ni un product_edit', async () => {
-    const { business, product, first } = await setup();
-    const stockOut = await stockMovement(business, 'stock-out', [{ variantId: first.id, quantity: 1 }]);
-    const editId = await editProduct(business, product.id, { name: 'Otro nombre' });
+  it('la papelera lista solo los anulados del negocio, con quién, cuándo y por qué', async () => {
+    const { business, first } = await setup();
+    const voided = await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
+    await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 1 }]);
+    assertOk(await voidMovement(business.admin, voided.id));
 
-    for (const movementId of [stockOut.id, editId]) {
-      const res = await voidMovement(business.seller, movementId);
-      assert.equal(res.status, 403, JSON.stringify(res.body));
-      await assertStillActive(business, movementId);
+    const other = await setup();
+    assertOk(await voidMovement(other.business.admin, other.createId));
+
+    // Que responda 200 con esta forma confirma además que /trash no cae en /:id.
+    for (const user of [business.admin, business.seller]) {
+      const trash = assertOk(await request(user, 'GET', '/movements/trash'));
+      assert.equal(trash.total, 1);
+      assert.equal(trash.page, 1);
+      assert.equal(trash.limit, 20);
+      assert.equal(trash.items[0].id, voided.id);
+      assert.equal(trash.items[0].voided.reason, 'Cargado por error');
+      assert.equal(trash.items[0].voided.by.id, business.admin.id);
+      assert.ok(trash.items[0].voided.at);
     }
+
+    const filtered = assertOk(await request(business.admin, 'GET', '/movements/trash?type=stock_out'));
+    assert.equal(filtered.total, 0);
   });
 
-  it('rechaza los tipos todavía no soportados', async () => {
-    const { business } = await setup();
-    const movementId = await lastMovementId(business, 'product_create');
-
-    const res = await voidMovement(business.admin, movementId);
-
-    assert.equal(res.status, 409);
-    assert.equal(res.body.error.code, 'VOID_NOT_SUPPORTED');
-    await assertStillActive(business, movementId);
+  it('rechaza sale y return porque todavía no están soportados', async () => {
+    const { business, createId } = await setup();
+    for (const [type, reason, refId] of [
+      ['sale', null, null],
+      ['return', 'Devolución', createId],
+    ]) {
+      const [result] = await pool.query(
+        'INSERT INTO movements (business_id, user_id, type, reason, movement_ref_id) VALUES (?, ?, ?, ?, ?)',
+        [business.id, business.admin.id, type, reason, refId],
+      );
+      assertError(await voidMovement(business.admin, result.insertId), 409, 'VOID_NOT_SUPPORTED');
+    }
   });
 });

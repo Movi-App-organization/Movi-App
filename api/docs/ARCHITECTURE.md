@@ -57,7 +57,7 @@ vive en `repository`.
 | **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `catalog.validator.js` |
 | **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
 | **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
-| **movements** (ingreso, egreso, historial ✅; anular `stock_in`, `stock_out` y `product_edit` ✅; papelera, recuperar y anular ventas quedan para una etapa posterior) | `movements.routes.js` | `movements.controller.js` | `movements.service.js`, `movement-void.service.js` | `movements.repository.js`, `variants.repository.js` | `movements.validator.js` |
+| **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅; anular ventas y devoluciones queda para cuando exista ese módulo) | `movements.routes.js` | `movements.controller.js`, `voids.controller.js` | `movements.service.js`, `voids.service.js` | `movements.repository.js`, `variants.repository.js`, `products.repository.js` | `movements.validator.js`, `voids.validator.js` |
 | **sales** (venta, entrega, devolución/cambio) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js` | `sales.validator.js` |
 | **payments** | `payments.routes.js` | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
 
@@ -239,26 +239,31 @@ incluye movimientos donde la variante aparece en `movement_items` **o** en
 
 Un movimiento de otro negocio responde `404 NOT_FOUND` (nunca revela que existe en otro negocio).
 
-## Anulación de movimientos (`POST /movements/:id/void`)
+## Anulación, recuperación y papelera
 
-`reason` obligatorio. Soporta `stock_in`, `stock_out` y `product_edit`; `sale`, `return` y
-`product_create` responden `409 VOID_NOT_SUPPORTED`. Los roles salen de
-`constants/permissions.js`, el mismo mapa que usan las rutas de creación.
+- `POST /movements/:id/void` (`reason` obligatorio) y `POST /movements/:id/restore` (`reason`
+  opcional): solo `admin`.
+- `GET /movements/trash`: `admin` y `seller`. Mismos filtros que el historial. Se declara antes
+  de `GET /movements/:id`.
 
-Todo corre en una sola `withTransaction`:
+Anular pone `status = 'voided'`, completa `voided_*` y revierte el efecto. Recuperar vuelve a
+`'active'`, deja `voided_*` en `NULL` y aplica el efecto otra vez. Como eso borra quién anuló,
+cada operación agrega una entrada a `details.audit`:
+`{ action: 'void' | 'restore', at, by: { id, name }, reason }`.
 
-1. Bloqueo del movimiento (`404` si no es del negocio, `409 ALREADY_VOIDED` si ya está anulado).
-2. Deltas inversos de stock por variante. En `product_edit` salen de `details.stockChanges` y de
-   los `movement_items` de las variantes agregadas.
-3. Bloqueo en orden **movimiento → producto → variantes (por id)**. La edición de productos usa
-   el mismo orden producto → variantes. Si igual MySQL detecta un deadlock, la API responde
-   `409 LOCK_CONFLICT` y el cliente puede reintentar.
-4. Validación completa antes de escribir. `409 EDIT_CONFLICT` si un campo (`name`, `categoryId`,
-   `active`, `price`, `code`) ya no tiene el valor que dejó la edición, o si el código anterior
-   hoy es de otra variante. `409 INSUFFICIENT_STOCK` si alguna variante quedaría negativa. Ambos
-   devuelven `details: { insufficientStock, conflicts }`.
-5. Se aplica el stock, se restauran los campos y las variantes agregadas quedan en `active = 0`.
-6. `status = 'voided'`, `voided_at`, `voided_by`, `void_reason`.
+| Tipo | Anular | Recuperar |
+|---|---|---|
+| `stock_in` | Resta sus items | Los suma |
+| `stock_out` | Suma sus items | Los resta |
+| `product_create` | Sin otros movimientos activos del producto (`PRODUCT_IN_USE`). Resta el stock inicial y desactiva producto y variantes | Reactiva y suma el stock inicial |
+| `product_edit` | Solo la última edición activa (`NOT_LATEST_EDIT`). Campos a `before`, ajustes de stock inversos, variantes agregadas desactivadas y sin su stock inicial | Misma condición. Campos a `after`, ajustes otra vez, variantes agregadas reactivadas |
 
-Un campo sin `before` en `details` no se puede restaurar: el resto se revierte igual y la
-respuesta trae `partial: true` y `notReverted: [{ entity, id, field }]`.
+`sale` y `return` responden `409 VOID_NOT_SUPPORTED`. No se puede recuperar nada de un producto
+cuya creación está anulada (`409 PRODUCT_VOIDED`). Un campo sin `before` en `details` no se puede
+restaurar: el resto se revierte igual y la respuesta trae `partial: true` y
+`notReverted: [{ entity, id, field }]`.
+
+Cada operación corre en una sola `withTransaction` con aislamiento `READ COMMITTED`, para que las
+validaciones vean lo confirmado mientras esperaban un bloqueo. Orden de bloqueo: **movimiento →
+productos (por id) → variantes (por id)**. Se valida todo el stock antes de escribir; si algo
+falla no se aplica nada. Un deadlock responde `409 LOCK_CONFLICT`.
