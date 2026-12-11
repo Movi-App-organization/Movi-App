@@ -1,4 +1,5 @@
 import { AppError } from '../utils/AppError.js';
+import { toCents } from '../utils/money.js';
 import { MOVEMENT_TYPES } from '../constants/enums.js';
 import { withTransaction } from '../config/db.js';
 import * as movementsRepository from '../repositories/movements.repository.js';
@@ -7,18 +8,20 @@ import * as variantsRepository from '../repositories/variants.repository.js';
 import * as usersRepository from '../repositories/users.repository.js';
 import * as salesRepository from '../repositories/sales.repository.js';
 import * as paymentsRepository from '../repositories/payments.repository.js';
+import * as returnsRepository from '../repositories/returns.repository.js';
 import * as stockService from './stock.service.js';
 import * as movementsService from './movements.service.js';
 import * as paymentsService from './payments.service.js';
 import { saleNumber } from './sales.service.js';
+import { buildSoldLines, validateReturnItems } from './returns.service.js';
 
-// return se suma con la etapa de devoluciones.
 const SUPPORTED_TYPES = new Set([
   MOVEMENT_TYPES.STOCK_IN,
   MOVEMENT_TYPES.STOCK_OUT,
   MOVEMENT_TYPES.PRODUCT_CREATE,
   MOVEMENT_TYPES.PRODUCT_EDIT,
   MOVEMENT_TYPES.SALE,
+  MOVEMENT_TYPES.RETURN,
 ]);
 
 // Tipos cuyos items sacaron stock; en el resto lo sumaron.
@@ -37,8 +40,10 @@ function stockEffect(movement, items) {
 
   // Una venta también guarda details.stockChanges, pero su efecto sale solo de los items:
   // sumar ambos lo contaría dos veces.
+  // Los items de una devolución con restock = 0 (dañados) nunca volvieron al stock.
   const sign = OUTBOUND_TYPES.has(movement.type) ? -1 : 1;
   for (const item of items) {
+    if (item.restock === false) continue;
     add(item.variantId, sign * item.quantity);
   }
 
@@ -198,10 +203,128 @@ async function applySalePayments(action, sale, paymentIds, { businessId, userId,
   await paymentsService.recalculate(businessId, sale, conn);
 }
 
+// Marca el estado, y deja la entrada en details.audit. Recuperar borra los voided_*, así que la
+// historia completa queda en details.audit.
+async function finalizeStatus(conn, action, { businessId, id: userId }, movement, reason, at, extraDetails = {}) {
+  if (action === 'void') {
+    await movementsRepository.markVoided(movement.id, businessId, { userId, reason, at }, conn);
+  } else {
+    await movementsRepository.markActive(movement.id, businessId, conn);
+  }
+
+  const user = await usersRepository.findById(userId, conn);
+  const entry = { action, at: at.toISOString(), by: { id: userId, name: user.name }, reason: reason ?? null };
+  const details = { ...movement.details, ...extraDetails, audit: [...(movement.details?.audit ?? []), entry] };
+  await movementsRepository.updateDetails(movement.id, businessId, details, conn);
+}
+
+// Anula o recupera una devolución y, si fue un cambio, la venta del reemplazo. Orden de bloqueo:
+// TODAS las cabeceras (devolución, venta original, venta y movimiento del cambio, sus cobros) ->
+// productos por id -> variantes por id. El stock de ambas se planifica junto y se aplica una vez.
+async function changeReturnInTransaction(conn, action, user, movement, reason) {
+  const { businessId, id: userId } = user;
+  const isVoid = action === 'void';
+
+  const saleId = await returnsRepository.findSaleId(movement.id, businessId, conn);
+  const original = await salesRepository.findByIdForUpdate(saleId, businessId, conn);
+  if (!original) {
+    throw AppError.notFound();
+  }
+  if (!isVoid && original.status === 'voided') {
+    throw AppError.conflict('La venta original está anulada', 'SALE_VOIDED');
+  }
+
+  let exchange = null;
+  const exchangeSaleId = movement.details?.exchangeSaleId ?? null;
+  if (exchangeSaleId) {
+    const sale = await salesRepository.findByIdForUpdate(exchangeSaleId, businessId, conn);
+    const exchangeMovement = await movementsRepository.findByIdForUpdate(exchangeSaleId, businessId, conn);
+    if (!sale || !exchangeMovement) {
+      throw AppError.notFound();
+    }
+    if (isVoid && exchangeMovement.status === 'voided') {
+      throw AppError.conflict('La venta del cambio ya está anulada', 'ALREADY_VOIDED');
+    }
+    if (!isVoid && exchangeMovement.status === 'active') {
+      throw AppError.conflict('La venta del cambio no está anulada', 'NOT_VOIDED');
+    }
+
+    const paymentIds = await lockSalePayments(action, exchangeMovement, businessId, conn);
+    exchange = { sale, movement: exchangeMovement, paymentIds };
+  }
+
+  if (isVoid && exchange && (await movementsRepository.hasActiveReturns(businessId, exchangeSaleId, conn))) {
+    throw AppError.conflict('Anulá primero las devoluciones de la venta del cambio', 'SALE_HAS_RETURNS');
+  }
+
+  const items = await movementsRepository.findItemsByMovementId(movement.id, businessId, conn);
+  if (!isVoid) {
+    // Pudo haber otras devoluciones mientras tanto: se vuelve a validar contra las activas.
+    const saleItems = await movementsRepository.findItemsByMovementId(saleId, businessId, conn);
+    const returnedByVariant = await returnsRepository.returnedQuantitiesBySale(saleId, businessId, conn);
+    validateReturnItems(items, buildSoldLines(saleItems, toCents(original.total)), returnedByVariant);
+  }
+  const exchangeItems = exchange
+    ? await movementsRepository.findItemsByMovementId(exchangeSaleId, businessId, conn)
+    : [];
+
+  const allItems = [...items, ...exchangeItems];
+  const productIds = uniqueSorted(allItems.map((item) => item.productId));
+  await productsRepository.findByIdsForUpdate(productIds, businessId, conn);
+  await variantsRepository.findByIdsForUpdate(uniqueSorted(allItems.map((item) => item.variantId)), businessId, conn);
+
+  if (!isVoid) {
+    for (const productId of productIds) {
+      if (await movementsRepository.isProductCreationVoided(businessId, productId, conn)) {
+        throw AppError.conflict('La creación del producto está anulada: recuperala primero', 'PRODUCT_VOIDED', {
+          productId,
+        });
+      }
+    }
+  }
+
+  // Un solo mapa con el efecto de la devolución y el del cambio: se netean entre sí.
+  const sign = isVoid ? -1 : 1;
+  const deltas = new Map();
+  const effects = [stockEffect(movement, items)];
+  if (exchange) effects.push(stockEffect({ type: MOVEMENT_TYPES.SALE }, exchangeItems));
+  for (const effect of effects) {
+    for (const [variantId, delta] of effect) {
+      deltas.set(variantId, (deltas.get(variantId) ?? 0) + sign * delta);
+    }
+  }
+  const { planned, insufficient } = await stockService.planDeltas(conn, businessId, deltas);
+  if (insufficient.length > 0) {
+    throw AppError.conflict('Stock insuficiente', 'INSUFFICIENT_STOCK', { insufficientStock: insufficient });
+  }
+  await stockService.applyPlanned(conn, businessId, planned);
+
+  const at = new Date();
+  at.setMilliseconds(0);
+
+  if (exchange) {
+    await applySalePayments(action, exchange.sale, exchange.paymentIds, { businessId, userId, at }, conn);
+    await finalizeStatus(
+      conn,
+      action,
+      user,
+      exchange.movement,
+      reason,
+      at,
+      isVoid ? { voidedPaymentIds: exchange.paymentIds } : {},
+    );
+  }
+  await finalizeStatus(conn, action, user, movement, reason, at);
+
+  const detail = await movementsService.hydrateMovement(businessId, movement.id, conn);
+  return isVoid ? { ...detail, partial: false, notReverted: [] } : detail;
+}
+
 // Anula o recupera dentro de una transacción ya abierta, que tiene que ser READ COMMITTED:
 // las validaciones deben ver lo que otra operación haya confirmado mientras esperaban un bloqueo.
 // No valida EXCHANGE_SALE: eso lo hace el endpoint.
-async function changeStatusInTransaction(conn, action, { businessId, id: userId }, movementId, reason) {
+async function changeStatusInTransaction(conn, action, user, movementId, reason) {
+  const { businessId, id: userId } = user;
   // Si es una venta, esto bloquea venta y movimiento con la misma consulta que usan cobrar y
   // entregar, así todos toman los bloqueos en el mismo orden. Si no lo es, devuelve null.
   const sale = await salesRepository.findByIdForUpdate(movementId, businessId, conn);
@@ -219,6 +342,10 @@ async function changeStatusInTransaction(conn, action, { businessId, id: userId 
   }
   if (action === 'restore' && movement.status === 'active') {
     throw AppError.conflict('El movimiento no está anulado', 'NOT_VOIDED');
+  }
+
+  if (movement.type === MOVEMENT_TYPES.RETURN) {
+    return changeReturnInTransaction(conn, action, user, movement, reason);
   }
 
   const paymentIds = sale ? await lockSalePayments(action, movement, businessId, conn) : [];
@@ -247,20 +374,8 @@ async function changeStatusInTransaction(conn, action, { businessId, id: userId 
     await applySalePayments(action, sale, paymentIds, { businessId, userId, at }, conn);
   }
 
-  if (action === 'void') {
-    await movementsRepository.markVoided(movementId, businessId, { userId, reason, at }, conn);
-  } else {
-    await movementsRepository.markActive(movementId, businessId, conn);
-  }
-
-  // Recuperar borra los voided_*, así que la historia completa queda en details.audit.
-  const user = await usersRepository.findById(userId, conn);
-  const entry = { action, at: at.toISOString(), by: { id: userId, name: user.name }, reason: reason ?? null };
-  const details = { ...movement.details, audit: [...(movement.details?.audit ?? []), entry] };
-  if (sale && action === 'void') {
-    details.voidedPaymentIds = paymentIds;
-  }
-  await movementsRepository.updateDetails(movementId, businessId, details, conn);
+  const extraDetails = sale && action === 'void' ? { voidedPaymentIds: paymentIds } : {};
+  await finalizeStatus(conn, action, user, movement, reason, at, extraDetails);
 
   const detail = await movementsService.hydrateMovement(businessId, movementId, conn);
   return action === 'void' ? { ...detail, partial: notReverted.length > 0, notReverted } : detail;

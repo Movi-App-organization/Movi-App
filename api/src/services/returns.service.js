@@ -33,7 +33,7 @@ function assertSettled(sale) {
 }
 
 // Por variante: cuánto se vendió, cuánto se acredita por unidad y cuánto ya se devolvió.
-function buildSoldLines(saleItems, totalCents) {
+export function buildSoldLines(saleItems, totalCents) {
   const lineTotals = saleItems.map((item) => toCents(item.unitPrice) * item.quantity - toCents(item.discount));
   const subtotalCents = lineTotals.reduce((sum, cents) => sum + cents, 0);
 
@@ -53,7 +53,7 @@ function buildSoldLines(saleItems, totalCents) {
   );
 }
 
-function validateItems(items, soldLines, returnedByVariant) {
+export function validateReturnItems(items, soldLines, returnedByVariant) {
   const notInSale = [...new Set(items.map((item) => item.variantId))].filter((id) => !soldLines.has(id));
   if (notInSale.length > 0) {
     throw AppError.badRequest('Algunas variantes no estaban en la venta', 'RETURN_ITEM_NOT_IN_SALE', {
@@ -102,7 +102,7 @@ export async function createReturn(businessId, userId, saleId, body) {
       const returnedByVariant = await returnsRepository.returnedQuantitiesBySale(saleId, businessId, conn);
 
       const soldLines = buildSoldLines(saleItems, toCents(sale.total));
-      validateItems(items, soldLines, returnedByVariant);
+      validateReturnItems(items, soldLines, returnedByVariant);
 
       const creditLines = items.map((item) => ({
         ...item,

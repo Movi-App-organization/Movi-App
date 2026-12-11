@@ -57,7 +57,7 @@ vive en `repository`.
 | **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `catalog.validator.js` |
 | **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
 | **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
-| **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅; anular devoluciones queda para cuando exista ese módulo) | `movements.routes.js` | `movements.controller.js`, `voids.controller.js` | `movements.service.js`, `voids.service.js` | `movements.repository.js`, `variants.repository.js`, `products.repository.js` | `movements.validator.js`, `voids.validator.js` |
+| **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅, también devoluciones ✅) | `movements.routes.js` | `movements.controller.js`, `voids.controller.js` | `movements.service.js`, `voids.service.js` | `movements.repository.js`, `variants.repository.js`, `products.repository.js` | `movements.validator.js`, `voids.validator.js` |
 | **sales** (venta, entrega y anulación ✅) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js`, `movements.repository.js`, `variants.repository.js` | `sales.validator.js` |
 | **returns** (devolución y cambio ✅; `POST /sales/:id/returns` vive en `sales.routes.js`) | `returns.routes.js` (`GET /returns/:id`) | `returns.controller.js` | `returns.service.js` | `returns.repository.js`, `movements.repository.js`, `sales.repository.js`, `variants.repository.js` | `returns.validator.js` |
 | **payments** (cobro y anulación de cobro ✅) | `payments.routes.js` (`/payments/:id/void`; el alta es `POST /sales/:id/payments`, en `sales.routes.js`) | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
@@ -259,7 +259,7 @@ cada operación agrega una entrada a `details.audit`:
 | `product_create` | Sin otros movimientos activos del producto (`PRODUCT_IN_USE`). Resta el stock inicial y desactiva producto y variantes | Reactiva y suma el stock inicial |
 | `product_edit` | Solo la última edición activa (`NOT_LATEST_EDIT`). Campos a `before`, ajustes de stock inversos, variantes agregadas desactivadas y sin su stock inicial | Misma condición. Campos a `after`, ajustes otra vez, variantes agregadas reactivadas |
 
-`return` responde `409 VOID_NOT_SUPPORTED`. No se puede recuperar nada de un producto
+`VOID_NOT_SUPPORTED` queda reservado para tipos nuevos: hoy todos se pueden anular. No se puede recuperar nada de un producto
 cuya creación está anulada (`409 PRODUCT_VOIDED`). Un campo sin `before` en `details` no se puede
 restaurar: el resto se revierte igual y la respuesta trae `partial: true` y
 `notReverted: [{ entity, id, field }]`.
@@ -368,8 +368,26 @@ Una `withTransaction` (`READ COMMITTED`). Orden: **venta → cobros → variante
 sanas y las del reemplazo se bloquean juntas, por id, antes de escribir (evita deadlocks entre cambios
 cruzados). Cualquier error revierte todo: ni devolución, ni venta nueva, ni stock a medias.
 
-`GET /returns/:id` y `GET /sales/:id` (`returns[]` y `returnedQuantity` por ítem). Anular una devolución
-sigue en `409 VOID_NOT_SUPPORTED`.
+`GET /returns/:id` y `GET /sales/:id` (`returns[]` y `returnedQuantity` por ítem).
+
+### Anular y recuperar una devolución
+
+Mismos endpoints de movimientos (`/movements/:id/void` y `/restore`), solo `admin`.
+
+- **Anular**: resta el stock de los ítems con `restock = 1` (`409 INSUFFICIENT_STOCK` si ya no están);
+  los dañados no tocan stock. Si fue un cambio, anula también la venta del reemplazo (su stock vuelve y
+  sus cobros activos se anulan, ids en `details.voidedPaymentIds`). Si esa venta tiene devoluciones
+  activas, `409 SALE_HAS_RETURNS`.
+- **Recuperar**: vuelve a validar `RETURN_EXCEEDS_SOLD` contra las devoluciones activas de la venta
+  original y `PRODUCT_VOIDED` (productos de la devolución y del cambio); suma el stock sano y recupera la
+  venta del cambio, reactivando solo sus `voidedPaymentIds`. Si la venta original está anulada,
+  `409 SALE_VOIDED`. No se revalida que la venta siga cobrada.
+- El crédito y el reintegro se leen de `details` y `movement_items.unit_price`; nunca se recalculan.
+  El reintegro no genera cobros, así que no hay dinero que revertir.
+- `details.audit` registra cada operación en la devolución y en la venta del cambio.
+- Orden de bloqueo: devolución → venta original → venta y movimiento del cambio → cobros del cambio →
+  productos → variantes. El stock de la devolución y el del cambio se planifican juntos (se netean) y se
+  aplican una sola vez; el 409 lista todos los faltantes.
 
 | Código | HTTP | Cuándo |
 |---|---|---|

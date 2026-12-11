@@ -348,14 +348,4 @@ describe('anulación y recuperación de movimientos', () => {
     const filtered = assertOk(await request(business.admin, 'GET', '/movements/trash?type=stock_out'));
     assert.equal(filtered.total, 0);
   });
-
-  it('rechaza return porque todavía no está soportado', async () => {
-    const { business, createId } = await setup();
-    const [result] = await pool.query(
-      `INSERT INTO movements (business_id, user_id, type, reason, movement_ref_id) VALUES (?, ?, 'return', ?, ?)`,
-      [business.id, business.admin.id, 'Devolución', createId],
-    );
-
-    assertError(await voidMovement(business.admin, result.insertId), 409, 'VOID_NOT_SUPPORTED');
-  });
 });

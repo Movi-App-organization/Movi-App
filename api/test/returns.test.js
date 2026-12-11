@@ -400,7 +400,7 @@ describe('devoluciones y cambios', () => {
     assertError(await voidMovement(business.admin, sale.id), 409, 'SALE_HAS_RETURNS');
   });
 
-  it('anular la venta de un cambio es 409 EXCHANGE_SALE y anular la devolución sigue sin soportarse', async () => {
+  it('anular la venta de un cambio es 409 EXCHANGE_SALE; la devolución se anula aparte', async () => {
     const { business, first, second, sale } = await setup();
     const ret = await doReturn(business.admin, sale.id, {
       reason: 'Prefiere otro modelo',
@@ -412,7 +412,7 @@ describe('devoluciones y cambios', () => {
     assert.equal(ret.status, 201, JSON.stringify(ret.body));
 
     assertError(await voidMovement(business.admin, ret.body.exchangeSale.id), 409, 'EXCHANGE_SALE');
-    assertError(await voidMovement(business.admin, ret.body.id), 409, 'VOID_NOT_SUPPORTED');
+    assert.equal((await voidMovement(business.admin, ret.body.id)).status, 200);
   });
 
   it('dos devoluciones simultáneas de la misma línea no superan lo vendido', async () => {

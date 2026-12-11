@@ -119,7 +119,7 @@ también anula sus cobros activos y recuperar reactiva esos mismos cobros. El de
 | Código | Cuándo |
 |---|---|
 | `ALREADY_VOIDED` / `NOT_VOIDED` | Anular algo ya anulado / recuperar algo activo |
-| `VOID_NOT_SUPPORTED` | `return`, todavía |
+| `VOID_NOT_SUPPORTED` | Reservado: hoy todos los tipos se pueden anular |
 | `SALE_HAS_RETURNS` | Anular una venta con devoluciones activas |
 | `EXCHANGE_SALE` | Anular o recuperar directamente la venta generada por un cambio |
 | `INSUFFICIENT_STOCK` | Alguna variante quedaría con stock negativo |
@@ -160,7 +160,7 @@ Vender, consultar, entregar y cobrar: `admin` y `seller`. Anular un cobro: solo 
   Ejemplo de crédito: venta con A = 3 × $100 (descuento de línea $30 → línea $270) y B = 1 × $100,
   descuento global $37 → total $333. El crédito por unidad es lo que el cliente pagó: A = 270 × 333/370
   ÷ 3 = **$81.00**, B = 100 × 333/370 = **$90.00** (centavos enteros, redondeo hacia abajo). Devolver
-  1 de A acredita $81.00; devolver 2 de A y B, $252.00. Anular una devolución todavía no se soporta.
+  1 de A acredita $81.00; devolver 2 de A y B, $252.00. Anular y recuperar una devolución (solo admin) usa `POST /movements/:id/void` y `/restore`.
 - `POST /api/v1/payments/:id/void` `{ "reason": "Cargado por error" }`
 
 Los códigos de error están en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
