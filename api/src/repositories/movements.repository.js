@@ -21,12 +21,20 @@ export async function create({ businessId, userId, type, reason, details }, conn
 export async function createItems(businessId, movementId, items, conn) {
   if (items.length === 0) return;
 
-  const rows = items.map((item) => [businessId, movementId, item.variantId, item.quantity, item.unitPrice ?? null]);
-  const placeholders = rows.map(() => '(?, ?, ?, ?, ?)').join(', ');
+  const rows = items.map((item) => [
+    businessId,
+    movementId,
+    item.variantId,
+    item.quantity,
+    item.unitPrice ?? null,
+    item.discount ?? '0.00',
+  ]);
+  const placeholders = rows.map(() => '(?, ?, ?, ?, ?, ?)').join(', ');
   const params = rows.flat();
 
   await conn.query(
-    `INSERT INTO movement_items (business_id, movement_id, variant_id, quantity, unit_price) VALUES ${placeholders}`,
+    `INSERT INTO movement_items (business_id, movement_id, variant_id, quantity, unit_price, discount)
+     VALUES ${placeholders}`,
     params,
   );
 }
@@ -135,7 +143,7 @@ export async function findById(id, businessId, conn = pool) {
 
 export async function findItemsByMovementId(movementId, businessId, conn = pool) {
   const [rows] = await conn.query(
-    `SELECT mi.variant_id, mi.quantity, mi.unit_price, v.code, v.product_id, p.name AS product_name
+    `SELECT mi.variant_id, mi.quantity, mi.unit_price, mi.discount, v.code, v.product_id, p.name AS product_name
      FROM movement_items mi
      JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
      JOIN products p ON p.business_id = mi.business_id AND p.id = v.product_id
@@ -151,6 +159,7 @@ export async function findItemsByMovementId(movementId, businessId, conn = pool)
     productName: row.product_name,
     quantity: row.quantity,
     unitPrice: row.unit_price,
+    discount: row.discount,
   }));
 }
 

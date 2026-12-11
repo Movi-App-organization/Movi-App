@@ -132,6 +132,27 @@ Anular revierte el efecto del movimiento y recuperar lo vuelve a aplicar. El det
 curl -X POST http://localhost:3000/api/v1/movements/stock-in -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{\"items\":[{\"variantId\":1,\"quantity\":10}]}'
 ```
 
+## Ventas y cobros
+
+Vender, consultar, entregar y cobrar: `admin` y `seller`. Anular un cobro: solo `admin`.
+
+- `POST /api/v1/sales`
+  ```json
+  { "items": [{ "variantId": 1, "quantity": 2, "discount": "1000.00" }], "discount": "500.00",
+    "payments": [{ "method": "cash", "amount": "5000.00" }], "delivered": true,
+    "customerName": "Juana Pérez", "customerPhone": "+54 9 11 5555-1234", "notes": "..." }
+  ```
+  `items`, `customerName` y `customerPhone` son obligatorios. `method`: `cash`, `debit`,
+  `credit` o `transfer`. `delivered` es `true` por defecto. El precio lo pone la API.
+- `GET /api/v1/sales?paymentStatus=&deliveryStatus=&from=&to=&q=&status=active&page=1&limit=20`
+  (`q`: nombre, teléfono o número de venta)
+- `GET /api/v1/sales/:id`
+- `POST /api/v1/sales/:id/deliver`
+- `POST /api/v1/sales/:id/payments` `{ "method": "transfer", "amount": "1500.00" }`
+- `POST /api/v1/payments/:id/void` `{ "reason": "Cargado por error" }`
+
+Los códigos de error están en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Tests
 
 Corren contra una base MySQL real y separada. Necesitan Node.js >= 24 y MySQL 8. Los comandos son

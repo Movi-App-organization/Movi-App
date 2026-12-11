@@ -12,3 +12,12 @@ export const VOID_ROLES = Object.freeze([ROLES.ADMIN]);
 
 // La papelera la pueden consultar ambos.
 export const TRASH_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);
+
+// Vender, consultar ventas y entregarlas. Va aparte de MOVEMENT_ROLES porque las ventas tienen
+// sus propios endpoints.
+export const SALE_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);
+
+export const PAYMENT_ROLES = Object.freeze({
+  CREATE: Object.freeze([ROLES.ADMIN, ROLES.SELLER]),
+  VOID: Object.freeze([ROLES.ADMIN]),
+});

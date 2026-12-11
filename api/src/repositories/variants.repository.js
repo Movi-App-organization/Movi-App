@@ -40,6 +40,29 @@ export async function findByIdsForUpdate(ids, businessId, conn) {
   return rows.map(mapVariantRow);
 }
 
+// Para vender: bloquea las variantes (en orden de id) y trae precio, stock y si se pueden vender.
+export async function findForSaleForUpdate(ids, businessId, conn) {
+  if (ids.length === 0) return [];
+
+  const placeholders = ids.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT v.id, v.price, v.stock, v.active, p.active AS product_active
+     FROM variants v
+     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+     WHERE v.business_id = ? AND v.id IN (${placeholders})
+     ORDER BY v.id FOR UPDATE`,
+    [businessId, ...ids],
+  );
+
+  return rows.map((row) => ({
+    id: row.id,
+    price: row.price,
+    stock: row.stock,
+    active: Boolean(row.active),
+    productActive: Boolean(row.product_active),
+  }));
+}
+
 export async function findValuesByVariantIds(variantIds, businessId, conn = pool) {
   if (variantIds.length === 0) return [];
 

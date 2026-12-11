@@ -58,8 +58,8 @@ vive en `repository`.
 | **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
 | **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
 | **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅; anular ventas y devoluciones queda para cuando exista ese módulo) | `movements.routes.js` | `movements.controller.js`, `voids.controller.js` | `movements.service.js`, `voids.service.js` | `movements.repository.js`, `variants.repository.js`, `products.repository.js` | `movements.validator.js`, `voids.validator.js` |
-| **sales** (venta, entrega, devolución/cambio) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js` | `sales.validator.js` |
-| **payments** | `payments.routes.js` | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
+| **sales** (venta y entrega ✅; devolución/cambio y anulación quedan pendientes) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js`, `movements.repository.js`, `variants.repository.js` | `sales.validator.js` |
+| **payments** (cobro y anulación de cobro ✅) | `payments.routes.js` (`/payments/:id/void`; el alta es `POST /sales/:id/payments`, en `sales.routes.js`) | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
 
 Transversales (no asociados a un módulo HTTP):
 
@@ -267,3 +267,59 @@ Cada operación corre en una sola `withTransaction` con aislamiento `READ COMMIT
 validaciones vean lo confirmado mientras esperaban un bloqueo. Orden de bloqueo: **movimiento →
 productos (por id) → variantes (por id)**. Se valida todo el stock antes de escribir; si algo
 falla no se aplica nada. Un deadlock responde `409 LOCK_CONFLICT`.
+
+## Ventas
+
+Una venta es un movimiento `type: 'sale'` más una fila en `sales` (misma id: `sales.movement_id`).
+El número visible es `V-` + id con padding a 4 (`V-0248`). Vender, consultar y entregar:
+`SALE_ROLES` (`admin` y `seller`). `SALE_ROLES` y `PAYMENT_ROLES` van aparte de `MOVEMENT_ROLES`
+en `constants/permissions.js`. Las ventas todavía no se anulan (`409 VOID_NOT_SUPPORTED`).
+
+### Reglas
+
+- Solo variantes activas de productos activos. El precio unitario sale siempre de
+  `variants.price`; el cliente no lo manda.
+- Descuentos en monto: por línea (hasta su subtotal) y uno global (hasta la suma de las líneas).
+  `línea = precio × cantidad − descuento`, `total = Σ líneas − descuento global`. En el detalle,
+  `subtotal` es la suma de las líneas y `sales.discount` guarda solo el global.
+- Las cuentas se hacen en centavos enteros (`toCents`/`fromCents` en `utils/money.js`).
+- Nombre y teléfono del cliente son obligatorios en toda venta, por eso anular un cobro nunca
+  choca con `chk_sales_customer`. La base solo exige el nombre; el teléfono lo exige la API.
+- `payment_status`: `paid` si lo pagado iguala al total (incluye total 0), `pending` si no se
+  pagó nada, `partial` en el medio.
+
+### `POST /sales`
+
+Una sola `withTransaction`: bloqueo de las variantes (con su producto) por id → validación →
+cálculo → `movements` → `movement_items` (con `unit_price` y `discount`) → `stock.decrease` →
+`details.stockChanges` → `sales` → `sale_payments`.
+
+`POST /sales/:id/deliver` bloquea la venta y su movimiento antes de validar. No mueve stock.
+
+## Cobros
+
+Los cobros no generan movimientos; la auditoría queda en `sale_payments`. Cobrar: `admin` y
+`seller`. Anular un cobro: solo `admin`, con motivo.
+
+Orden de bloqueo: **venta/movimiento → cobros → variantes**. `paid_amount` se recalcula como la
+suma de los cobros activos dentro de la misma transacción, con la venta bloqueada. Al anular, el
+`sale_id` del cobro se lee **antes** de abrir la transacción: una lectura sin lock adentro fijaría
+la foto de REPEATABLE READ antes de tener el bloqueo, y la suma podría ignorar un cobro recién
+confirmado.
+
+## Errores de ventas y cobros
+
+| Código | HTTP | Cuándo |
+|---|---|---|
+| `CUSTOMER_DATA_REQUIRED` | 400 | Falta el nombre o el teléfono del cliente |
+| `INVALID_DISCOUNT` | 400 | Un descuento supera su subtotal |
+| `PAYMENTS_EXCEED_TOTAL` | 400 | Los cobros iniciales superan el total |
+| `AMOUNT_TOO_LARGE` | 400 | El importe no entra en `DECIMAL(12,2)` |
+| `INVALID_PAYMENT_AMOUNT` | 400 | Cobro de 0 o mayor al saldo (`details.balance`) |
+| `INSUFFICIENT_STOCK` | 409 | Falta stock (`details`: `variantId`, `available`, `requested`) |
+| `ALREADY_DELIVERED` | 409 | La venta ya estaba entregada |
+| `SALE_VOIDED` | 409 | La venta está anulada |
+| `SALE_ALREADY_PAID` | 409 | La venta no tiene saldo |
+| `PAYMENT_ALREADY_VOIDED` | 409 | El cobro ya estaba anulado |
+| `INVALID_REFERENCE` | 422 | Una variante no es del negocio |
+| `VARIANT_INACTIVE` | 422 | La variante o su producto están inactivos |

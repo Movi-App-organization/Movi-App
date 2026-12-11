@@ -15,7 +15,7 @@ const unitCostSchema = z
   .union([z.string(), z.number()])
   .refine(isValidPrice, { message: 'unitCost debe ser un decimal >= 0 con hasta 2 decimales' });
 
-function checkUniqueVariantIds(items, ctx) {
+export function checkUniqueVariantIds(items, ctx) {
   const seen = new Set();
   items.forEach((item, index) => {
     if (seen.has(item.variantId)) {

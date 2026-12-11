@@ -7,7 +7,9 @@ function mapIssues(issues) {
   }));
 }
 
-export function validate({ body, params, query } = {}) {
+// `mapError(issues, req)` permite que un módulo devuelva un error propio en lugar del
+// VALIDATION_ERROR genérico. Si devuelve undefined, se usa el genérico.
+export function validate({ body, params, query, mapError } = {}) {
   return (req, res, next) => {
     try {
       const validated = {};
@@ -29,7 +31,10 @@ export function validate({ body, params, query } = {}) {
       next();
     } catch (error) {
       if (error?.issues) {
-        next(AppError.badRequest('Datos de entrada inválidos', 'VALIDATION_ERROR', mapIssues(error.issues)));
+        next(
+          mapError?.(error.issues, req) ??
+            AppError.badRequest('Datos de entrada inválidos', 'VALIDATION_ERROR', mapIssues(error.issues)),
+        );
         return;
       }
       next(error);

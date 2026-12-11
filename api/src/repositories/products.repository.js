@@ -1,14 +1,11 @@
 import { pool } from '../config/db.js';
+import { escapeLike } from '../utils/escapeLike.js';
 
 const UPDATABLE_COLUMNS = Object.freeze({
   name: 'name',
   categoryId: 'category_id',
   active: 'active',
 });
-
-function escapeLike(value) {
-  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
-}
 
 export async function create({ businessId, categoryId, name }, conn = pool) {
   const [result] = await conn.query(

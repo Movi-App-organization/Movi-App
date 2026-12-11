@@ -124,7 +124,7 @@ export async function stockOut(businessId, userId, { reason, items }) {
   });
 }
 
-function resolveDateRange(from, to) {
+export function resolveDateRange(from, to) {
   const fromUtc = from ? new Date(`${from}T00:00:00${BUSINESS_UTC_OFFSET}`) : undefined;
   let toUtc;
   if (to) {

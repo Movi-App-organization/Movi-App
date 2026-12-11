@@ -126,3 +126,31 @@ export function voidMovement(user, movementId, body = { reason: 'Cargado por err
 export function restoreMovement(user, movementId, body) {
   return request(user, 'POST', `/movements/${movementId}/restore`, body);
 }
+
+export const CUSTOMER = { customerName: 'Juana Pérez', customerPhone: '+54 9 11 5555-1234' };
+
+// Body de venta con cliente cargado; `extra` pisa o agrega campos.
+export function saleBody(items, extra = {}) {
+  return { items, ...CUSTOMER, ...extra };
+}
+
+export async function createSale(business, items, extra) {
+  const res = await request(business.admin, 'POST', '/sales', saleBody(items, extra));
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body;
+}
+
+export async function getSale(business, saleId) {
+  const res = await request(business.admin, 'GET', `/sales/${saleId}`);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return res.body;
+}
+
+// Todavía no se puede anular una venta por la API: se marca el movimiento directo en la base.
+export async function forceVoidSale(business, saleId) {
+  await pool.query(
+    `UPDATE movements SET status = 'voided', voided_at = CURRENT_TIMESTAMP, voided_by = ?, void_reason = 'Prueba'
+     WHERE business_id = ? AND id = ?`,
+    [business.admin.id, business.id, saleId],
+  );
+}
