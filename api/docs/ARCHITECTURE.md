@@ -58,7 +58,8 @@ vive en `repository`.
 | **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
 | **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
 | **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅; anular devoluciones queda para cuando exista ese módulo) | `movements.routes.js` | `movements.controller.js`, `voids.controller.js` | `movements.service.js`, `voids.service.js` | `movements.repository.js`, `variants.repository.js`, `products.repository.js` | `movements.validator.js`, `voids.validator.js` |
-| **sales** (venta, entrega y anulación ✅; devolución/cambio queda pendiente) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js`, `movements.repository.js`, `variants.repository.js` | `sales.validator.js` |
+| **sales** (venta, entrega y anulación ✅) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js`, `movements.repository.js`, `variants.repository.js` | `sales.validator.js` |
+| **returns** (devolución y cambio ✅; `POST /sales/:id/returns` vive en `sales.routes.js`) | `returns.routes.js` (`GET /returns/:id`) | `returns.controller.js` | `returns.service.js` | `returns.repository.js`, `movements.repository.js`, `sales.repository.js`, `variants.repository.js` | `returns.validator.js` |
 | **payments** (cobro y anulación de cobro ✅) | `payments.routes.js` (`/payments/:id/void`; el alta es `POST /sales/:id/payments`, en `sales.routes.js`) | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
 
 Transversales (no asociados a un módulo HTTP):
@@ -313,6 +314,69 @@ Se usan los endpoints de movimientos (`/movements/:id/void` y `/restore`), solo 
 Para las devoluciones: `voidSaleInTransaction(conn, user, saleId, reason)` y
 `restoreSaleInTransaction(conn, user, saleId, reason)`, en `voids.service.js`, hacen lo mismo
 dentro de una transacción ya abierta (con `readCommitted: true`) y no validan `EXCHANGE_SALE`.
+
+## Devoluciones y cambios
+
+Una devolución es un movimiento `type: 'return'` con `movement_ref_id` = la venta original; no hay
+tabla propia. Número visible: `D-` + id con padding a 4. Devuelven `admin` y `seller`
+(`RETURN_ROLES`). `reason` obligatorio (3–255).
+
+### Reglas
+
+- Solo sobre ventas activas, pagadas y entregadas: `409 SALE_NOT_SETTLED` si no; `409 SALE_VOIDED`
+  si está anulada; `404` si no existe o es de otro negocio.
+- Ítems `[{ variantId, quantity, damaged }]`. La unicidad es por el par `(variantId, damaged)`; para
+  `RETURN_EXCEEDS_SOLD` se suman dañadas y sanas de la misma variante:
+  `cantidad ≤ vendido − ya devuelto` (devoluciones activas). Una variante que no estaba en la venta es
+  `400 RETURN_ITEM_NOT_IN_SALE`.
+- `damaged: true` → `movement_items.restock = 0` y el stock no cambia. `false` → `restock = 1` y
+  `stock.increase`.
+- **Crédito por unidad** (centavos enteros, redondeo hacia abajo, `BigInt` en el producto):
+  `unitCredit = floor(lineTotal × total ÷ (subtotal × quantity))`, con `lineTotal = precio × cantidad −
+  descuento de línea`. Con `subtotal = 0`, `unitCredit = 0`. `credit = Σ unitCredit × quantity`.
+  `movement_items.unit_price` de la devolución guarda `unitCredit`, así `GET /returns/:id` no recalcula.
+- Como `unitCredit` es fijo y se redondea hacia abajo, la suma de los créditos de una línea nunca
+  supera lo que el cliente pagó por ella, sin importar en cuántas devoluciones se reparta.
+
+### Ejemplo numérico
+
+Venta: A = 3 × $100 con descuento de línea $30 (línea $270); B = 1 × $100 (línea $100); subtotal $370,
+descuento global $37, total $333 (factor 0,9).
+
+| Línea | Cálculo | unitCredit |
+|---|---|---|
+| A | 27000 × 33300 ÷ (37000 × 3) | $81.00 |
+| B | 10000 × 33300 ÷ 37000 | $90.00 |
+
+Devolver 1 de A → $81. Devolver 3 de A en tres devoluciones → $243, lo pagado por A.
+
+### Resolución
+
+- `refund`: se reintegra todo el crédito; `refundMethod` obligatorio si el crédito es > 0
+  (`400 REFUND_METHOD_REQUIRED`). Con crédito 0 se registra con `refundAmount` 0 y `refundMethod` null.
+- `exchange` (`exchange: { items, payments? }`): crea en la misma transacción la venta del reemplazo con
+  `createSaleWithConn` (mismo cliente, entregada, `discount = min(crédito, subtotal del reemplazo)`,
+  `notes = "Cambio — devolución D-XXXX de la venta V-XXXX"`). Reemplazo > crédito: la diferencia se cobra con
+  `exchange.payments` (si no, queda pendiente). Reemplazo ≤ crédito: total 0 (paid) y `refundAmount =
+  crédito − descuento`, con `refundMethod` obligatorio si es > 0.
+- `movements.details` = `{ stockChanges, resolution, credit, refundAmount, refundMethod, exchangeSaleId }`
+  (montos como string decimal).
+
+### Flujo y bloqueos
+
+Una `withTransaction` (`READ COMMITTED`). Orden: **venta → cobros → variantes**. Las variantes devueltas
+sanas y las del reemplazo se bloquean juntas, por id, antes de escribir (evita deadlocks entre cambios
+cruzados). Cualquier error revierte todo: ni devolución, ni venta nueva, ni stock a medias.
+
+`GET /returns/:id` y `GET /sales/:id` (`returns[]` y `returnedQuantity` por ítem). Anular una devolución
+sigue en `409 VOID_NOT_SUPPORTED`.
+
+| Código | HTTP | Cuándo |
+|---|---|---|
+| `RETURN_EXCEEDS_SOLD` | 400 | Más de lo vendido menos lo ya devuelto (`details`: `variantId`, `sold`, `returned`, `requested`) |
+| `RETURN_ITEM_NOT_IN_SALE` | 400 | Una variante no estaba en la venta |
+| `REFUND_METHOD_REQUIRED` | 400 | Hay monto a reintegrar y falta `refundMethod` |
+| `SALE_NOT_SETTLED` | 409 | La venta no está pagada y entregada |
 
 ## Cobros
 

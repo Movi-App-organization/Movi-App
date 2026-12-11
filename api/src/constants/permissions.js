@@ -21,3 +21,6 @@ export const PAYMENT_ROLES = Object.freeze({
   CREATE: Object.freeze([ROLES.ADMIN, ROLES.SELLER]),
   VOID: Object.freeze([ROLES.ADMIN]),
 });
+
+// Devolver y cambiar. Consultar una devolución también.
+export const RETURN_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);

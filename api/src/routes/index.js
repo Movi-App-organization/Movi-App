@@ -8,6 +8,7 @@ import variantsRoutes from './variants.routes.js';
 import movementsRoutes from './movements.routes.js';
 import salesRoutes from './sales.routes.js';
 import paymentsRoutes from './payments.routes.js';
+import returnsRoutes from './returns.routes.js';
 
 const router = Router();
 
@@ -21,5 +22,6 @@ router.use('/variants', variantsRoutes);
 router.use('/movements', movementsRoutes);
 router.use('/sales', salesRoutes);
 router.use('/payments', paymentsRoutes);
+router.use('/returns', returnsRoutes);
 
 export default router;

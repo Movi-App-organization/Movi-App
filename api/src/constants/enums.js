@@ -12,6 +12,11 @@ export const MOVEMENT_TYPES = Object.freeze({
   RETURN: 'return',
 });
 
+export const RETURN_RESOLUTION = Object.freeze({
+  REFUND: 'refund',
+  EXCHANGE: 'exchange',
+});
+
 export const PAYMENT_METHODS = Object.freeze({
   CASH: 'cash',
   DEBIT: 'debit',

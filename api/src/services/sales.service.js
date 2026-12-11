@@ -5,11 +5,13 @@ import { withTransaction, pool } from '../config/db.js';
 import * as salesRepository from '../repositories/sales.repository.js';
 import * as paymentsRepository from '../repositories/payments.repository.js';
 import * as movementsRepository from '../repositories/movements.repository.js';
+import * as returnsRepository from '../repositories/returns.repository.js';
 import * as variantsRepository from '../repositories/variants.repository.js';
 import * as movementsService from './movements.service.js';
 import * as stockService from './stock.service.js';
 
 export const saleNumber = (id) => `V-${String(id).padStart(4, '0')}`;
+export const returnNumber = (id) => `D-${String(id).padStart(4, '0')}`;
 
 const balanceOf = (sale) => fromCents(toCents(sale.total) - toCents(sale.paidAmount));
 
@@ -43,7 +45,7 @@ function assertFits(cents) {
 }
 
 // Todo en centavos enteros. subtotal = suma de las líneas ya con su descuento.
-function calculateTotals(items, variantsById, globalDiscount = '0') {
+function calculateTotals(items, variantsById, globalDiscount = '0', discountFromSubtotal) {
   let subtotal = 0;
 
   const lines = items.map((item) => {
@@ -64,7 +66,7 @@ function calculateTotals(items, variantsById, globalDiscount = '0') {
     return { variantId: item.variantId, quantity: item.quantity, unitPrice: price, discount: fromCents(discount) };
   });
 
-  const discount = toCents(globalDiscount);
+  const discount = discountFromSubtotal ? discountFromSubtotal(subtotal) : toCents(globalDiscount);
   if (discount > subtotal) {
     throw AppError.badRequest('El descuento supera el subtotal de la venta', 'INVALID_DISCOUNT', {
       subtotal: fromCents(subtotal),
@@ -81,6 +83,17 @@ export async function hydrateSale(businessId, id, conn = pool) {
   const movement = await movementsService.hydrateMovement(businessId, id, conn);
   const payments = await paymentsRepository.findBySaleId(id, businessId, conn);
 
+  const returnedByVariant = await returnsRepository.returnedQuantitiesBySale(id, businessId, conn);
+  const returns = (await returnsRepository.findBySale(id, businessId, conn)).map((row) => ({
+    id: row.id,
+    number: returnNumber(row.id),
+    createdAt: row.createdAt,
+    credit: row.details?.credit ?? '0.00',
+    refundAmount: row.details?.refundAmount ?? '0.00',
+    exchangeSaleId: row.details?.exchangeSaleId ?? null,
+    status: row.status,
+  }));
+
   let subtotal = 0;
   const items = movement.items.map((item) => {
     const lineTotal = toCents(item.unitPrice) * item.quantity - toCents(item.discount);
@@ -94,6 +107,7 @@ export async function hydrateSale(businessId, id, conn = pool) {
       unitPrice: item.unitPrice,
       discount: item.discount,
       lineTotal: fromCents(lineTotal),
+      returnedQuantity: returnedByVariant.get(item.variantId) ?? 0,
     };
   });
 
@@ -115,71 +129,76 @@ export async function hydrateSale(businessId, id, conn = pool) {
     paymentStatus: sale.paymentStatus,
     payments,
     delivery: sale.delivery,
+    returns,
   };
 }
 
 export async function create(businessId, userId, body) {
+  return withTransaction((conn) => createSaleWithConn(conn, businessId, userId, body));
+}
+
+// Crea la venta dentro de una transacción ya abierta (`conn`). `discountFromSubtotal(subtotalCents)`
+// reemplaza a body.discount cuando el descuento depende del subtotal calculado (cambios).
+export async function createSaleWithConn(conn, businessId, userId, body, { discountFromSubtotal } = {}) {
   const { items, payments, delivered, customerName, customerPhone, notes } = body;
 
-  return withTransaction(async (conn) => {
-    // Bloquea las variantes antes de insertar nada: el precio y el stock no cambian hasta el commit.
-    const variantIds = items.map((item) => item.variantId);
-    const variants = await variantsRepository.findForSaleForUpdate(variantIds, businessId, conn);
-    const variantsById = new Map(variants.map((variant) => [variant.id, variant]));
-    assertSellable(variantIds, variantsById);
+  // Bloquea las variantes antes de insertar nada: el precio y el stock no cambian hasta el commit.
+  const variantIds = items.map((item) => item.variantId);
+  const variants = await variantsRepository.findForSaleForUpdate(variantIds, businessId, conn);
+  const variantsById = new Map(variants.map((variant) => [variant.id, variant]));
+  assertSellable(variantIds, variantsById);
 
-    const { lines, discount, total } = calculateTotals(items, variantsById, body.discount);
-    const paid = payments.reduce((sum, payment) => sum + toCents(payment.amount), 0);
-    if (paid > total) {
-      throw AppError.badRequest('Los cobros superan el total de la venta', 'PAYMENTS_EXCEED_TOTAL', {
-        total: fromCents(total),
-      });
-    }
+  const { lines, discount, total } = calculateTotals(items, variantsById, body.discount, discountFromSubtotal);
+  const paid = payments.reduce((sum, payment) => sum + toCents(payment.amount), 0);
+  if (paid > total) {
+    throw AppError.badRequest('Los cobros superan el total de la venta', 'PAYMENTS_EXCEED_TOTAL', {
+      total: fromCents(total),
+    });
+  }
 
-    const saleId = await movementsRepository.create(
-      { businessId, userId, type: MOVEMENT_TYPES.SALE, reason: null, details: null },
-      conn,
-    );
-    await movementsRepository.createItems(businessId, saleId, lines, conn);
+  const saleId = await movementsRepository.create(
+    { businessId, userId, type: MOVEMENT_TYPES.SALE, reason: null, details: null },
+    conn,
+  );
+  await movementsRepository.createItems(businessId, saleId, lines, conn);
 
-    const stockChanges = await stockService.decrease(
-      conn,
+  const stockChanges = await stockService.decrease(
+    conn,
+    businessId,
+    lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+  );
+  await movementsRepository.updateDetails(
+    saleId,
+    businessId,
+    { stockChanges: stockChanges.map((change) => ({ ...change, delta: change.after - change.before })) },
+    conn,
+  );
+
+  await salesRepository.create(
+    {
+      id: saleId,
       businessId,
-      lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
-    );
-    await movementsRepository.updateDetails(
-      saleId,
-      businessId,
-      { stockChanges: stockChanges.map((change) => ({ ...change, delta: change.after - change.before })) },
+      total: fromCents(total),
+      discount: fromCents(discount),
+      paidAmount: fromCents(paid),
+      paymentStatus: derivePaymentStatus(paid, total),
+      deliveryStatus: delivered ? DELIVERY_STATUS.DELIVERED : DELIVERY_STATUS.PENDING,
+      deliveredBy: delivered ? userId : null,
+      customerName,
+      customerPhone,
+      notes: notes || null,
+    },
+    conn,
+  );
+
+  for (const payment of payments) {
+    await paymentsRepository.create(
+      { businessId, saleId, amount: fromCents(toCents(payment.amount)), method: payment.method, userId },
       conn,
     );
+  }
 
-    await salesRepository.create(
-      {
-        id: saleId,
-        businessId,
-        total: fromCents(total),
-        discount: fromCents(discount),
-        paidAmount: fromCents(paid),
-        paymentStatus: derivePaymentStatus(paid, total),
-        deliveryStatus: delivered ? DELIVERY_STATUS.DELIVERED : DELIVERY_STATUS.PENDING,
-        deliveredBy: delivered ? userId : null,
-        customerName,
-        customerPhone,
-        notes: notes || null,
-      },
-      conn,
-    );
-
-    for (const payment of payments) {
-      await paymentsRepository.create(
-        { businessId, saleId, amount: fromCents(toCents(payment.amount)), method: payment.method, userId },
-        conn,
-      );
-    }
-
-    return hydrateSale(businessId, saleId, conn);
-  });
+  return hydrateSale(businessId, saleId, conn);
 }
 
 export async function search(businessId, { from, to, ...filters }) {

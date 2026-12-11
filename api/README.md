@@ -152,6 +152,15 @@ Vender, consultar, entregar y cobrar: `admin` y `seller`. Anular un cobro: solo 
 - `GET /api/v1/sales/:id`
 - `POST /api/v1/sales/:id/deliver`
 - `POST /api/v1/sales/:id/payments` `{ "method": "transfer", "amount": "1500.00" }`
+- `POST /api/v1/sales/:id/returns` (devolución o cambio; admin y seller):
+  `{ "reason": "Talle equivocado", "items": [{ "variantId": 12, "quantity": 1, "damaged": false }], "resolution": "refund", "refundMethod": "cash" }`.
+  Para un cambio: `"resolution": "exchange", "exchange": { "items": [{ "variantId": 15, "quantity": 1 }], "payments": [] }`.
+- `GET /api/v1/returns/:id`
+
+  Ejemplo de crédito: venta con A = 3 × $100 (descuento de línea $30 → línea $270) y B = 1 × $100,
+  descuento global $37 → total $333. El crédito por unidad es lo que el cliente pagó: A = 270 × 333/370
+  ÷ 3 = **$81.00**, B = 100 × 333/370 = **$90.00** (centavos enteros, redondeo hacia abajo). Devolver
+  1 de A acredita $81.00; devolver 2 de A y B, $252.00. Anular una devolución todavía no se soporta.
 - `POST /api/v1/payments/:id/void` `{ "reason": "Cargado por error" }`
 
 Los códigos de error están en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -394,8 +394,10 @@ describe('ventas', () => {
         unitPrice: '100.00',
         discount: '10.00',
         lineTotal: '190.00',
+        returnedQuantity: 0,
       },
     ]);
+    assert.deepEqual(sale.returns, []);
     assert.equal(sale.payments[0].user.id, business.admin.id);
     assert.ok(sale.payments[0].createdAt);
   });
