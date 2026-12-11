@@ -227,6 +227,11 @@ export async function update(businessId, userId, productId, body) {
       await productsRepository.updateFields(productId, businessId, fieldsToUpdate, conn);
     }
 
+    // Orden de bloqueo: producto -> variantes por id, igual que stock.service y la anulación.
+    // Se bloquean todas antes de leerlas o modificarlas en el orden del body.
+    const variantIdsToUpdate = (body.variants?.update ?? []).map((upd) => upd.id);
+    await variantsRepository.findByIdsForUpdate(variantIdsToUpdate, businessId, conn);
+
     const existingVariants = await variantsRepository.findByProductIds([productId], businessId, conn);
     const existingValueRows = await variantsRepository.findValuesByVariantIds(
       existingVariants.map((v) => v.id),

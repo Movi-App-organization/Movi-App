@@ -6,6 +6,7 @@ const MYSQL_ERROR_MAP = {
   ER_NO_REFERENCED_ROW_2: { statusCode: 422, code: 'INVALID_REFERENCE' },
   ER_CHECK_CONSTRAINT_VIOLATED: { statusCode: 422, code: 'CONSTRAINT_VIOLATION' },
   ER_ROW_IS_REFERENCED_2: { statusCode: 409, code: 'IN_USE' },
+  ER_LOCK_DEADLOCK: { statusCode: 409, code: 'LOCK_CONFLICT', message: 'La operación chocó con otra en curso, reintentá' },
 };
 
 export function errorHandler(err, req, res, next) {
@@ -26,7 +27,11 @@ export function errorHandler(err, req, res, next) {
   const mysqlMatch = MYSQL_ERROR_MAP[err.code];
   if (mysqlMatch) {
     res.status(mysqlMatch.statusCode).json({
-      error: { code: mysqlMatch.code, message: 'Error de base de datos', ...(isProd ? {} : { details: err.message }) },
+      error: {
+        code: mysqlMatch.code,
+        message: mysqlMatch.message ?? 'Error de base de datos',
+        ...(isProd ? {} : { details: err.message }),
+      },
     });
     return;
   }

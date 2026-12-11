@@ -250,9 +250,9 @@ Todo corre en una sola `withTransaction`:
 1. Bloqueo del movimiento (`404` si no es del negocio, `409 ALREADY_VOIDED` si ya está anulado).
 2. Deltas inversos de stock por variante. En `product_edit` salen de `details.stockChanges` y de
    los `movement_items` de las variantes agregadas.
-3. Bloqueo en orden **movimiento → producto → variantes (por id)**. La edición de productos
-   también toma primero el producto, pero bloquea las variantes en el orden en que vienen en el
-   body, no por id.
+3. Bloqueo en orden **movimiento → producto → variantes (por id)**. La edición de productos usa
+   el mismo orden producto → variantes. Si igual MySQL detecta un deadlock, la API responde
+   `409 LOCK_CONFLICT` y el cliente puede reintentar.
 4. Validación completa antes de escribir. `409 EDIT_CONFLICT` si un campo (`name`, `categoryId`,
    `active`, `price`, `code`) ya no tiene el valor que dejó la edición, o si el código anterior
    hoy es de otra variante. `409 INSUFFICIENT_STOCK` si alguna variante quedaría negativa. Ambos
