@@ -29,6 +29,22 @@ export async function updateDetails(id, businessId, details, conn) {
   ]);
 }
 
+export async function findByIdForUpdate(id, businessId, conn) {
+  const [rows] = await conn.query(
+    'SELECT id, type, status, details FROM movements WHERE business_id = ? AND id = ? LIMIT 1 FOR UPDATE',
+    [businessId, id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function markVoided(id, businessId, { userId, reason }, conn) {
+  await conn.query(
+    `UPDATE movements SET status = 'voided', voided_at = CURRENT_TIMESTAMP, voided_by = ?, void_reason = ?
+     WHERE id = ? AND business_id = ?`,
+    [userId, reason, id, businessId],
+  );
+}
+
 export async function findById(id, businessId, conn = pool) {
   const [rows] = await conn.query(
     `SELECT m.id, m.type, m.status, m.reason, m.details, m.created_at,

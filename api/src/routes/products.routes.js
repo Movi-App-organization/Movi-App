@@ -9,6 +9,8 @@ import { auth, requireRole } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import { idParamSchema } from '../validators/catalog.validator.js';
 import { createProductSchema, updateProductSchema, productsQuerySchema } from '../validators/products.validator.js';
+import { MOVEMENT_TYPES } from '../constants/enums.js';
+import { MOVEMENT_ROLES } from '../constants/permissions.js';
 
 const router = Router();
 
@@ -24,7 +26,7 @@ router.post(
 router.patch(
   '/:id',
   auth,
-  requireRole('admin'),
+  requireRole(...MOVEMENT_ROLES[MOVEMENT_TYPES.PRODUCT_EDIT]),
   validate({ params: idParamSchema, body: updateProductSchema }),
   updateProduct,
 );

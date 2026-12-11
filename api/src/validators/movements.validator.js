@@ -48,6 +48,10 @@ export const stockOutSchema = z
   })
   .superRefine((data, ctx) => checkUniqueVariantIds(data.items, ctx));
 
+export const voidSchema = z.object({
+  reason: z.string().trim().min(3).max(255),
+});
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const movementsQuerySchema = z

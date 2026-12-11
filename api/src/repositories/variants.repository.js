@@ -25,6 +25,21 @@ export async function findByProductIds(productIds, businessId, conn = pool) {
   return rows.map(mapVariantRow);
 }
 
+// Bloquea las filas en orden de id para evitar deadlocks.
+export async function findByIdsForUpdate(ids, businessId, conn) {
+  if (ids.length === 0) return [];
+
+  const placeholders = ids.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT id, product_id, code, price, stock, active FROM variants
+     WHERE business_id = ? AND id IN (${placeholders})
+     ORDER BY id FOR UPDATE`,
+    [businessId, ...ids],
+  );
+
+  return rows.map(mapVariantRow);
+}
+
 export async function findValuesByVariantIds(variantIds, businessId, conn = pool) {
   if (variantIds.length === 0) return [];
 

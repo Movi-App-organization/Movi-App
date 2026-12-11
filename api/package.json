@@ -7,7 +7,8 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --env-file=.env.test --test --test-concurrency=1 \"test/**/*.test.js\""
   },
   "keywords": [],
   "author": "Hernán",

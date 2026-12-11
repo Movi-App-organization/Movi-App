@@ -80,3 +80,38 @@ export async function decrease(conn, businessId, items) {
 
   return planned;
 }
+
+// Para deltas con signo sobre varias variantes (anulación de movimientos). Bloquea todas juntas
+// y calcula el resultado sin escribir, así quien llama puede validar todo antes de aplicar.
+export async function planDeltas(conn, businessId, deltas) {
+  assertTxConn(conn);
+  const planned = [];
+  const insufficient = [];
+  if (deltas.size === 0) return { planned, insufficient };
+
+  const stockByVariant = await lockVariants(conn, businessId, [...deltas.keys()]);
+
+  for (const [variantId, delta] of deltas) {
+    const before = stockByVariant.get(variantId);
+    const after = before + delta;
+    if (after < 0) {
+      insufficient.push({ variantId, available: before, requested: -delta });
+    }
+    planned.push({ variantId, before, after });
+  }
+
+  return { planned, insufficient };
+}
+
+// `planned` tiene que venir de planDeltas, en la misma transacción y sin faltantes.
+export async function applyPlanned(conn, businessId, planned) {
+  assertTxConn(conn);
+
+  for (const { variantId, after } of planned) {
+    await conn.query('UPDATE variants SET stock = ? WHERE id = ? AND business_id = ?', [
+      after,
+      variantId,
+      businessId,
+    ]);
+  }
+}

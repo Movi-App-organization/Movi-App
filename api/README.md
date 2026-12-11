@@ -98,7 +98,7 @@ curl http://localhost:3000/api/v1/products -H "Authorization: Bearer <token>"
 curl http://localhost:3000/api/v1/categories -H "Authorization: Bearer <token>"
 ```
 
-## Movimientos (ingreso, egreso, historial)
+## Movimientos (ingreso, egreso, historial, anulación)
 
 Ingreso: `admin` y `seller`. Egreso: solo `admin`. Historial y detalle: ambos.
 
@@ -106,6 +106,12 @@ Ingreso: `admin` y `seller`. Egreso: solo `admin`. Historial y detalle: ambos.
 - `POST /api/v1/movements/stock-out` `{ "reason": "Rotura", "items": [{ "variantId": 1, "quantity": 2 }] }`
 - `GET /api/v1/movements?type=&status=active&from=&to=&userId=&variantId=&page=1&limit=20`
 - `GET /api/v1/movements/:id` → detalle completo con `items` y sus `values`
+- `POST /api/v1/movements/:id/void` `{ "reason": "Cargado por error" }` (obligatorio, 3–255 caracteres)
+
+Anular: cada tipo lo anula quien puede crearlo (`stock_in`: `admin` y `seller`; `stock_out` y
+`product_edit`: solo `admin`). Responde el movimiento anulado más `partial` y `notReverted`.
+Errores `409`: `ALREADY_VOIDED`, `VOID_NOT_SUPPORTED` (`sale`, `return`, `product_create`),
+`INSUFFICIENT_STOCK` y `EDIT_CONFLICT`.
 
 `from`/`to` son fechas `YYYY-MM-DD` interpretadas como días completos en la zona del negocio
 (`-03:00`, fija). La base siempre guarda en UTC.
@@ -113,6 +119,49 @@ Ingreso: `admin` y `seller`. Egreso: solo `admin`. Historial y detalle: ambos.
 ```powershell
 curl -X POST http://localhost:3000/api/v1/movements/stock-in -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{\"items\":[{\"variantId\":1,\"quantity\":10}]}'
 ```
+
+## Tests
+
+Corren contra una base MySQL real y separada. Necesitan Node.js >= 24 y MySQL 8. Los comandos son
+para Linux (Ubuntu).
+
+1. Instalar MySQL (si no está) y Node 24 (por ejemplo con [nvm](https://github.com/nvm-sh/nvm):
+   `nvm install 24`).
+
+   ```bash
+   sudo apt install mysql-server
+   ```
+
+2. Crear la base y el usuario de test:
+
+   ```bash
+   sudo mysql -e "CREATE DATABASE movi_db_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER 'movi_test'@'localhost' IDENTIFIED BY 'movi_test_local'; GRANT ALL PRIVILEGES ON movi_db_test.* TO 'movi_test'@'localhost';"
+   ```
+
+3. Cargar el esquema (desde la carpeta `api/`):
+
+   ```bash
+   sudo mysql movi_db_test < ../sql/schema.sql
+   ```
+
+4. Instalar dependencias y crear la configuración de test:
+
+   ```bash
+   npm ci
+   ```
+
+   ```bash
+   cp .env.test.example .env.test
+   ```
+
+5. Correr:
+
+   ```bash
+   npm test
+   ```
+
+Cada test crea su propio negocio, así que se pueden correr varias veces sobre la misma base. Los
+tests se niegan a arrancar si `DB_NAME` no termina en `_test`.
 
 ## Crear el primer usuario
 

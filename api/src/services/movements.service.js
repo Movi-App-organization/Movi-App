@@ -38,7 +38,7 @@ function assertAllActive(items, variantsById) {
   }
 }
 
-async function hydrateMovement(businessId, movementId, conn = pool) {
+export async function hydrateMovement(businessId, movementId, conn = pool) {
   const movement = await movementsRepository.findById(movementId, businessId, conn);
   if (!movement) return null;
 

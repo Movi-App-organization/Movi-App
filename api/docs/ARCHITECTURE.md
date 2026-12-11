@@ -57,7 +57,7 @@ vive en `repository`.
 | **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `catalog.validator.js` |
 | **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
 | **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
-| **movements** (ingreso, egreso, historial ✅; anular, papelera, recuperar quedan para una etapa posterior) | `movements.routes.js` | `movements.controller.js` | `movements.service.js` | `movements.repository.js`, `variants.repository.js` | `movements.validator.js` |
+| **movements** (ingreso, egreso, historial ✅; anular `stock_in`, `stock_out` y `product_edit` ✅; papelera, recuperar y anular ventas quedan para una etapa posterior) | `movements.routes.js` | `movements.controller.js` | `movements.service.js`, `movement-void.service.js` | `movements.repository.js`, `variants.repository.js` | `movements.validator.js` |
 | **sales** (venta, entrega, devolución/cambio) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js` | `sales.validator.js` |
 | **payments** | `payments.routes.js` | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
 
@@ -238,3 +238,27 @@ incluye movimientos donde la variante aparece en `movement_items` **o** en
 `products.service.js`.
 
 Un movimiento de otro negocio responde `404 NOT_FOUND` (nunca revela que existe en otro negocio).
+
+## Anulación de movimientos (`POST /movements/:id/void`)
+
+`reason` obligatorio. Soporta `stock_in`, `stock_out` y `product_edit`; `sale`, `return` y
+`product_create` responden `409 VOID_NOT_SUPPORTED`. Los roles salen de
+`constants/permissions.js`, el mismo mapa que usan las rutas de creación.
+
+Todo corre en una sola `withTransaction`:
+
+1. Bloqueo del movimiento (`404` si no es del negocio, `409 ALREADY_VOIDED` si ya está anulado).
+2. Deltas inversos de stock por variante. En `product_edit` salen de `details.stockChanges` y de
+   los `movement_items` de las variantes agregadas.
+3. Bloqueo en orden **movimiento → producto → variantes (por id)**. La edición de productos
+   también toma primero el producto, pero bloquea las variantes en el orden en que vienen en el
+   body, no por id.
+4. Validación completa antes de escribir. `409 EDIT_CONFLICT` si un campo (`name`, `categoryId`,
+   `active`, `price`, `code`) ya no tiene el valor que dejó la edición, o si el código anterior
+   hoy es de otra variante. `409 INSUFFICIENT_STOCK` si alguna variante quedaría negativa. Ambos
+   devuelven `details: { insufficientStock, conflicts }`.
+5. Se aplica el stock, se restauran los campos y las variantes agregadas quedan en `active = 0`.
+6. `status = 'voided'`, `voided_at`, `voided_by`, `void_reason`.
+
+Un campo sin `before` en `details` no se puede restaurar: el resto se revierte igual y la
+respuesta trae `partial: true` y `notReverted: [{ entity, id, field }]`.

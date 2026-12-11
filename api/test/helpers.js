@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+// Protección: los tests escriben datos, así que solo corren contra una base de test.
+if (!process.env.DB_NAME?.endsWith('_test')) {
+  throw new Error(`DB_NAME tiene que terminar en "_test" (actual: "${process.env.DB_NAME ?? ''}")`);
+}
+
+// Import dinámico: la app no se carga (ni abre la base) antes de pasar el chequeo de arriba.
+const { default: app } = await import('../src/app.js');
+const { pool, closePool } = await import('../src/config/db.js');
+const { env } = await import('../src/config/env.js');
+const { default: jwt } = await import('jsonwebtoken');
+
+export { pool };
+
+let server;
+let baseUrl;
+
+export async function startServer() {
+  await new Promise((resolve) => {
+    server = app.listen(0, resolve);
+  });
+  baseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
+}
+
+export async function stopServer() {
+  await new Promise((resolve) => server.close(resolve));
+  await closePool();
+}
+
+async function insert(sql, params) {
+  const [result] = await pool.query(sql, params);
+  return result.insertId;
+}
+
+async function createUser(businessId, role) {
+  const userId = await insert('INSERT INTO users (email, password_hash, name) VALUES (?, ?, ?)', [
+    `${role}-${randomUUID()}@test.local`,
+    'sin-login',
+    role,
+  ]);
+  await insert('INSERT INTO user_businesses (user_id, business_id, role) VALUES (?, ?, ?)', [userId, businessId, role]);
+  return { id: userId, token: jwt.sign({ sub: userId, businessId, role }, env.JWT_SECRET, { expiresIn: '1h' }) };
+}
+
+// Cada negocio de prueba es independiente, así los tests no comparten datos.
+export async function createBusiness() {
+  const slug = `test-${randomUUID().slice(0, 8)}`;
+  const id = await insert('INSERT INTO businesses (slug, name) VALUES (?, ?)', [slug, slug]);
+
+  const categoryIds = [];
+  for (const name of ['Remeras', 'Buzos']) {
+    categoryIds.push(await insert('INSERT INTO categories (business_id, name) VALUES (?, ?)', [id, name]));
+  }
+
+  const attributeId = await insert('INSERT INTO attributes (business_id, name) VALUES (?, ?)', [id, 'Talle']);
+  const valueIds = [];
+  for (const value of ['S', 'M', 'L']) {
+    valueIds.push(
+      await insert('INSERT INTO attribute_values (business_id, attribute_id, value) VALUES (?, ?, ?)', [
+        id,
+        attributeId,
+        value,
+      ]),
+    );
+  }
+
+  return { id, categoryIds, valueIds, admin: await createUser(id, 'admin'), seller: await createUser(id, 'seller') };
+}
+
+export async function request(user, method, path, body) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${user.token}`,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+// Producto con dos variantes (talles S y M), 10 unidades cada una.
+export async function createProduct(business) {
+  const res = await request(business.admin, 'POST', '/products', {
+    name: 'Remera',
+    categoryId: business.categoryIds[0],
+    variants: business.valueIds.slice(0, 2).map((valueId) => ({ valueIds: [valueId], price: '100.00', initialStock: 10 })),
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body;
+}
+
+export async function getProduct(business, productId) {
+  const res = await request(business.admin, 'GET', `/products/${productId}`);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return res.body;
+}
+
+export async function stockMovement(business, kind, items) {
+  const res = await request(business.admin, 'POST', `/movements/${kind}`, { reason: 'Movimiento de prueba', items });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body;
+}
+
+export async function lastMovementId(business, type) {
+  const [rows] = await pool.query('SELECT MAX(id) AS id FROM movements WHERE business_id = ? AND type = ?', [
+    business.id,
+    type,
+  ]);
+  return rows[0].id;
+}
+
+// Edita el producto y devuelve el id del movimiento product_edit generado.
+export async function editProduct(business, productId, changes) {
+  const res = await request(business.admin, 'PATCH', `/products/${productId}`, { reason: 'Edición de prueba', ...changes });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return lastMovementId(business, 'product_edit');
+}
+
+export function voidMovement(user, movementId, body = { reason: 'Cargado por error' }) {
+  return request(user, 'POST', `/movements/${movementId}/void`, body);
+}
