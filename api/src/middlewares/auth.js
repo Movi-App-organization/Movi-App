@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
-import * as usersRepository from '../repositories/users.repository.js';
+import * as usersRepository from '../repositories/users-repository.js';
 
 export async function auth(req, res, next) {
   const header = req.headers.authorization;

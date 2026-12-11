@@ -29,7 +29,7 @@ vive en `repository`.
   una transacción (`withTransaction`) o con el pool directamente en lecturas simples.
 - **Toda operación que toca stock o genera movimientos corre dentro de `withTransaction`**,
   bloqueando las filas involucradas con `SELECT ... FOR UPDATE` antes de modificarlas.
-- **`variants.stock` solo se modifica desde `stock.service.js`**. Ningún otro service escribe esa
+- **`variants.stock` solo se modifica desde `stock-service.js`**. Ningún otro service escribe esa
   columna directamente.
 - **`sales.paid_amount` es la suma de `sale_payments` activos.** Se recalcula dentro de la misma
   transacción que registra cada cobro o anulación de pago.
@@ -41,7 +41,9 @@ vive en `repository`.
   de error (ver `middlewares/errorHandler.js`).
 - **Convención de nombres**: código (identificadores, variables, funciones) en inglés; mensajes
   de usuario en español; JSON de la API en `camelCase`; columnas de la base en `snake_case`, con
-  el mapeo entre ambos a cargo del repository correspondiente.
+  el mapeo entre ambos a cargo del repository correspondiente. Archivos de `src/` con sufijo de capa:
+  `<recurso>-<capa>.js` (`sales-service.js`, `auth-controller.js`, `movements-routes.js`); los tests
+  conservan `*.test.js` para que `node --test` los encuentre.
 - **Un id que pertenece a otro negocio responde `404 NOT_FOUND`, nunca `403 FORBIDDEN`**: no se
   revela que el recurso existe en otro `business_id`. Por eso cada query de catálogo filtra por
   `business_id`, incluidos los `UPDATE` (`WHERE id = ? AND business_id = ?`).
@@ -53,18 +55,18 @@ vive en `repository`.
 
 | Módulo | Route | Controller | Service | Repository | Validator |
 |---|---|---|---|---|---|
-| **auth** | `auth.routes.js` | `auth.controller.js` | `auth.service.js` | `users.repository.js`, `businesses.repository.js` | `auth.validator.js` |
-| **categories** | `categories.routes.js` | `categories.controller.js` | `categories.service.js` | `categories.repository.js` | `catalog.validator.js` |
-| **attributes** | `attributes.routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes.controller.js` | `attributes.service.js` | `attributes.repository.js` | `catalog.validator.js` |
-| **products** | `products.routes.js` (`/products`), `variants.routes.js` (`/variants/by-code/:code`) | `products.controller.js` | `products.service.js`, `stock.service.js` | `products.repository.js`, `variants.repository.js`, `movements.repository.js` | `products.validator.js` |
-| **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅, también devoluciones ✅) | `movements.routes.js` | `movements.controller.js`, `voids.controller.js` | `movements.service.js`, `voids.service.js` | `movements.repository.js`, `variants.repository.js`, `products.repository.js` | `movements.validator.js`, `voids.validator.js` |
-| **sales** (venta, entrega y anulación ✅) | `sales.routes.js` | `sales.controller.js` | `sales.service.js` | `sales.repository.js`, `movements.repository.js`, `variants.repository.js` | `sales.validator.js` |
-| **returns** (devolución y cambio ✅; `POST /sales/:id/returns` vive en `sales.routes.js`) | `returns.routes.js` (`GET /returns/:id`) | `returns.controller.js` | `returns.service.js` | `returns.repository.js`, `movements.repository.js`, `sales.repository.js`, `variants.repository.js` | `returns.validator.js` |
-| **payments** (cobro y anulación de cobro ✅) | `payments.routes.js` (`/payments/:id/void`; el alta es `POST /sales/:id/payments`, en `sales.routes.js`) | `payments.controller.js` | `payments.service.js` | `payments.repository.js` | `payments.validator.js` |
+| **auth** | `auth-routes.js` | `auth-controller.js` | `auth-service.js` | `users-repository.js`, `businesses-repository.js` | `auth-validator.js` |
+| **categories** | `categories-routes.js` | `categories-controller.js` | `categories-service.js` | `categories-repository.js` | `catalog-validator.js` |
+| **attributes** | `attributes-routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes-controller.js` | `attributes-service.js` | `attributes-repository.js` | `catalog-validator.js` |
+| **products** | `products-routes.js` (`/products`), `variants-routes.js` (`/variants/by-code/:code`) | `products-controller.js` | `products-service.js`, `stock-service.js` | `products-repository.js`, `variants-repository.js`, `movements-repository.js` | `products-validator.js` |
+| **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅, también devoluciones ✅) | `movements-routes.js` | `movements-controller.js`, `voids-controller.js` | `movements-service.js`, `voids-service.js` | `movements-repository.js`, `variants-repository.js`, `products-repository.js` | `movements-validator.js`, `voids-validator.js` |
+| **sales** (venta, entrega y anulación ✅) | `sales-routes.js` | `sales-controller.js` | `sales-service.js` | `sales-repository.js`, `movements-repository.js`, `variants-repository.js` | `sales-validator.js` |
+| **returns** (devolución y cambio ✅; `POST /sales/:id/returns` vive en `sales-routes.js`) | `returns-routes.js` (`GET /returns/:id`) | `returns-controller.js` | `returns-service.js` | `returns-repository.js`, `movements-repository.js`, `sales-repository.js`, `variants-repository.js` | `returns-validator.js` |
+| **payments** (cobro y anulación de cobro ✅) | `payments-routes.js` (`/payments/:id/void`; el alta es `POST /sales/:id/payments`, en `sales-routes.js`) | `payments-controller.js` | `payments-service.js` | `payments-repository.js` | `payments-validator.js` |
 
 Transversales (no asociados a un módulo HTTP):
 
-- `services/stock.service.js`: único punto de escritura de `variants.stock`.
+- `services/stock-service.js`: único punto de escritura de `variants.stock`.
 - `utils/codeGenerator.js`: generación de códigos/SKUs.
 - `utils/money.js`: utilidades para manejo de montos como string/centavos.
 - `constants/enums.js`: enums compartidos (roles, status de movimiento, métodos de pago, etc.).
@@ -89,15 +91,15 @@ Existen dos roles: **`admin`** y **`seller`** (vendedor), definidos en `constant
 ### Flujo de login
 
 Cada negocio tiene su propio panel (PWA), que envía el **slug del negocio** junto con las
-credenciales. `POST /api/v1/auth/login` (`services/auth.service.js#login`):
+credenciales. `POST /api/v1/auth/login` (`services/auth-service.js#login`):
 
-1. Busca el negocio por `slug` (`businesses.repository.js#findBySlug`).
-2. Busca el usuario por `email` (`users.repository.js#findByEmail`).
+1. Busca el negocio por `slug` (`businesses-repository.js#findBySlug`).
+2. Busca el usuario por `email` (`users-repository.js#findByEmail`).
 3. Compara la contraseña con `bcrypt.compare`. **Si el email no existe**, igual se corre
    `bcrypt.compare` contra un hash dummy generado una sola vez al cargar el módulo, para que el
    tiempo de respuesta no permita distinguir si el email existe (mitigación de timing attack).
 4. Verifica que el usuario esté activo (`users.active = 1`) y que tenga una membresía vigente en
-   `user_businesses` para ese negocio (`users.repository.js#findMembership`).
+   `user_businesses` para ese negocio (`users-repository.js#findMembership`).
 5. Si falla cualquiera de los pasos 2 a 4, la respuesta es **siempre la misma**: `401
    INVALID_CREDENTIALS`, sin indicar si falló el email, la contraseña, el negocio o que el
    usuario está inactivo.
@@ -120,9 +122,9 @@ token, **consulta la base en cada request**:
 
 1. Verifica el JWT. Token ausente o malformado → `401 UNAUTHORIZED`. Expirado → `401
    TOKEN_EXPIRED`. Firma inválida → `401 INVALID_TOKEN`.
-2. Busca el usuario por `sub` y exige que esté activo (`users.repository.js#findById`).
+2. Busca el usuario por `sub` y exige que esté activo (`users-repository.js#findById`).
 3. Busca la membresía vigente en `user_businesses` para `businessId`
-   (`users.repository.js#findMembership`).
+   (`users-repository.js#findMembership`).
 4. Si el usuario no existe, está inactivo, o no tiene membresía → `401 UNAUTHORIZED`.
 5. `req.user = { id, businessId, role }`, con **`role` leído de la base**, no del token. Esto
    garantiza que un cambio de rol (o la baja de un usuario) tenga efecto inmediato, sin esperar a
@@ -160,7 +162,7 @@ de variante con padding a 2; pasa a 3 dígitos si el producto supera 99 variante
 el código generado ya existe en el negocio (por ejemplo porque se editó uno a mano), se incrementa
 la secuencia hasta encontrar uno libre, dentro de la misma transacción.
 
-`variants.stock` solo se modifica desde `services/stock.service.js` (`increase`/`decrease`), que
+`variants.stock` solo se modifica desde `services/stock-service.js` (`increase`/`decrease`), que
 exige una conexión de transacción (nunca el pool directo), bloquea las filas con
 `SELECT ... FOR UPDATE` y, en `decrease`, valida que ningún resultado quede negativo **antes** de
 aplicar ningún `UPDATE` (si alguno queda negativo, lanza `409 INSUFFICIENT_STOCK` y no se escribe
@@ -207,20 +209,20 @@ siguiente a `to` en esa misma zona.
 
 ### Ingreso (`POST /movements/stock-in`) y egreso (`POST /movements/stock-out`)
 
-Ambos abren una única `withTransaction` y reutilizan `stock.service.js` y
-`movements.repository.js` de la etapa anterior (sin cambios: la columna `movement_items.restock`
+Ambos abren una única `withTransaction` y reutilizan `stock-service.js` y
+`movements-repository.js` de la etapa anterior (sin cambios: la columna `movement_items.restock`
 no se usa todavía — queda con su default `1` incluso en egresos; su semántica real es para las
 devoluciones de una etapa futura, donde sí importa si el ítem vuelve o no al stock. La anulación de
 un movimiento decide cómo revertirlo por su `type`, no por `restock`).
 
 - **Ingreso**: `admin` y `seller`. `reason` opcional. Valida que cada `variantId` pertenezca al
-  negocio (`variants.repository.findByIdsWithProductActive`) y que tanto la variante como su
+  negocio (`variants-repository.findByIdsWithProductActive`) y que tanto la variante como su
   producto estén activos → si no, `422 VARIANT_INACTIVE`. Inserta el `movement`
   (`type: 'stock_in'`) con `details: null`, inserta `movement_items` (`unit_price` = `unitCost`
-  normalizado con `money.js` si vino, si no `null`), llama a `stock.service.increase` y recién
+  normalizado con `money.js` si vino, si no `null`), llama a `stock-service.increase` y recién
   ahí hace `UPDATE movements.details = { stockChanges: [...] }` con el resultado.
 - **Egreso**: solo `admin`. `reason` obligatorio. Permite variantes inactivas (sirve para sacar el
-  remanente de algo discontinuado). Mismo flujo con `stock.service.decrease`: si falta stock en
+  remanente de algo discontinuado). Mismo flujo con `stock-service.decrease`: si falta stock en
   cualquier ítem, lanza `409 INSUFFICIENT_STOCK` **antes** de aplicar ningún `UPDATE` de stock; como
   el `INSERT` del movimiento y sus `movement_items` están en la misma transacción, el rollback los
   revierte también — no queda ningún rastro del intento fallido.
@@ -236,7 +238,7 @@ incluye movimientos donde la variante aparece en `movement_items` **o** en
 `itemsCount`/`totalQuantity` por movimiento calculados con una segunda consulta agregada
 (`GROUP BY movement_id` sobre los ids de la página), sin N+1. El detalle arma los `items` con sus
 `values` de atributo con el mismo patrón de dos consultas con `IN` + agrupado en JS que usa
-`products.service.js`.
+`products-service.js`.
 
 Un movimiento de otro negocio responde `404 NOT_FOUND` (nunca revela que existe en otro negocio).
 
@@ -312,7 +314,7 @@ Se usan los endpoints de movimientos (`/movements/:id/void` y `/restore`), solo 
 - El stock sale solo de los items; `details.stockChanges` de la venta no se suma.
 
 Para las devoluciones: `voidSaleInTransaction(conn, user, saleId, reason)` y
-`restoreSaleInTransaction(conn, user, saleId, reason)`, en `voids.service.js`, hacen lo mismo
+`restoreSaleInTransaction(conn, user, saleId, reason)`, en `voids-service.js`, hacen lo mismo
 dentro de una transacción ya abierta (con `readCommitted: true`) y no validan `EXCHANGE_SALE`.
 
 ## Devoluciones y cambios

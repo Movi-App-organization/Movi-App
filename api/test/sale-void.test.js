@@ -18,7 +18,7 @@ import {
 
 // Después de helpers, que es quien verifica que la base sea de test.
 const { withTransaction } = await import('../src/config/db.js');
-const { voidSaleInTransaction, restoreSaleInTransaction } = await import('../src/services/voids.service.js');
+const { voidSaleInTransaction, restoreSaleInTransaction } = await import('../src/services/voids-service.js');
 
 const stocks = (product) => product.variants.map((v) => v.stock);
 

@@ -1,8 +1,8 @@
 import readline from 'readline';
 import { ROLES } from '../src/constants/enums.js';
-import { hashPassword } from '../src/services/auth.service.js';
-import * as businessesRepository from '../src/repositories/businesses.repository.js';
-import * as usersRepository from '../src/repositories/users.repository.js';
+import { hashPassword } from '../src/services/auth-service.js';
+import * as businessesRepository from '../src/repositories/businesses-repository.js';
+import * as usersRepository from '../src/repositories/users-repository.js';
 import { withTransaction, closePool } from '../src/config/db.js';
 
 function parseArgs(argv) {
