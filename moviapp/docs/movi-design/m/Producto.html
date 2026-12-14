@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalle de producto mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p{margin:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px}
+.ib{width:44px;height:44px;border-radius:12px;color:#334155;display:flex;align-items:center;justify-content:center;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.tab{flex:1;height:36px;border:0;border-radius:9px;font:600 14px 'Inter',sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;background:#F7F9FC;display:flex;flex-direction:column;overflow:hidden">
+  <header style="height:60px;flex:none;display:flex;align-items:center;gap:4px;padding:0 6px;background:#fff;border-bottom:1px solid #E2E8F0">
+    <a href="/m/Productos.dc.html" class="ib" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <p style="flex:1;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Remera básica algodón</p>
+    <a href="/m/EditarProducto.dc.html" class="ib" aria-label="Editar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></a>
+  </header>
+  <main style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-direction:column;gap:6px"><p class="mono" style="color:#64748B;font-size:12.5px">REM-001 · Remeras</p><span style="align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;background:#FFFBEB;color:#B45309"><span style="width:6px;height:6px;border-radius:50%;background:currentColor"></span>1 variante con stock bajo · 1 agotada</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+      <div class="card" style="padding:12px"><p style="font-size:12px;color:#64748B">Stock</p><p class="num" style="font-size:20px;font-weight:800;margin-top:2px">46</p></div>
+      <div class="card" style="padding:12px"><p style="font-size:12px;color:#64748B">Variantes</p><p class="num" style="font-size:20px;font-weight:800;margin-top:2px">8</p></div>
+      <div class="card" style="padding:12px"><p style="font-size:12px;color:#64748B">Precio</p><p class="num" style="font-size:17px;font-weight:800;margin-top:4px">$ 12.500</p></div>
+    </div>
+    <div role="tablist" style="display:flex;gap:4px;padding:4px;background:#EEF2F7;border-radius:12px">
+      <button class="tab" role="tab" aria-selected="{{ selV }}" onClick="{{ showV }}" style="background:{{ vBg }};color:{{ vFg }}">Variantes</button>
+      <button class="tab" role="tab" aria-selected="{{ selH }}" onClick="{{ showH }}" style="background:{{ hBg }};color:{{ hFg }}">Historial</button>
+    </div>
+    <sc-if value="{{ tabV }}" hint-placeholder-val="{{ true }}">
+      <section class="card" style="overflow:hidden">
+        <sc-for list="{{ variants }}" as="v" hint-placeholder-count="8">
+          <div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #EEF2F7">
+            <span style="width:14px;height:14px;border-radius:50%;background:{{ v.sw }};border:1px solid #CBD5E1;flex:none"></span>
+            <div style="flex:1"><p style="font-size:14px;font-weight:600">{{ v.t }} · {{ v.c }}</p><p class="mono" style="color:#64748B">{{ v.code }}</p></div>
+            <span class="num" style="height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;background:{{ v.bg }};color:{{ v.fg }}">{{ v.stock }}</span>
+          </div>
+        </sc-for>
+      </section>
+    </sc-if>
+    <sc-if value="{{ tabH }}" hint-placeholder-val="{{ false }}">
+      <section class="card" style="padding:14px;display:flex;flex-direction:column;gap:14px">
+        <sc-for list="{{ history }}" as="h" hint-placeholder-count="4">
+          <div style="display:flex;gap:12px"><span style="width:30px;height:30px;border-radius:50%;background:{{ h.bg }};color:{{ h.fg }};display:flex;align-items:center;justify-content:center;flex:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ h.icon }}"/></svg></span><div><p style="font-size:14px;font-weight:600">{{ h.title }} <span class="mono" style="color:#64748B">{{ h.id }}</span></p><p style="font-size:13px;color:#475569">{{ h.detail }}</p><p class="num" style="font-size:12px;color:#64748B">{{ h.when }}</p></div></div>
+        </sc-for>
+      </section>
+    </sc-if>
+  </main>
+  <dc-import name="BottomNav" active="productos" hint-size="390px,96px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {}; const t = s.t || 'v';
+    const V = [['S','Negro',6],['M','Negro',9],['L','Negro',8],['XL','Negro',4],['S','Blanco',0],['M','Blanco',7],['L','Blanco',9],['XL','Blanco',3]];
+    const st = n => n === 0 ? ['Agotado', '#FEF2F2', '#B91C1C'] : n <= 3 ? [n + ' u.', '#FFFBEB', '#B45309'] : [n + ' u.', '#ECFDF3', '#15803D'];
+    const on = x => ({ bg: x ? '#FFFFFF' : 'transparent', fg: x ? '#0F172A' : '#475569' });
+    return {
+      tabV: t === 'v', tabH: t === 'h', selV: t === 'v' ? 'true' : 'false', selH: t === 'h' ? 'true' : 'false',
+      vBg: on(t === 'v').bg, vFg: on(t === 'v').fg, hBg: on(t === 'h').bg, hFg: on(t === 'h').fg,
+      showV: () => this.setState({ t: 'v' }), showH: () => this.setState({ t: 'h' }),
+      variants: V.map(([a, c, n]) => { const x = st(n); return { t: a, c, code: 'REM-001-' + a + '-' + c.slice(0, 3).toUpperCase(), sw: c === 'Negro' ? '#1E293B' : '#FFFFFF', stock: x[0], bg: x[1], fg: x[2] }; }),
+      history: [
+        { title: 'Venta', id: 'V-0248', detail: 'M Negro −2 u.', when: 'Hoy 17:42 · Mateo', bg: '#EFF5FF', fg: '#1D4FD8', icon: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0' },
+        { title: 'Ingreso', id: 'I-0057', detail: '+12 u. en M y L', when: 'Hoy 12:10 · Lucía', bg: '#ECFDF3', fg: '#15803D', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
+        { title: 'Venta anulada', id: 'V-0236', detail: 'XL Negro +1 u.', when: 'Ayer 19:02 · Lucía', bg: '#FFFBEB', fg: '#B45309', icon: 'M4.9 4.9l14.2 14.2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z' },
+        { title: 'Edición', id: 'P-0027', detail: 'Precio $ 11.900 → $ 12.500', when: '20/11 · Lucía', bg: '#F1F5F9', fg: '#475569', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

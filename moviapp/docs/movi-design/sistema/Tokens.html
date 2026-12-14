@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Movi · Tokens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+.mono{font-family:'JetBrains Mono',monospace}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:1440px;height:1560px;background:#FFFFFF;padding:64px 72px;display:flex;flex-direction:column;gap:40px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#1D4FD8">Fundamentos</p>
+      <h1 style="margin:0;font-size:36px;font-weight:800;letter-spacing:-.03em">Tokens</h1>
+    </div>
+    <p style="margin:0;font-size:14px;color:#475569;max-width:560px;line-height:1.5">Un negocio con marca propia (ej.: Verda) solo reemplaza la capa <span class="mono">--color-primary-*</span>, <span class="mono">--font-sans</span> y <span class="mono">--radius-*</span>. Los componentes nunca usan hex directos.</p>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <sc-for list="{{ scales }}" as="s" hint-placeholder-count="5">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="width:150px"><p style="margin:0;font-size:14px;font-weight:700">{{ s.label }}</p><p class="mono" style="margin:2px 0 0;font-size:12px;color:#64748B">{{ s.token }}</p></div>
+        <div style="flex:1;display:grid;grid-template-columns:repeat(10, minmax(0, 1fr));gap:6px">
+          <sc-for list="{{ s.steps }}" as="c" hint-placeholder-count="10">
+            <div style="height:64px;border-radius:10px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;background:{{ c.hex }};color:{{ c.fg }};border:1px solid rgba(15,23,42,.06)">
+              <span style="font-size:12px;font-weight:700">{{ c.step }}</span>
+              <span class="mono" style="font-size:10.5px">{{ c.hex }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:24px">
+    <div style="border:1px solid #E2E8F0;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:12px">
+      <p style="margin:0;font-size:14px;font-weight:700">Semánticos</p>
+      <sc-for list="{{ semantic }}" as="t" hint-placeholder-count="10">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="width:28px;height:28px;border-radius:8px;background:{{ t.hex }};border:1px solid #E2E8F0;flex:none"></span>
+          <span class="mono" style="font-size:12px;flex:1">{{ t.token }}</span>
+          <span style="font-size:12px;color:#64748B">{{ t.use }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="border:1px solid #E2E8F0;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px">
+      <p style="margin:0;font-size:14px;font-weight:700">Tipografía · Inter</p>
+      <sc-for list="{{ type }}" as="t" hint-placeholder-count="7">
+        <div style="display:flex;align-items:baseline;gap:12px;border-bottom:1px solid #EEF2F7;padding-bottom:10px">
+          <span class="mono" style="font-size:11px;color:#64748B;width:92px;flex:none">{{ t.token }}</span>
+          <span style="font-size:{{ t.size }};font-weight:{{ t.weight }};letter-spacing:{{ t.ls }};flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.sample }}</span>
+        </div>
+      </sc-for>
+      <p class="num" style="margin:0;font-size:13px;color:#475569">Precios y cantidades con <span class="mono">tabular-nums</span>: $ 12.500 · $ 8.900 · $ 104.300</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div style="border:1px solid #E2E8F0;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:12px">
+        <p style="margin:0;font-size:14px;font-weight:700">Espaciado (base 4)</p>
+        <div style="display:flex;align-items:flex-end;gap:10px">
+          <sc-for list="{{ space }}" as="sp" hint-placeholder-count="9">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+              <div style="width:{{ sp.px }};height:{{ sp.px }};background:#BFD4FE;border-radius:3px"></div>
+              <span class="mono" style="font-size:10.5px;color:#64748B">{{ sp.v }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="border:1px solid #E2E8F0;border-radius:14px;padding:24px;display:flex;gap:16px">
+        <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+          <p style="margin:0;font-size:14px;font-weight:700">Radios</p>
+          <div style="display:flex;gap:10px">
+            <div style="width:44px;height:44px;border:2px solid #2563EB;border-radius:8px"></div>
+            <div style="width:44px;height:44px;border:2px solid #2563EB;border-radius:10px"></div>
+            <div style="width:44px;height:44px;border:2px solid #2563EB;border-radius:14px"></div>
+            <div style="width:44px;height:44px;border:2px solid #2563EB;border-radius:22px"></div>
+          </div>
+          <p class="mono" style="margin:0;font-size:11px;color:#64748B">sm 8 · control 10 · card 14 · pill 999</p>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+          <p style="margin:0;font-size:14px;font-weight:700">Sombras</p>
+          <div style="display:flex;gap:14px">
+            <div style="width:44px;height:44px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.04)"></div>
+            <div style="width:44px;height:44px;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.08)"></div>
+            <div style="width:44px;height:44px;border-radius:10px;background:#fff;box-shadow:0 20px 48px rgba(15,23,42,.16)"></div>
+          </div>
+          <p class="mono" style="margin:0;font-size:11px;color:#64748B">sh-1 card · sh-2 popover · sh-3 modal</p>
+        </div>
+      </div>
+      <div style="border:1px solid #E2E8F0;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:8px">
+        <p style="margin:0;font-size:14px;font-weight:700">Movimiento</p>
+        <p class="mono" style="margin:0;font-size:12px;color:#334155;line-height:1.8">--dur-fast 150ms · --dur-base 220ms · --dur-slow 300ms<br>--ease-out cubic-bezier(.2,.8,.2,1)<br>--ease-in-out cubic-bezier(.4,0,.2,1)<br>--ease-spring cubic-bezier(.34,1.56,.64,1)</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:24px">
+    <div style="flex:1;border:1px solid #E2E8F0;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px">
+      <p style="margin:0;font-size:14px;font-weight:700">Tipos de movimiento</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        <sc-for list="{{ moves }}" as="m" hint-placeholder-count="6">
+          <span style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;background:{{ m.bg }};color:{{ m.fg }};font-size:13px;font-weight:600">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ m.icon }}"/></svg>{{ m.label }}
+          </span>
+        </sc-for>
+      </div>
+      <p style="margin:0;font-size:13px;color:#64748B">Íconos de línea estilo Lucide, 2 px, 16/20 px. Ámbar se reserva para anulado y stock bajo.</p>
+    </div>
+    <div style="flex:1;background:#0B1220;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px">
+      <p style="margin:0;font-size:14px;font-weight:700;color:#E6EBF5">Modo oscuro (propuesta, mismos tokens)</p>
+      <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:10px">
+        <sc-for list="{{ dark }}" as="d" hint-placeholder-count="8">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="height:36px;border-radius:8px;background:{{ d.hex }};border:1px solid #1F2A44"></div>
+            <span class="mono" style="font-size:10.5px;color:#94A3B8">{{ d.token }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span style="height:36px;padding:0 14px;border-radius:10px;background:#3B6FF6;color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center">Nueva venta</span>
+        <span style="height:36px;padding:0 14px;border-radius:10px;background:#16A34A;color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center">Confirmar venta</span>
+        <span style="height:24px;padding:0 10px;border-radius:999px;background:rgba(245,158,11,.16);color:#FBBF24;font-size:12px;font-weight:600;display:inline-flex;align-items:center">Stock bajo</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mk = (hexes, darkFrom) => hexes.map((h, i) => ({ step: [50,100,200,300,400,500,600,700,800,900][i], hex: h, fg: i >= darkFrom ? '#FFFFFF' : '#0F172A' }));
+    return {
+      scales: [
+        { label: 'Primario · azul', token: '--color-primary-*', steps: mk(['#EFF5FF','#DBE7FE','#BFD4FE','#93B8FD','#6092FA','#3B6FF6','#2563EB','#1D4FD8','#1E40AF','#1E3A8A'], 5) },
+        { label: 'Éxito · verde', token: '--color-success-*', steps: mk(['#ECFDF3','#D1FADF','#A6F4C5','#6CE9A6','#32D583','#22C55E','#16A34A','#15803D','#166534','#14532D'], 6) },
+        { label: 'Peligro · rojo', token: '--color-danger-*', steps: mk(['#FEF2F2','#FEE2E2','#FECACA','#FCA5A5','#F87171','#EF4444','#DC2626','#B91C1C','#991B1B','#7F1D1D'], 6) },
+        { label: 'Advertencia · ámbar', token: '--color-warning-*', steps: mk(['#FFFBEB','#FEF3C7','#FDE68A','#FCD34D','#FBBF24','#F59E0B','#D97706','#B45309','#92400E','#78350F'], 7) },
+        { label: 'Neutros', token: '--color-ink-*', steps: mk(['#F7F9FC','#F1F5F9','#E2E8F0','#CBD5E1','#94A3B8','#64748B','#475569','#334155','#1E293B','#0F172A'], 5) }
+      ],
+      semantic: [
+        { token: '--bg-app', hex: '#F7F9FC', use: 'fondo' },
+        { token: '--bg-surface', hex: '#FFFFFF', use: 'tarjetas' },
+        { token: '--border', hex: '#E2E8F0', use: 'bordes' },
+        { token: '--text', hex: '#0F172A', use: 'texto principal' },
+        { token: '--text-muted', hex: '#64748B', use: 'secundario' },
+        { token: '--action', hex: '#2563EB', use: 'acción, foco, links' },
+        { token: '--confirm', hex: '#15803D', use: 'confirmar' },
+        { token: '--danger', hex: '#DC2626', use: 'anular, errores' },
+        { token: '--warning', hex: '#B45309', use: 'stock bajo' },
+        { token: '--focus-ring', hex: '#BFD4FE', use: 'anillo 3 px' }
+      ],
+      type: [
+        { token: 'display 32/40', size: '32px', weight: 800, ls: '-.03em', sample: '$ 248.300' },
+        { token: 'h1 24/32', size: '24px', weight: 700, ls: '-.02em', sample: 'Nueva venta' },
+        { token: 'h2 18/26', size: '18px', weight: 700, ls: '-.01em', sample: 'Últimos movimientos' },
+        { token: 'body 15/22', size: '15px', weight: 400, ls: '0', sample: 'Cargá el código del producto' },
+        { token: 'body-sm 14/20', size: '14px', weight: 500, ls: '0', sample: 'Remera básica algodón · M · Negro' },
+        { token: 'caption 12/16', size: '12px', weight: 600, ls: '.04em', sample: 'STOCK TOTAL' },
+        { token: 'mono 13', size: '13px', weight: 500, ls: '0', sample: 'REM-001-M-NEG' }
+      ],
+      space: [4,8,12,16,20,24,32,40,48].map(v => ({ v, px: v + 'px' })),
+      moves: [
+        { label: 'Venta', bg: '#EFF5FF', fg: '#1D4FD8', icon: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0' },
+        { label: 'Ingreso', bg: '#ECFDF3', fg: '#15803D', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
+        { label: 'Egreso', bg: '#F1F5F9', fg: '#334155', icon: 'M12 21V9M7 14l5-5 5 5M5 3h14' },
+        { label: 'Devolución / cambio', bg: '#F5F3FF', fg: '#6D28D9', icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5' },
+        { label: 'Edición', bg: '#F1F5F9', fg: '#475569', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z' },
+        { label: 'Anulado', bg: '#FFFBEB', fg: '#B45309', icon: 'M4.9 4.9l14.2 14.2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z' }
+      ],
+      dark: [
+        { token: '--bg-app', hex: '#0B1220' }, { token: '--bg-surface', hex: '#111A2E' },
+        { token: '--border', hex: '#1F2A44' }, { token: '--text', hex: '#E6EBF5' },
+        { token: '--text-muted', hex: '#94A3B8' }, { token: '--action', hex: '#3B6FF6' },
+        { token: '--confirm', hex: '#16A34A' }, { token: '--danger', hex: '#EF4444' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

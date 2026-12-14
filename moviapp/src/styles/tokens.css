@@ -66,6 +66,10 @@
   --color-ink-800: #1e293b;
   --color-ink-900: #0f172a;
 
+  /* Acento · violeta (devoluciones) */
+  --color-violet-50: #f5f3ff;
+  --color-violet-700: #6d28d9;
+
   /* Semánticos */
   --bg-app: var(--color-ink-50);
   --bg-surface: #ffffff;

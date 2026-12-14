@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalle de producto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;background:#F7F9FC;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p,dl,dd,dt{margin:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;font:600 14px/1 'Inter',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 150ms cubic-bezier(.2,.8,.2,1),transform 150ms}
+.btn:active{transform:scale(.97)}
+a:focus-visible,button:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.b-pri{background:#2563EB;color:#fff}.b-pri:hover{background:#1D4FD8}
+.b-sec{background:#fff;color:#0F172A;border-color:#E2E8F0}.b-sec:hover{background:#F7F9FC}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.bdg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font:600 12px/1 'Inter',sans-serif;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+th{text-align:left;font:600 12px 'Inter',sans-serif;color:#64748B;text-transform:uppercase;letter-spacing:.04em;padding:11px 16px;border-bottom:1px solid #E2E8F0;background:#FAFBFD;white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid #EEF2F7;vertical-align:middle;font-size:14px}
+tbody tr:hover{background:#FAFBFD}
+@keyframes in-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:in-up 220ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1100px;background:#F7F9FC">
+  <dc-import name="Sidebar" active="productos" hint-size="248px,1100px"></dc-import>
+  <main class="enter" style="flex:999 1 560px;min-width:0;padding:28px 36px 40px;display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <nav aria-label="Ruta" style="font-size:13px;color:#64748B;display:flex;gap:6px;align-items:center"><a href="/d/Productos.dc.html" style="color:#1D4FD8;text-decoration:none;font-weight:500">Productos</a><span aria-hidden="true">/</span><span>Remera básica algodón</span></nav>
+    <header style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:12px"><h1 style="font-size:26px;font-weight:700;letter-spacing:-.02em">Remera básica algodón</h1><span class="bdg" style="background:#FFFBEB;color:#B45309"><span class="dot"></span>1 variante con stock bajo</span></div>
+        <p style="font-size:14px;color:#64748B">Código base <span class="mono" style="color:#334155">REM-001</span> · Remeras · creado el 02/09/2026</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a href="/d/EditarProducto.dc.html" class="btn b-sec"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Editar</a>
+        <a href="/d/Ingreso.dc.html" class="btn b-sec"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Cargar ingreso</a>
+      </div>
+    </header>
+
+    <section style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:16px">
+      <div class="card" style="padding:18px"><p style="font-size:13px;color:#64748B">Stock total</p><p class="num" style="font-size:28px;font-weight:800;margin-top:6px">46 u.</p></div>
+      <div class="card" style="padding:18px"><p style="font-size:13px;color:#64748B">Variantes</p><p class="num" style="font-size:28px;font-weight:800;margin-top:6px">8</p></div>
+      <div class="card" style="padding:18px"><p style="font-size:13px;color:#64748B">Precio</p><p class="num" style="font-size:28px;font-weight:800;margin-top:6px">$ 12.500</p></div>
+      <div class="card" style="padding:18px"><p style="font-size:13px;color:#64748B">Vendidas este mes</p><p class="num" style="font-size:28px;font-weight:800;margin-top:6px">38</p></div>
+    </section>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <section class="card" style="flex:3 1 520px;min-width:0;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid #EEF2F7">
+          <h2 style="font-size:16px;font-weight:700">Variantes</h2>
+          <p style="font-size:13px;color:#64748B">Atributos: <strong style="color:#334155">Talle</strong> (S, M, L, XL) · <strong style="color:#334155">Color</strong> (Negro, Blanco)</p>
+        </div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr><th>Talle</th><th>Color</th><th>Código</th><th style="text-align:right">Precio</th><th style="text-align:right">Stock</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ variants }}" as="v" hint-placeholder-count="8">
+                <tr>
+                  <td style="font-weight:600">{{ v.t }}</td>
+                  <td><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:{{ v.sw }};border:1px solid #CBD5E1"></span>{{ v.c }}</span></td>
+                  <td class="mono">{{ v.code }}</td>
+                  <td class="num" style="text-align:right">$ 12.500</td>
+                  <td style="text-align:right"><span class="bdg num" style="background:{{ v.bg }};color:{{ v.fg }}">{{ v.stock }}</span></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" style="flex:2 1 340px;min-width:0;padding:18px;display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="font-size:16px;font-weight:700">Historial del producto</h2><a href="/d/Historial.dc.html" style="font-size:13px;color:#1D4FD8;font-weight:600;text-decoration:none">Ver todo</a></div>
+        <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+          <sc-for list="{{ history }}" as="h" hint-placeholder-count="6">
+            <li style="display:flex;gap:12px">
+              <div style="display:flex;flex-direction:column;align-items:center">
+                <span style="width:30px;height:30px;border-radius:50%;background:{{ h.bg }};color:{{ h.fg }};display:flex;align-items:center;justify-content:center;flex:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ h.icon }}"/></svg></span>
+                <span style="width:2px;flex:1;background:#EEF2F7;min-height:14px"></span>
+              </div>
+              <a href="/d/Movimiento.dc.html" style="flex:1;padding-bottom:14px;text-decoration:none;color:inherit">
+                <p style="font-size:14px;font-weight:600">{{ h.title }} <span class="mono" style="color:#64748B;font-weight:500">{{ h.id }}</span></p>
+                <p style="font-size:13px;color:#475569">{{ h.detail }}</p>
+                <p class="num" style="font-size:12px;color:#64748B;margin-top:2px">{{ h.when }}</p>
+              </a>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const V = [['S','Negro',6],['M','Negro',9],['L','Negro',8],['XL','Negro',4],['S','Blanco',0],['M','Blanco',7],['L','Blanco',9],['XL','Blanco',3]];
+    const st = n => n === 0 ? ['Agotado', '#FEF2F2', '#B91C1C'] : n <= 3 ? [n + ' u.', '#FFFBEB', '#B45309'] : [n + ' u.', '#ECFDF3', '#15803D'];
+    const T = {
+      v: ['#EFF5FF', '#1D4FD8', 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0'],
+      i: ['#ECFDF3', '#15803D', 'M12 3v12M7 10l5 5 5-5M5 21h14'],
+      p: ['#F1F5F9', '#475569', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
+      x: ['#FFFBEB', '#B45309', 'M4.9 4.9l14.2 14.2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z']
+    };
+    const h = (t, title, id, detail, when) => ({ title, id, detail, when, bg: T[t][0], fg: T[t][1], icon: T[t][2] });
+    return {
+      variants: V.map(([t, c, n]) => { const s = st(n); return { t, c, code: 'REM-001-' + t + '-' + c.slice(0, 3).toUpperCase(), sw: c === 'Negro' ? '#1E293B' : '#FFFFFF', stock: s[0], bg: s[1], fg: s[2] }; }),
+      history: [
+        h('v', 'Venta', 'V-0248', 'M Negro −2 u. · Mateo Gómez', 'Hoy 17:42'),
+        h('v', 'Venta', 'V-0241', 'S Blanco −1 u. (quedó en 0) · Mateo Gómez', 'Hoy 11:20'),
+        h('i', 'Ingreso', 'I-0057', '+12 u. en M y L · Lucía Fernández', 'Hoy 12:10'),
+        h('x', 'Venta anulada', 'V-0236', 'XL Negro +1 u. · motivo: cargada dos veces', 'Ayer 19:02'),
+        h('p', 'Edición', 'P-0027', 'Precio $ 11.900 → $ 12.500 · motivo: aumento proveedor', '20/11 09:15'),
+        h('i', 'Alta del producto', 'I-0031', '8 variantes, 48 u. · Lucía Fernández', '02/09 10:40')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Movi · Componentes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--p50:#EFF5FF;--p100:#DBE7FE;--p200:#BFD4FE;--p600:#2563EB;--p700:#1D4FD8;--g50:#ECFDF3;--g700:#15803D;--g800:#166534;--r50:#FEF2F2;--r100:#FEE2E2;--r600:#DC2626;--r700:#B91C1C;--a50:#FFFBEB;--a700:#B45309;--v50:#F5F3FF;--v700:#6D28D9;--ink:#0F172A;--ink7:#334155;--ink6:#475569;--ink5:#64748B;--line:#E2E8F0;--soft:#EEF2F7;--bg:#F7F9FC;--ease:cubic-bezier(.2,.8,.2,1)}
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,h3,p{margin:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.sec{display:flex;flex-direction:column;gap:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}
+.sec-t{font-size:15px;font-weight:700}.st{font-size:12px;color:var(--ink5);font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;font:600 14px/1 'Inter',sans-serif;cursor:pointer;white-space:nowrap;transition:background-color 150ms var(--ease),transform 150ms var(--ease)}
+.btn:active{transform:scale(.97)}
+.bdg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font:600 12px/1 'Inter',sans-serif;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.lbl{font:600 13px/1.2 'Inter',sans-serif;color:var(--ink7)}
+.inp{height:40px;width:100%;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:400 14px 'Inter',sans-serif;color:var(--ink);background:#fff}
+.inp::placeholder{color:var(--ink5)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 13px 'Inter',sans-serif;color:var(--ink7);white-space:nowrap}
+.chip.on{background:var(--p50);border-color:var(--p200);color:var(--p700)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .8s linear infinite}
+@keyframes shimmer{0%{background-position:-300px 0}100%{background-position:300px 0}}
+.sk{border-radius:8px;background:linear-gradient(90deg,#EEF2F7 0,#F7F9FC 50%,#EEF2F7 100%);background-size:600px 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake 320ms var(--ease) 1s 2}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:1440px;min-height:2700px;background:#F7F9FC;padding:64px 72px;display:flex;flex-direction:column;gap:24px">
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px">
+    <p style="font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#1D4FD8">Sistema</p>
+    <h1 style="font-size:36px;font-weight:800;letter-spacing:-.03em">Componentes y estados</h1>
+  </div>
+
+  <!-- Botones -->
+  <div class="sec">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><p class="sec-t">Botones</p><p class="st">alto 40 (lg 48, sm 32) · radio 10 · press: escala .97 en 150 ms</p></div>
+    <div style="display:grid;grid-template-columns:140px repeat(6, minmax(0, 1fr));gap:12px;align-items:center">
+      <span></span>
+      <sc-for list="{{ states }}" as="s" hint-placeholder-count="6"><span class="st">{{ s }}</span></sc-for>
+      <sc-for list="{{ buttons }}" as="b" hint-placeholder-count="6">
+        <span style="font-size:13px;font-weight:600;color:#334155">{{ b.name }}</span>
+        <sc-for list="{{ b.cells }}" as="c" hint-placeholder-count="6">
+          <div><button class="btn" style="cursor:default;background:{{ c.bg }};color:{{ b.fg }};border-color:{{ b.bd }};width:{{ b.w }};padding:{{ b.pad }};outline:{{ c.ol }};outline-offset:2px;transform:{{ c.tf }};opacity:{{ c.op }}" aria-label="{{ b.label }}">
+            <sc-if value="{{ c.loading }}" hint-placeholder-val="{{ false }}"><svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg></sc-if>
+            <sc-if value="{{ c.iconOnly }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></sc-if>
+            <sc-if value="{{ c.text }}" hint-placeholder-val="{{ true }}"><span>{{ b.label }}</span></sc-if>
+          </button></div>
+        </sc-for>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:24px">
+    <!-- Inputs -->
+    <div class="sec">
+      <p class="sec-t">Inputs</p>
+      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="c-in1">Nombre del producto</label><input id="c-in1" class="inp" placeholder="Ej.: Remera básica algodón"></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="c-in2">Foco</label><input id="c-in2" class="inp" value="Buzo oversize" style="border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE"></div>
+      <div class="shake" style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="c-in3">Cantidad</label><input id="c-in3" class="inp num" value="14" style="border-color:#DC2626;box-shadow:0 0 0 3px #FEE2E2" aria-invalid="true" aria-describedby="c-err"><p id="c-err" style="font-size:12.5px;color:#B91C1C;display:flex;gap:6px;align-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>Supera el stock disponible (6 u.)</p></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="c-in4" style="color:#64748B">Deshabilitado</label><input id="c-in4" class="inp" value="REM-001-M-NEG" disabled style="background:#F1F5F9;color:#64748B"></div>
+    </div>
+    <!-- Buscador, select -->
+    <div class="sec">
+      <p class="sec-t">Buscador y select</p>
+      <div style="display:flex;align-items:center;gap:10px;height:56px;border:2px solid #2563EB;border-radius:14px;padding:0 16px;box-shadow:0 0 0 4px #DBE7FE;background:#fff">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span style="flex:1;font-size:17px;color:#0F172A" class="mono">REM-001-M<span style="display:inline-block;width:2px;height:20px;background:#2563EB;vertical-align:middle;margin-left:1px"></span></span>
+        <span style="height:22px;padding:0 7px;border:1px solid #E2E8F0;border-radius:6px;font-size:11px;font-weight:600;color:#64748B;display:inline-flex;align-items:center">/</span>
+      </div>
+      <p class="st">Buscador de venta: 56 px, foco permanente, acepta código o referencia. Enter agrega.</p>
+      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="c-sel">Categoría</label>
+        <div style="position:relative"><select id="c-sel" class="inp" style="appearance:none;padding-right:36px"><option>Remeras</option><option>Buzos</option><option>Accesorios</option></select><svg style="position:absolute;right:12px;top:11px;pointer-events:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;height:40px;border:1px solid #E2E8F0;border-radius:10px;padding:0 12px;background:#fff">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span style="font-size:14px;color:#64748B">Buscá por código o referencia</span>
+      </div>
+    </div>
+    <!-- Stepper, toggle, tabs, chips -->
+    <div class="sec">
+      <p class="sec-t">Stepper, toggle, tabs y chips</p>
+      <div style="display:flex;align-items:center;gap:20px">
+        <div style="display:inline-flex;align-items:center;border:1px solid #E2E8F0;border-radius:10px;height:40px;background:#fff">
+          <button aria-label="Restar" style="width:40px;height:38px;border:0;background:transparent;color:#334155;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <span class="num" style="width:40px;text-align:center;font-weight:700;font-size:15px">2</span>
+          <button aria-label="Sumar" style="width:40px;height:38px;border:0;background:transparent;color:#2563EB;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <div style="display:inline-flex;align-items:center;border:1px solid #E2E8F0;border-radius:10px;height:40px;background:#F7F9FC;opacity:.55">
+          <span style="width:40px;text-align:center;color:#64748B">−</span><span class="num" style="width:40px;text-align:center;font-weight:700">6</span><span style="width:40px;text-align:center;color:#64748B">+</span>
+        </div>
+        <span class="st">máx. = stock</span>
+      </div>
+      <div style="display:flex;gap:20px;align-items:center">
+        <label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer"><span style="width:40px;height:24px;border-radius:999px;background:#2563EB;position:relative;display:inline-block"><span style="position:absolute;top:3px;left:19px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span>Producto dañado</label>
+        <label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer"><span style="width:40px;height:24px;border-radius:999px;background:#CBD5E1;position:relative;display:inline-block"><span style="position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span>Con cambio</label>
+      </div>
+      <div role="tablist" style="display:flex;gap:4px;padding:4px;background:#F1F5F9;border-radius:10px;width:max-content">
+        <button role="tab" aria-selected="true" style="height:32px;padding:0 14px;border:0;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.08);font:600 13px 'Inter';color:#0F172A">%</button>
+        <button role="tab" aria-selected="false" style="height:32px;padding:0 14px;border:0;border-radius:8px;background:transparent;font:500 13px 'Inter';color:#475569">Monto fijo</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip on">Todos</span><span class="chip">Remeras</span><span class="chip">Accesorios</span><span class="chip"><span class="dot" style="color:#B45309"></span>Stock bajo</span></div>
+    </div>
+  </div>
+
+  <!-- Badges -->
+  <div class="sec">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><p class="sec-t">Badges · tipo de movimiento y stock</p><p class="st">el color nunca va solo: siempre ícono o punto + texto</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <sc-for list="{{ moves }}" as="m" hint-placeholder-count="6">
+        <span class="bdg" style="background:{{ m.bg }};color:{{ m.fg }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ m.icon }}"/></svg>{{ m.label }}</span>
+      </sc-for>
+      <span style="width:1px;height:24px;background:#E2E8F0;margin:0 8px"></span>
+      <span class="bdg" style="background:#ECFDF3;color:#15803D"><span class="dot"></span>Stock OK</span>
+      <span class="bdg" style="background:#FFFBEB;color:#B45309"><span class="dot"></span>Stock bajo</span>
+      <span class="bdg" style="background:#FEF2F2;color:#B91C1C"><span class="dot"></span>Agotado</span>
+      <span class="bdg" style="background:#FFFBEB;color:#B45309;text-decoration:line-through">Anulado</span>
+      <span class="bdg" style="background:#F1F5F9;color:#334155">Activo</span>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:24px">
+    <!-- Tabla -->
+    <div class="sec">
+      <p class="sec-t">Tabla</p>
+      <div style="border:1px solid #E2E8F0;border-radius:12px;overflow:hidden">
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+          <thead><tr style="background:#FAFBFD"><th style="text-align:left;padding:11px 14px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E2E8F0">Producto</th><th style="text-align:left;padding:11px 14px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E2E8F0">Variantes</th><th style="text-align:right;padding:11px 14px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E2E8F0">Stock</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:13px 14px;border-bottom:1px solid #EEF2F7"><p style="font-weight:600">Remera básica algodón</p><p class="mono" style="color:#64748B;font-size:12px">REM-001</p></td><td style="padding:13px 14px;border-bottom:1px solid #EEF2F7;color:#475569">8</td><td style="padding:13px 14px;border-bottom:1px solid #EEF2F7;text-align:right"><span class="bdg num" style="background:#ECFDF3;color:#15803D">46 u.</span></td></tr>
+            <tr style="background:#FAFBFD"><td style="padding:13px 14px;border-bottom:1px solid #EEF2F7"><p style="font-weight:600">Gorra trucker</p><p class="mono" style="color:#64748B;font-size:12px">GOR-002</p></td><td style="padding:13px 14px;border-bottom:1px solid #EEF2F7;color:#475569">3</td><td style="padding:13px 14px;border-bottom:1px solid #EEF2F7;text-align:right"><span class="bdg num" style="background:#FFFBEB;color:#B45309">3 u.</span></td></tr>
+            <tr><td style="padding:13px 14px"><div class="sk" style="width:160px;height:14px"></div><div class="sk" style="width:70px;height:10px;margin-top:6px"></div></td><td style="padding:13px 14px"><div class="sk" style="width:24px;height:14px"></div></td><td style="padding:13px 14px;text-align:right"><div class="sk" style="width:56px;height:22px;margin-left:auto;border-radius:999px"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="st">Fila: hover #FAFBFD · última fila en estado skeleton (shimmer 1,4 s)</p>
+    </div>
+    <!-- Tarjeta + lista -->
+    <div class="sec">
+      <p class="sec-t">Tarjeta y lista</p>
+      <div style="display:flex;gap:16px">
+        <div style="flex:1;border:1px solid #E2E8F0;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(15,23,42,.05)">
+          <p style="font-size:13px;color:#64748B;font-weight:500">Ventas de hoy</p>
+          <p class="num" style="font-size:28px;font-weight:800;letter-spacing:-.02em">$ 248.300</p>
+          <p style="font-size:13px;color:#475569">14 ventas</p>
+        </div>
+        <div style="flex:1;border:1px solid #E2E8F0;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px">
+          <div class="sk" style="width:90px;height:12px"></div><div class="sk" style="width:150px;height:26px"></div><div class="sk" style="width:60px;height:12px"></div>
+        </div>
+      </div>
+      <div style="border:1px solid #E2E8F0;border-radius:12px">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #EEF2F7">
+          <span style="width:36px;height:36px;border-radius:10px;background:#EFF5FF;color:#1D4FD8;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span>
+          <div style="flex:1"><p style="font-weight:600;font-size:14px">Venta V-0248</p><p style="font-size:12.5px;color:#64748B">3 ítems · Débito · Mateo</p></div>
+          <p class="num" style="font-weight:700">$ 41.200</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px">
+          <span style="width:36px;height:36px;border-radius:10px;background:#ECFDF3;color:#15803D;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+          <div style="flex:1"><p style="font-weight:600;font-size:14px">Ingreso I-0057</p><p style="font-size:12.5px;color:#64748B">24 unidades · Lucía</p></div>
+          <p style="font-size:12.5px;color:#64748B">10:12</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:24px">
+    <!-- Modal -->
+    <div class="sec" style="background:#E9EDF3">
+      <p class="sec-t">Modal</p>
+      <div role="dialog" aria-labelledby="c-mt" style="background:#fff;border-radius:16px;box-shadow:0 20px 48px rgba(15,23,42,.16);padding:22px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:12px"><span style="width:40px;height:40px;border-radius:12px;background:#FEF2F2;color:#DC2626;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg></span><div><p id="c-mt" style="font-weight:700;font-size:16px">¿Anular la venta V-0248?</p><p style="font-size:13.5px;color:#475569;margin-top:4px;line-height:1.45">El stock vuelve a sumarse. Podés recuperarla desde la Papelera.</p></div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="c-mot">Motivo (obligatorio)</label><input id="c-mot" class="inp" placeholder="Ej.: se cargó dos veces"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" style="background:#fff;border-color:#E2E8F0;color:#0F172A">Volver</button><button class="btn" style="background:#DC2626;color:#fff">Anular venta</button></div>
+      </div>
+      <p class="st">Entrada: fade 220 ms + escala .96→1 con spring</p>
+    </div>
+    <!-- Bottom sheet -->
+    <div class="sec" style="background:#E9EDF3">
+      <p class="sec-t">Bottom sheet (mobile)</p>
+      <div style="background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(15,23,42,.12);padding:10px 20px 22px;display:flex;flex-direction:column;gap:14px;margin-top:auto">
+        <span style="width:40px;height:5px;border-radius:999px;background:#CBD5E1;align-self:center"></span>
+        <p style="font-weight:700;font-size:16px">Forma de cobro</p>
+        <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px">
+          <span style="height:48px;border:2px solid #2563EB;background:#EFF5FF;color:#1D4FD8;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px">Efectivo</span>
+          <span style="height:48px;border:1px solid #E2E8F0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:14px">Débito</span>
+          <span style="height:48px;border:1px solid #E2E8F0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:14px">Crédito</span>
+          <span style="height:48px;border:1px solid #E2E8F0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:14px">Transferencia</span>
+        </div>
+      </div>
+      <p class="st">Entrada: translateY(100%)→0, spring 300 ms · arrastrar para cerrar</p>
+    </div>
+    <!-- Toasts -->
+    <div class="sec">
+      <p class="sec-t">Toasts</p>
+      <div role="status" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#0F172A;color:#fff;box-shadow:0 8px 24px rgba(15,23,42,.2)">
+        <span style="width:24px;height:24px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <p style="flex:1;font-size:14px">Venta V-0249 confirmada</p><span style="font-size:13px;font-weight:600;color:#93B8FD">Ver</span>
+      </div>
+      <div role="alert" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+        <p style="flex:1;font-size:14px;font-weight:500">No se pudo guardar. Reintentá.</p>
+      </div>
+      <div role="status" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#FFFBEB;color:#B45309;border:1px solid #FDE68A">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>
+        <p style="flex:1;font-size:14px;font-weight:500">Movimiento recuperado</p><span style="font-size:13px;font-weight:600">Deshacer</span>
+      </div>
+      <p class="st">Mobile: entran desde abajo · Desktop: arriba a la derecha · 4 s</p>
+    </div>
+  </div>
+
+  <!-- Estados vacíos -->
+  <div class="sec">
+    <p class="sec-t">Estados vacíos · ilustración de línea en azul</p>
+    <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:16px">
+      <div style="border:1px dashed #CBD5E1;border-radius:14px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+        <svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M48 12 20 26v28l28 14 28-14V26z" fill="#EFF5FF"/><path d="M20 26l28 14 28-14M48 40v28"/><path d="M34 19l28 14" stroke-dasharray="3 4"/><circle cx="80" cy="14" r="3"/><path d="M12 60h6M86 50h4"/></svg>
+        <p style="font-weight:700;font-size:15px">Todavía no hay productos</p><p style="font-size:13px;color:#64748B">Registrá el primero para empezar a vender.</p>
+        <button class="btn" style="background:#2563EB;color:#fff;height:36px;font-size:13px">Registrar producto</button>
+      </div>
+      <div style="border:1px dashed #CBD5E1;border-radius:14px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+        <svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 14 22 26v36a4 4 0 0 0 4 4h44a4 4 0 0 0 4-4V26l-8-12z" fill="#EFF5FF"/><path d="M22 26h52M58 36a10 10 0 0 1-20 0"/><path d="M82 10v8M78 14h8M12 40h6"/></svg>
+        <p style="font-weight:700;font-size:15px">Sin ventas hoy</p><p style="font-size:13px;color:#64748B">Cuando cargues una venta, aparece acá.</p>
+      </div>
+      <div style="border:1px dashed #CBD5E1;border-radius:14px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+        <svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M28 22h40l-4 46a4 4 0 0 1-4 4H36a4 4 0 0 1-4-4z" fill="#EFF5FF"/><path d="M22 22h52M40 22v-6h16v6M42 34v26M54 34v26"/><path d="M80 30l6-4M80 40h7"/></svg>
+        <p style="font-weight:700;font-size:15px">La papelera está vacía</p><p style="font-size:13px;color:#64748B">Los movimientos anulados se guardan acá.</p>
+      </div>
+      <div style="border:1px dashed #CBD5E1;border-radius:14px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+        <svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="42" cy="36" r="20" fill="#EFF5FF"/><path d="m57 51 15 15"/><path d="M36 31a6 6 0 1 1 8 5.6c-1.4.6-2 1.6-2 3v1M42 46h.01"/></svg>
+        <p style="font-weight:700;font-size:15px">Sin resultados para «BUZ-09»</p><p style="font-size:13px;color:#64748B">Revisá el código o buscá por nombre.</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:24px">
+    <!-- Wizard -->
+    <div class="sec">
+      <p class="sec-t">Wizard / stepper</p>
+      <ol style="list-style:none;padding:0;margin:0;display:flex;align-items:center;gap:8px">
+        <li style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:#15803D;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span style="font-size:13px;font-weight:600">Datos</span></li>
+        <li style="flex:1;height:2px;background:#15803D"></li>
+        <li style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;box-shadow:0 0 0 4px #DBE7FE">2</span><span style="font-size:13px;font-weight:600;color:#1D4FD8">Atributos</span></li>
+        <li style="flex:1;height:2px;background:#E2E8F0"></li>
+        <li style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;border:2px solid #CBD5E1;color:#64748B;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">3</span><span style="font-size:13px;color:#64748B">Variantes</span></li>
+      </ol>
+      <p class="st">Completo verde · actual azul con halo · pendiente gris</p>
+    </div>
+    <!-- Avatar y slot de marca -->
+    <div class="sec">
+      <p class="sec-t">Slot de logo del negocio</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:10px"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0F172A"/><path d="M12 28V12l16 16V12" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div><p style="font-weight:700;font-size:14px">Nativa Indumentaria</p><p class="st">Con logo (cuadrado, se recorta a 40 px)</p></div></div>
+        <div style="display:flex;align-items:center;gap:10px"><span style="width:40px;height:40px;border-radius:50%;background:#DBE7FE;color:#1D4FD8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px">LB</span><div><p style="font-weight:700;font-size:14px">La Bolsa</p><p class="st">Sin logo: iniciales en círculo azul 100</p></div></div>
+        <div style="display:flex;align-items:center;gap:10px;width:220px"><span style="width:40px;height:40px;border-radius:50%;background:#DBE7FE;color:#1D4FD8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none">AC</span><div style="min-width:0"><p style="font-weight:700;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Accesorios y Complementos La Esquinita</p><p class="st">Nombre largo: 2 líneas máx.</p></div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <p class="sec-t">Avatar de usuario</p>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span style="width:40px;height:40px;border-radius:50%;background:#DBE7FE;color:#1D4FD8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">LF</span>
+        <span style="width:32px;height:32px;border-radius:50%;background:#ECFDF3;color:#15803D;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">MG</span>
+        <span style="width:24px;height:24px;border-radius:50%;background:#F1F5F9;color:#334155;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px">SR</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #E2E8F0;border-radius:12px">
+        <span style="width:36px;height:36px;border-radius:50%;background:#DBE7FE;color:#1D4FD8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">LF</span>
+        <div style="flex:1"><p style="font-weight:600;font-size:13px">Lucía Fernández</p><span class="bdg" style="height:20px;font-size:11px;background:#EFF5FF;color:#1D4FD8;margin-top:2px">Administrador</span></div>
+      </div>
+      <p class="st">Barra lateral y bottom nav: ver artboards «Componente ·» debajo.</p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const V = [
+      { name: 'Primario', label: 'Nueva venta', bg: '#2563EB', hv: '#1D4FD8', ac: '#1E40AF', fg: '#FFFFFF', bd: 'transparent' },
+      { name: 'Confirmar', label: 'Confirmar venta', bg: '#15803D', hv: '#166534', ac: '#14532D', fg: '#FFFFFF', bd: 'transparent' },
+      { name: 'Peligro', label: 'Anular', bg: '#DC2626', hv: '#B91C1C', ac: '#991B1B', fg: '#FFFFFF', bd: 'transparent' },
+      { name: 'Secundario', label: 'Cancelar', bg: '#FFFFFF', hv: '#F7F9FC', ac: '#EEF2F7', fg: '#0F172A', bd: '#E2E8F0' },
+      { name: 'Ghost', label: 'Ver todo', bg: 'transparent', hv: '#EEF2F7', ac: '#E2E8F0', fg: '#334155', bd: 'transparent' },
+      { name: 'Ícono', label: 'Agregar', bg: '#FFFFFF', hv: '#F7F9FC', ac: '#EEF2F7', fg: '#2563EB', bd: '#E2E8F0', icon: true }
+    ];
+    const buttons = V.map(v => {
+      const c = (bg, o) => Object.assign({ bg, ol: 'none', tf: 'none', op: 1, text: !v.icon, iconOnly: !!v.icon, loading: false }, o || {});
+      return {
+        name: v.name, label: v.label, fg: v.fg, bd: v.bd,
+        w: v.icon ? '40px' : 'auto', pad: v.icon ? '0' : '0 16px',
+        cells: [
+          c(v.bg), c(v.hv),
+          c(v.bg, { ol: '3px solid #BFD4FE' }),
+          c(v.ac, { tf: 'scale(.97)' }),
+          c(v.bg, { op: .45 }),
+          c(v.bg, { op: .9, iconOnly: false, text: !v.icon, loading: true })
+        ]
+      };
+    });
+    return {
+      states: ['Default', 'Hover', 'Foco', 'Activo', 'Deshabilitado', 'Cargando'],
+      buttons,
+      moves: [
+        { label: 'Venta', bg: '#EFF5FF', fg: '#1D4FD8', icon: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0' },
+        { label: 'Ingreso', bg: '#ECFDF3', fg: '#15803D', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
+        { label: 'Egreso', bg: '#F1F5F9', fg: '#334155', icon: 'M12 21V9M7 14l5-5 5 5M5 3h14' },
+        { label: 'Devolución', bg: '#F5F3FF', fg: '#6D28D9', icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5' },
+        { label: 'Edición', bg: '#F1F5F9', fg: '#475569', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z' },
+        { label: 'Anulación', bg: '#FFFBEB', fg: '#B45309', icon: 'M4.9 4.9l14.2 14.2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

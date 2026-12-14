@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Movi · Animaciones</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+p,h1{margin:0}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+@keyframes itemIn{0%,10%{opacity:0;transform:translateY(-8px) scale(.98);background:#EFF5FF}30%{opacity:1;transform:none;background:#EFF5FF}70%,100%{opacity:1;transform:none;background:#FFFFFF}}
+.d-item{animation:itemIn 2.4s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes check{0%,15%{stroke-dashoffset:30}45%,100%{stroke-dashoffset:0}}
+@keyframes ring{0%,10%{transform:scale(.6);opacity:0}35%{transform:scale(1.06);opacity:1}45%,100%{transform:scale(1);opacity:1}}
+.d-ring{animation:ring 2.4s cubic-bezier(.34,1.56,.64,1) infinite}
+.d-check{stroke-dasharray:30;animation:check 2.4s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes voidOut{0%,20%{opacity:1;transform:none;filter:none}50%,60%{opacity:.45;filter:grayscale(1);transform:none}85%,100%{opacity:0;transform:translateX(24px) scale(.96);filter:grayscale(1)}}
+.d-void{animation:voidOut 3s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes sheet{0%,10%{transform:translateY(100%)}40%,100%{transform:none}}
+.d-sheet{animation:sheet 2.4s cubic-bezier(.34,1.3,.64,1) infinite}
+@keyframes shake{0%,40%,100%{transform:none}48%,64%{transform:translateX(-4px)}56%,72%{transform:translateX(4px)}}
+.d-shake{animation:shake 2s cubic-bezier(.2,.8,.2,1) infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:1440px;height:1400px;background:#FFFFFF;padding:64px 72px;display:flex;flex-direction:column;gap:32px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <p style="font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#1D4FD8">Movimiento</p>
+      <h1 style="font-size:36px;font-weight:800;letter-spacing:-.03em">Especificación de animaciones</h1>
+    </div>
+    <p style="font-size:14px;color:#475569;max-width:540px;line-height:1.5">Regla general: 150–300 ms, solo <span class="mono">opacity</span> y <span class="mono">transform</span>. Con <span class="mono">prefers-reduced-motion: reduce</span> todo pasa a un fade de 120 ms o a cambio instantáneo.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:16px">
+    <div style="border:1px solid #E2E8F0;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;height:220px">
+      <p style="font-size:13px;font-weight:700">Ítem entra a la venta</p>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center">
+        <div class="d-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;font-size:13px"><span>Gorra trucker</span><span class="num" style="font-weight:700">$ 9.800</span></div>
+        <div style="border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;font-size:13px"><span>Remera básica · M</span><span class="num" style="font-weight:700">$ 12.500</span></div>
+      </div>
+    </div>
+    <div style="border:1px solid #E2E8F0;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;height:220px">
+      <p style="font-size:13px;font-weight:700">Total con contador</p>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px">
+        <p style="font-size:12px;color:#64748B">Total</p>
+        <p class="num" style="font-size:32px;font-weight:800;letter-spacing:-.02em">$ <span>{{ shown }}</span></p>
+        <p class="mono" style="color:#64748B">12.500 → 22.300 · 300 ms</p>
+      </div>
+    </div>
+    <div style="border:1px solid #E2E8F0;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;height:220px">
+      <p style="font-size:13px;font-weight:700">Check de confirmación</p>
+      <div style="flex:1;display:flex;align-items:center;justify-content:center">
+        <svg class="d-ring" width="88" height="88" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#15803D"/><path class="d-check" d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <div style="border:1px solid #E2E8F0;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;height:220px">
+      <p style="font-size:13px;font-weight:700">Anulación → papelera</p>
+      <div style="flex:1;display:flex;align-items:center">
+        <div class="d-void" style="flex:1;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:8px;height:8px;border-radius:50%;background:#2563EB"></span><span style="flex:1">Venta V-0248</span><span class="num" style="font-weight:700">$ 41.200</span></div>
+      </div>
+    </div>
+    <div style="border:1px solid #E2E8F0;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;height:220px;overflow:hidden">
+      <p style="font-size:13px;font-weight:700">Bottom sheet + shake</p>
+      <div class="d-shake" style="height:36px;border:1px solid #DC2626;border-radius:10px;box-shadow:0 0 0 3px #FEE2E2;padding:0 12px;display:flex;align-items:center;font-size:13px" >Motivo vacío</div>
+      <div style="flex:1;position:relative;background:#F1F5F9;border-radius:10px;overflow:hidden">
+        <div class="d-sheet" style="position:absolute;left:0;right:0;bottom:0;height:70%;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -4px 16px rgba(15,23,42,.1);display:flex;justify-content:center;padding-top:8px"><span style="width:32px;height:4px;border-radius:999px;background:#CBD5E1"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="border:1px solid #E2E8F0;border-radius:14px;overflow:hidden">
+    <table style="width:100%;border-collapse:collapse;font-size:13.5px">
+      <thead><tr style="background:#FAFBFD">
+        <th style="text-align:left;padding:12px 16px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E2E8F0;width:230px">Qué se anima</th>
+        <th style="text-align:left;padding:12px 16px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E2E8F0">Propiedades</th>
+        <th style="text-align:left;padding:12px 16px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E2E8F0;width:110px">Duración</th>
+        <th style="text-align:left;padding:12px 16px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E2E8F0;width:200px">Easing</th>
+        <th style="text-align:left;padding:12px 16px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E2E8F0;width:230px">Reduced motion</th>
+      </tr></thead>
+      <tbody>
+        <sc-for list="{{ rows }}" as="r" hint-placeholder-count="14">
+          <tr>
+            <td style="padding:12px 16px;border-bottom:1px solid #EEF2F7;font-weight:600">{{ r.what }}</td>
+            <td style="padding:12px 16px;border-bottom:1px solid #EEF2F7;color:#334155">{{ r.props }}</td>
+            <td class="mono" style="padding:12px 16px;border-bottom:1px solid #EEF2F7">{{ r.dur }}</td>
+            <td class="mono" style="padding:12px 16px;border-bottom:1px solid #EEF2F7;color:#1D4FD8">{{ r.ease }}</td>
+            <td style="padding:12px 16px;border-bottom:1px solid #EEF2F7;color:#64748B">{{ r.rm }}</td>
+          </tr>
+        </sc-for>
+      </tbody>
+    </table>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.t = setInterval(() => this.setState({ k: ((this.state && this.state.k) || 0) + 1 }), 50);
+  }
+  componentWillUnmount() { clearInterval(this.t); }
+  renderVals() {
+    const k = (this.state && this.state.k) || 0;
+    const phase = k % 48;
+    const p = Math.min(1, Math.max(0, (phase - 10) / 6));
+    const e = 1 - Math.pow(1 - p, 3);
+    const v = Math.round(12500 + (22300 - 12500) * e);
+    return {
+      shown: v.toLocaleString('es-AR'),
+      rows: [
+        { what: 'Cambio de pantalla', props: 'opacity 0→1, translateY 8px→0', dur: '220 ms', ease: 'ease-out (.2,.8,.2,1)', rm: 'fade 120 ms' },
+        { what: 'Modal', props: 'overlay opacity; panel opacity + scale .96→1', dur: '220 ms', ease: 'spring (.34,1.56,.64,1)', rm: 'fade 120 ms' },
+        { what: 'Bottom sheet', props: 'translateY 100%→0; cerrar con arrastre', dur: '300 ms', ease: 'spring (.34,1.3,.64,1)', rm: 'fade 120 ms' },
+        { what: 'Ítem agregado a venta/ingreso', props: 'altura 0→auto, opacity, fondo azul 50 → blanco', dur: '220 ms + 600 ms', ease: 'ease-out', rm: 'aparece sin desplazamiento' },
+        { what: 'Total / subtotal', props: 'contador numérico interpolado', dur: '300 ms', ease: 'ease-out cubic', rm: 'valor final directo' },
+        { what: 'Confirmación de venta/ingreso', props: 'círculo scale .6→1, trazo del check', dur: '250 + 300 ms', ease: 'spring / ease-out', rm: 'check estático' },
+        { what: 'Anular movimiento', props: 'grayscale + opacity .45, luego translateX 24px y salida', dur: '300 ms', ease: 'ease-in-out', rm: 'desaparece con fade' },
+        { what: 'Recuperar de papelera', props: 'inversa de anular: entra desde la derecha', dur: '300 ms', ease: 'ease-out', rm: 'fade' },
+        { what: 'Botón hover / press', props: 'background; scale .97 al presionar', dur: '150 ms', ease: 'ease-out', rm: 'solo color' },
+        { what: 'Foco', props: 'anillo 3 px azul 200, offset 2 px', dur: 'instantáneo', ease: '—', rm: 'igual' },
+        { what: 'Skeleton', props: 'shimmer de fondo', dur: '1,4 s loop', ease: 'linear', rm: 'gris estático' },
+        { what: 'Toast', props: 'mobile: desde abajo · desktop: desde arriba a la derecha', dur: '250 ms · 4 s visible', ease: 'spring', rm: 'fade' },
+        { what: 'Campo inválido', props: 'shake ±4px ×2, borde rojo', dur: '320 ms', ease: 'ease-out', rm: 'solo borde y mensaje' },
+        { what: 'Barra lateral colapsar', props: 'width 248→76; labels opacity', dur: '220 ms', ease: 'ease-out', rm: 'instantáneo' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

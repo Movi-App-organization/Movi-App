@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,h3,p{margin:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px}
+a:focus-visible,button:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.qa{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#0F172A;font-size:12.5px;font-weight:600}
+.qa span{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;transition:transform 150ms cubic-bezier(.2,.8,.2,1)}
+.qa svg{transition:transform 220ms cubic-bezier(.34,1.56,.64,1)}
+.qa:active span{transform:scale(.92)}
+.qa-in:active svg{transform:translateY(-3px)}.qa-out:active svg{transform:translateY(-3px)}.qa-dev:active svg{transform:rotate(-40deg)}.qa-prod:active svg{transform:scale(1.15)}
+.stat,.row,.lnk,.av{transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms}
+.stat:active{transform:scale(.97);background:#EFF5FF}.stat .go{transition:transform 150ms}.stat:active .go{transform:translateX(3px)}
+.row:active{background:#F7F9FC}.lnk:active{transform:scale(.95)}.av:active{transform:scale(.92)}
+@keyframes in-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:in-up 220ms cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:40ms}.d2{animation-delay:80ms}.d3{animation-delay:120ms}
+@keyframes fade{from{opacity:0}to{opacity:1}}.scrim{animation:fade 220ms ease-out both}
+.it{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 4px;text-decoration:none;font-size:15px;font-weight:600}
+.it span{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet{animation:up 300ms cubic-bezier(.34,1.3,.64,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:{{ rootH }};background:#F7F9FC;display:flex;flex-direction:column;overflow:hidden;position:relative">
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}">
+  <header style="height:60px;flex:none;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;background:#fff;border-bottom:1px solid #E2E8F0">
+    <svg width="32" height="32" viewBox="0 0 40 40" role="img" aria-label="Nativa Indumentaria"><rect width="40" height="40" rx="10" fill="#0F172A"/><path d="M12 28V12l16 16V12" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <p style="flex:1;font-size:15px;font-weight:700">Nativa Indumentaria</p>
+    <button onClick="{{ openUser }}" aria-label="Abrir menú de usuario" aria-haspopup="dialog" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer">
+      <span class="av" style="width:34px;height:34px;border-radius:50%;background:#DBE7FE;color:#1D4FD8;display:flex;align-items:center;justify-content:center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>
+    </button>
+  </header>
+  </sc-if>
+  <main style="flex:1;overflow:auto;padding:{{ mainPad }};display:flex;flex-direction:column;gap:16px">
+    <sc-if value="{{ showRes }}" hint-placeholder-val="{{ true }}">
+    <section class="card enter" aria-labelledby="mres" style="padding:14px 16px">
+      <p style="font-size:12.5px;font-weight:600;color:#64748B">Resumen del día</p>
+      <h1 id="mres" style="font-size:20px;font-weight:700;letter-spacing:-.02em;margin-top:2px">Jueves 26 de noviembre</h1>
+      <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px;margin-top:10px">
+        <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+          <a href="{{ s.href }}" class="stat" style="border:1px solid #E2E8F0;border-radius:12px;background:#F7F9FC;padding:10px 12px;display:flex;flex-direction:column;gap:2px;text-decoration:none;color:inherit;min-height:68px">
+            <span style="display:flex;justify-content:space-between;align-items:center;gap:4px"><span style="font-size:12px;font-weight:500;color:#64748B">{{ s.label }}</span><svg class="go" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 6 6 6-6 6"/></svg></span>
+            <span class="num" style="font-size:20px;font-weight:800;letter-spacing:-.02em;color:#0F172A">{{ s.value }}</span>
+            <sc-if value="{{ s.hasNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px;color:#64748B">{{ s.note }}</span></sc-if>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{ showAcc }}" hint-placeholder-val="{{ true }}">
+    <nav class="enter d1" aria-label="Accesos rápidos" style="display:flex;justify-content:space-around;padding:4px 0">
+      <a class="qa qa-in" href="/m/Ingreso.dc.html"><span style="background:#ECFDF3;color:#15803D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>Ingreso</a>
+      <a class="qa qa-out" href="/m/Egreso.dc.html"><span style="background:#F1F5F9;color:#334155"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></span>Egreso</a>
+      <a class="qa qa-dev" href="/m/Devolucion.dc.html"><span style="background:#F5F3FF;color:#6D28D9"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></span>Devolución</a>
+      <a class="qa qa-prod" href="/m/RegistrarProducto.dc.html"><span style="background:#EFF5FF;color:#1D4FD8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>Producto</a>
+    </nav>
+    </sc-if>
+
+    <sc-if value="{{ showPen }}" hint-placeholder-val="{{ true }}">
+    <section class="card enter d2" aria-labelledby="mpen" style="overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px"><h2 id="mpen" style="font-size:15px;font-weight:700">Ventas pendientes <span class="num" style="font-size:12.5px;font-weight:600;color:#64748B;margin-left:4px">{{ pendCount }}</span></h2><a href="/m/Historial.dc.html" class="lnk" style="font-size:13px;color:#1D4FD8;font-weight:600;text-decoration:none">Ver todas</a></div>
+      <sc-for list="{{ pend }}" as="r" hint-placeholder-count="4">
+        <a href="/m/Movimiento.dc.html" class="row" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid #EEF2F7;text-decoration:none;color:inherit">
+          <div style="flex:1;min-width:0"><p style="font-size:14px;font-weight:600">{{ r.client }} <span class="mono" style="color:#64748B">{{ r.id }}</span></p><p style="font-size:12.5px;color:#64748B">{{ r.date }}</p></div>
+          <span class="num" style="font-size:12px;font-weight:600;height:24px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;background:#FFFBEB;color:#B45309;flex:none">{{ r.state }}</span>
+        </a>
+      </sc-for>
+      <sc-if value="{{ noPend }}" hint-placeholder-val="{{ false }}">
+        <div style="width:100%;box-sizing:border-box;padding:24px 20px 26px;border-top:1px solid #EEF2F7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center">
+          <span style="width:44px;height:44px;border-radius:12px;background:#F1F5F9;color:#64748B;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span>
+          <p style="width:100%;font-size:14.5px;font-weight:700;text-align:center">No hay ventas pendientes</p>
+          <p style="max-width:250px;margin:0 auto;font-size:13px;line-height:1.45;color:#64748B;text-align:center">Las ventas sin cobrar o sin entregar aparecen acá.</p>
+        </div>
+      </sc-if>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{ showMov }}" hint-placeholder-val="{{ true }}">
+    <section class="card enter d3" aria-labelledby="mmov" style="overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px"><h2 id="mmov" style="font-size:15px;font-weight:700">Movimientos recientes</h2><a href="/m/Historial.dc.html" class="lnk" style="font-size:13px;color:#1D4FD8;font-weight:600;text-decoration:none">Historial</a></div>
+      <sc-for list="{{ moves }}" as="m" hint-placeholder-count="4">
+        <a href="/m/Movimiento.dc.html" class="row" style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid #EEF2F7;text-decoration:none;color:inherit">
+          <span style="width:34px;height:34px;border-radius:10px;background:{{ m.bg }};color:{{ m.fg }};display:flex;align-items:center;justify-content:center;flex:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ m.icon }}"/></svg></span>
+          <div style="flex:1;min-width:0"><p style="font-size:14px;font-weight:600">{{ m.title }} <span class="mono" style="color:#64748B">{{ m.id }}</span></p><p class="num" style="font-size:12.5px;color:#64748B">{{ m.time }}</p></div>
+          <p class="num" style="font-size:14px;font-weight:700">{{ m.amount }}</p>
+        </a>
+      </sc-for>
+      <sc-if value="{{ noMoves }}" hint-placeholder-val="{{ false }}">
+        <div style="width:100%;box-sizing:border-box;padding:24px 20px 26px;border-top:1px solid #EEF2F7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center">
+          <span style="width:44px;height:44px;border-radius:12px;background:#F1F5F9;color:#64748B;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+          <p style="width:100%;font-size:14.5px;font-weight:700;text-align:center">No hay movimientos</p>
+          <p style="max-width:250px;margin:0 auto;font-size:13px;line-height:1.45;color:#64748B;text-align:center">Las ventas, ingresos y egresos aparecen acá.</p>
+        </div>
+      </sc-if>
+    </section>
+    </sc-if>
+  </main>
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}"><dc-import name="BottomNav" active="inicio" hint-size="390px,96px"></dc-import></sc-if>
+
+  <sc-if value="{{ userOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end">
+      <button class="scrim" onClick="{{ closeUser }}" aria-label="Cerrar menú de usuario" style="flex:1;border:0;background:rgba(15,23,42,.42);cursor:pointer"></button>
+      <div class="sheet" role="dialog" aria-labelledby="um-n" style="width:100%;background:#fff;border-radius:22px 22px 0 0;padding:10px 20px 30px;display:flex;flex-direction:column">
+        <span style="width:40px;height:5px;border-radius:999px;background:#CBD5E1;align-self:center;margin-bottom:10px"></span>
+        <div style="display:flex;align-items:center;gap:12px;padding:6px 4px 14px;border-bottom:1px solid #EEF2F7">
+          <span style="width:44px;height:44px;border-radius:50%;background:#DBE7FE;color:#1D4FD8;display:flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>
+          <div><p id="um-n" style="font-weight:700;font-size:15px">Mateo Gómez</p><p style="font-size:13px;color:#64748B">Vendedor · Nativa Indumentaria</p></div>
+        </div>
+        <a class="it" href="/m/Login.dc.html" style="color:#B91C1C"><span style="background:#FEF2F2;color:#B91C1C"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></span>Cerrar sesión</a>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"only":{"editor":"enum","options":["","resumen","accesos","pendientes","movimientos"],"default":""},"empty":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const T = { v: ['#EFF5FF', '#1D4FD8', 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0'], i: ['#ECFDF3', '#15803D', 'M12 3v12M7 10l5 5 5-5M5 21h14'], d: ['#F5F3FF', '#6D28D9', 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'] };
+    const m = (t, title, id, time, amount) => ({ title, id, time, amount, bg: T[t][0], fg: T[t][1], icon: T[t][2] });
+    const p = (client, id, date, state) => ({ client, id, date, state });
+    const empty = this.props.empty ?? false;
+    const only = this.props.only ?? '';
+    const full = !only;
+    const pend = empty ? [] : [
+      p('Sofía Díaz', 'V-0246', 'Hoy', 'Debe $ 17.710'),
+      p('Carla Ruiz', 'V-0244', 'Ayer', 'No entregado'),
+      p('Martín López', 'V-0241', '25 nov', 'No pagado'),
+      p('Diego Sosa', 'V-0239', '24 nov', 'Reservado')
+    ];
+    const moves = empty ? [] : [m('v', 'Venta', 'V-0248', '17:42 · Mateo', '$ 34.800'), m('v', 'Venta', 'V-0247', '17:05 · Mateo', '$ 37.710'), m('d', 'Devolución', 'D-0009', '16:30 · Lucía', '—'), m('i', 'Ingreso', 'I-0057', '12:10 · Lucía', '+24 u.')];
+    return {
+      stats: [
+        { label: 'Vendido hoy', value: empty ? '$ 0' : '$ 248.300', note: 'No hay ventas', hasNote: empty, href: '/m/Historial.dc.html' },
+        { label: 'Ventas de hoy', value: empty ? '0' : '14', note: 'No hay ventas', hasNote: empty, href: '/m/Historial.dc.html' },
+        { label: 'Ventas pendientes', value: empty ? '0' : '5', note: 'No hay pendientes', hasNote: empty, href: '/m/Historial.dc.html' },
+        { label: 'Bajo stock', value: empty ? '0' : '5', note: 'No hay productos', hasNote: empty, href: '/m/Productos.dc.html' }
+      ],
+      userOpen: !!s.userOpen,
+      openUser: () => this.setState({ userOpen: true }),
+      closeUser: () => this.setState({ userOpen: false }),
+      pend, moves,
+      full, showRes: full || only === 'resumen', showAcc: full || only === 'accesos', showPen: full || only === 'pendientes', showMov: full || only === 'movimientos',
+      rootH: full ? '844px' : 'auto',
+      mainPad: full ? '18px 16px 20px' : '16px',
+      pendCount: empty ? 0 : 5,
+      noPend: pend.length === 0,
+      noMoves: moves.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,9 +1,4 @@
+/** Placeholder de carga con shimmer de 1,4 s (ver styles/motion.css). */
 export function Skeleton({ className = '' }: { className?: string }) {
-  return (
-    <div
-      className={`animate-pulse rounded-control bg-ink-100 ${className}`}
-      style={{ animationDuration: '1.4s' }}
-      aria-hidden
-    />
-  )
+  return <div className={`skeleton ${className}`} aria-hidden />
 }

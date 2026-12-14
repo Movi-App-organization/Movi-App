@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Barra lateral</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Navegación principal" style="width:{{ width }};min-height:900px;height:100%;align-self:stretch;flex:none;background:#FFFFFF;border-right:1px solid #E2E8F0;padding:20px 14px;display:flex;flex-direction:column;gap:20px;font-family:'Inter',system-ui,sans-serif;color:#0F172A;box-sizing:border-box;transition:width 220ms cubic-bezier(.2,.8,.2,1)">
+  <div style="display:flex;align-items:center;gap:10px;padding:0 4px">
+    <svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="Logo de Nativa Indumentaria" style="flex:none"><rect width="40" height="40" rx="10" fill="#0F172A"/><path d="M12 28V12l16 16V12" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+      <div style="flex:1;min-width:0">
+        <p style="margin:0;font-size:14px;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Nativa Indumentaria</p>
+        <p style="margin:0;font-size:12px;color:#64748B">Panel de gestión</p>
+      </div>
+    </sc-if>
+    <button aria-label="Colapsar barra lateral" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#64748B;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M16 9l-3 3 3 3"/></svg>
+    </button>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <a href="/d/NuevaVenta.dc.html" onMouseEnter="{{ hvVenta }}" onMouseLeave="{{ out }}" onPointerDown="{{ prVenta }}" onPointerUp="{{ rel }}" style="height:42px;border-radius:10px;background:{{ ventaBg }};color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;text-decoration:none;box-shadow:{{ ventaShadow }};transform:{{ ventaTf }};transition:background-color 150ms cubic-bezier(.2,.8,.2,1),box-shadow 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="transform:{{ plusTf }};transition:transform 300ms cubic-bezier(.34,1.56,.64,1)"><path d="M12 5v14M5 12h14"/></svg>
+      <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}"><span>Nueva venta</span></sc-if>
+    </a>
+    <a href="/d/Ingreso.dc.html" onMouseEnter="{{ hvIng }}" onMouseLeave="{{ out }}" onPointerDown="{{ prIng }}" onPointerUp="{{ rel }}" style="height:40px;border-radius:10px;background:{{ ingBg }};border:1px solid {{ ingBorder }};color:#0F172A;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;text-decoration:none;transform:{{ ingTf }};transition:background-color 150ms,border-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:{{ ingIcTf }};transition:transform 220ms cubic-bezier(.34,1.56,.64,1)"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+      <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}"><span>Ingreso</span></sc-if>
+    </a>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:2px;flex:1">
+    <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}"><p style="margin:4px 10px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748B">Secciones</p></sc-if>
+    <sc-for list="{{ items }}" as="it" hint-placeholder-count="7">
+      <a href="{{ it.href }}" aria-current="{{ it.current }}" onMouseEnter="{{ it.hv }}" onMouseLeave="{{ out }}" onPointerDown="{{ it.pr }}" onPointerUp="{{ rel }}" style="height:40px;border-radius:10px;display:flex;align-items:center;gap:12px;padding:0 10px;text-decoration:none;font-size:14px;font-weight:{{ it.weight }};color:{{ it.color }};background:{{ it.bg }};transform:{{ it.tf }};transition:background-color 150ms,color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;transform:{{ it.icTf }};transition:transform 220ms cubic-bezier(.34,1.56,.64,1)"><path d="{{ it.icon }}"/></svg>
+        <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}"><span style="flex:1">{{ it.label }}</span></sc-if>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="border-top:1px solid #E2E8F0;padding-top:14px">
+    <button onClick="{{ openUser }}" onMouseEnter="{{ hvUser }}" onMouseLeave="{{ out }}" aria-label="Abrir menú de usuario" aria-haspopup="dialog" style="width:100%;min-height:48px;border:0;border-radius:10px;background:{{ userBg }};transition:background-color 150ms;display:flex;align-items:center;gap:10px;padding:4px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;color:#0F172A;text-align:left">
+      <span style="width:36px;height:36px;border-radius:50%;background:#DBE7FE;color:#1D4FD8;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>
+      <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column">
+          <span style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ userName }}</span>
+          <span style="font-size:12px;color:#64748B">{{ roleLabel }}</span>
+        </span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m7 15 5-5 5 5"/></svg>
+      </sc-if>
+    </button>
+  </div>
+
+  <sc-if value="{{ userOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="um-scrim" onClick="{{ closeUser }}" style="position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.42)"></div>
+    <div class="um-panel" role="dialog" aria-labelledby="um-name" style="position:fixed;left:16px;bottom:16px;z-index:51;width:300px;background:#FFFFFF;border-radius:16px;box-shadow:0 20px 48px rgba(15,23,42,.24);padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #EEF2F7">
+        <span style="width:44px;height:44px;border-radius:50%;background:#DBE7FE;color:#1D4FD8;display:flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>
+        <div style="flex:1;min-width:0">
+          <p id="um-name" style="margin:0;font-size:15px;font-weight:700">{{ userName }}</p>
+          <p style="margin:0;font-size:13px;color:#64748B">{{ roleLabel }} · Nativa Indumentaria</p>
+        </div>
+        <button onClick="{{ closeUser }}" aria-label="Cerrar" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#64748B;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <a href="/d/Login.dc.html" style="height:44px;border-radius:10px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;text-decoration:none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Cerrar sesión
+      </a>
+    </div>
+  </sc-if>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["inicio","productos","movimientos","ingreso","egreso","devolucion","papelera","venta"],"default":"inicio"},"role":{"editor":"enum","options":["admin","vendedor"],"default":"admin"},"collapsed":{"editor":"boolean","default":false},"$preview":{"width":248,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'inicio';
+    const collapsed = this.props.collapsed ?? false;
+    const admin = (this.props.role ?? 'admin') === 'admin';
+    const defs = [
+      ['inicio', 'Inicio', '/d/Inicio.dc.html', 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
+      ['productos', 'Productos', '/d/Productos.dc.html', 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8'],
+      ['movimientos', 'Movimientos', '/d/Historial.dc.html', 'M3 12h4l3-8 4 16 3-8h4'],
+      ['ingreso', 'Ingreso', '/d/Ingreso.dc.html', 'M12 3v12M7 10l5 5 5-5M5 21h14'],
+      ['egreso', 'Egreso', '/d/Egreso.dc.html', 'M12 21V9M7 14l5-5 5 5M5 3h14'],
+      ['devolucion', 'Devolución / cambio', '/d/Devolucion.dc.html', 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'],
+      ['papelera', 'Papelera', '/d/Papelera.dc.html', 'M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14']
+    ];
+    const s = this.state || {};
+    const h = s.h || null, pr = s.pr || null;
+    const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mv = (t) => reduce ? 'none' : t;
+    return {
+      out: () => this.setState({ h: null, pr: null }),
+      rel: () => this.setState({ pr: null }),
+      hvVenta: () => this.setState({ h: 'venta' }), prVenta: () => this.setState({ pr: 'venta' }),
+      hvIng: () => this.setState({ h: 'ing' }), prIng: () => this.setState({ pr: 'ing' }),
+      hvUser: () => this.setState({ h: 'user' }),
+      userBg: h === 'user' ? '#F1F5F9' : 'transparent',
+      ventaBg: h === 'venta' ? '#1D4FD8' : '#2563EB',
+      ventaShadow: pr === 'venta' ? '0 1px 2px rgba(37,99,235,.3)' : (h === 'venta' ? '0 6px 16px rgba(37,99,235,.35)' : '0 1px 2px rgba(37,99,235,.3)'),
+      ventaTf: mv(pr === 'venta' ? 'scale(.97)' : (h === 'venta' ? 'translateY(-1px)' : 'none')),
+      plusTf: mv(h === 'venta' || pr === 'venta' ? 'rotate(90deg)' : 'none'),
+      ingBg: h === 'ing' ? '#F7F9FC' : '#FFFFFF',
+      ingBorder: h === 'ing' ? '#BFD4FE' : '#E2E8F0',
+      ingTf: mv(pr === 'ing' ? 'scale(.97)' : 'none'),
+      ingIcTf: mv(h === 'ing' || pr === 'ing' ? 'translateY(-2px)' : 'none'),
+      open: !collapsed,
+      userOpen: !!s.userOpen,
+      openUser: () => this.setState({ userOpen: true }),
+      closeUser: () => this.setState({ userOpen: false }),
+      width: collapsed ? '76px' : '248px',
+      userName: admin ? 'Lucía Fernández' : 'Mateo Gómez',
+      roleLabel: admin ? 'Administrador' : 'Vendedor',
+      items: defs.map(([id, label, href, icon]) => {
+        const on = id === active;
+        const hov = h === id && !on;
+        return { label, href, icon, current: on ? 'page' : 'false', bg: on ? '#EFF5FF' : (hov ? '#F1F5F9' : 'transparent'), color: on ? '#1D4FD8' : (hov ? '#0F172A' : '#334155'), weight: on ? 600 : 500,
+          tf: mv(pr === id ? 'scale(.98)' : 'none'), icTf: mv(hov ? 'translateX(2px)' : 'none'),
+          hv: () => this.setState({ h: id }), pr: () => this.setState({ pr: id }) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

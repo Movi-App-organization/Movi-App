@@ -1,0 +1,47 @@
+/** View-models de Inicio. Ajustables cuando exista el endpoint (GET /dashboard). */
+
+export type PaymentStatus = 'pending' | 'partial' | 'paid'
+export type DeliveryStatus = 'pending' | 'delivered'
+
+export type MovementType =
+  | 'sale'
+  | 'stock_in'
+  | 'stock_out'
+  | 'return'
+  | 'product_create'
+  | 'product_edit'
+
+export type MovementStatus = 'active' | 'voided'
+
+export type PendingSale = {
+  id: number | string
+  ref: string
+  customerName: string
+  paymentStatus: PaymentStatus
+  deliveryStatus: DeliveryStatus
+  balance: number
+  /** ISO 8601. No figuraba en el shape original: la fila mobile muestra la fecha. */
+  createdAt: string
+}
+
+export type RecentMovement = {
+  id: number | string
+  ref: string
+  type: MovementType
+  status: MovementStatus
+  detail: string
+  amount: number | null
+  units: number | null
+  userName: string
+  /** ISO 8601 */
+  createdAt: string
+}
+
+export type Dashboard = {
+  soldToday: number
+  salesToday: number
+  pendingCount: number
+  lowStockCount: number
+  pendingSales: PendingSale[]
+  recentMovements: RecentMovement[]
+}

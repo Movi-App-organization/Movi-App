@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bottom navigation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Navegación principal" style="width:390px;height:96px;box-sizing:border-box;background:rgba(255,255,255,.96);border-top:1px solid #E2E8F0;display:flex;align-items:flex-start;justify-content:space-around;padding:8px 8px 26px;font-family:'Inter',system-ui,sans-serif;position:relative">
+  <sc-for list="{{ left }}" as="it" hint-placeholder-count="2">
+    <a href="{{ it.href }}" aria-current="{{ it.current }}" onPointerDown="{{ it.down }}" onPointerUp="{{ up }}" onPointerLeave="{{ up }}" style="width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:{{ it.color }};font-size:11px;font-weight:{{ it.weight }};-webkit-tap-highlight-color:transparent">
+      <span style="width:52px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:{{ it.pill }};transition:background-color 220ms cubic-bezier(.2,.8,.2,1)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:{{ it.tf }};transition:transform 220ms cubic-bezier(.34,1.56,.64,1)"><path d="{{ it.icon }}"/></svg>
+      </span>
+      <span>{{ it.label }}</span>
+    </a>
+  </sc-for>
+  <a href="/m/NuevaVenta.dc.html" aria-label="Nueva venta" onPointerDown="{{ sellDown }}" onPointerUp="{{ up }}" onPointerLeave="{{ up }}" style="width:72px;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#1D4FD8;font-size:11px;font-weight:600;margin-top:-26px;-webkit-tap-highlight-color:transparent">
+    <span style="width:56px;height:56px;border-radius:18px;background:{{ sellBg }};color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:{{ sellShadow }};border:4px solid #FFFFFF;transform:{{ sellTf }};transition:transform 220ms cubic-bezier(.34,1.56,.64,1),box-shadow 150ms,background-color 150ms">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="transform:{{ plusTf }};transition:transform 300ms cubic-bezier(.34,1.56,.64,1)"><path d="M12 5v14M5 12h14"/></svg>
+    </span>
+    <span>Vender</span>
+  </a>
+  <sc-for list="{{ right }}" as="it" hint-placeholder-count="2">
+    <a href="{{ it.href }}" aria-current="{{ it.current }}" onPointerDown="{{ it.down }}" onPointerUp="{{ up }}" onPointerLeave="{{ up }}" style="width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:{{ it.color }};font-size:11px;font-weight:{{ it.weight }};-webkit-tap-highlight-color:transparent">
+      <span style="width:52px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:{{ it.pill }};transition:background-color 220ms cubic-bezier(.2,.8,.2,1)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:{{ it.tf }};transition:transform 220ms cubic-bezier(.34,1.56,.64,1)"><path d="{{ it.icon }}"/></svg>
+      </span>
+      <span>{{ it.label }}</span>
+    </a>
+  </sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["inicio","productos","movimientos","mas","none"],"default":"inicio"},"$preview":{"width":390,"height":96}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'inicio';
+    const p = (this.state && this.state.p) || null;
+    const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const press = {
+      inicio: 'translateY(-2px) scale(.88)',
+      productos: 'rotate(-12deg) scale(.88)',
+      movimientos: 'scaleY(.8) scaleX(1.08)',
+      mas: 'rotate(90deg) scale(.88)'
+    };
+    const mk = (id, label, href, icon) => {
+      const on = a === id;
+      return {
+        label, href, icon,
+        current: on ? 'page' : 'false',
+        color: on ? '#1D4FD8' : '#64748B',
+        weight: on ? 700 : 500,
+        pill: p === id ? '#DBE7FE' : (on ? '#EFF5FF' : 'transparent'),
+        tf: reduce ? 'none' : (p === id ? press[id] : 'none'),
+        down: () => this.setState({ p: id })
+      };
+    };
+    const sp = p === 'vender' && !reduce;
+    return {
+      up: () => { if (this.state && this.state.p) this.setState({ p: null }); },
+      sellDown: () => this.setState({ p: 'vender' }),
+      sellTf: sp ? 'scale(.9)' : 'none',
+      plusTf: sp ? 'rotate(90deg)' : 'none',
+      sellBg: p === 'vender' ? '#1D4FD8' : '#2563EB',
+      sellShadow: sp ? '0 3px 8px rgba(37,99,235,.3)' : '0 8px 20px rgba(37,99,235,.35)',
+      left: [
+        mk('inicio', 'Inicio', '/m/Inicio.dc.html', 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'),
+        mk('productos', 'Productos', '/m/Productos.dc.html', 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8')
+      ],
+      right: [
+        mk('movimientos', 'Movimientos', '/m/Historial.dc.html', 'M3 12h4l3-8 4 16 3-8h4'),
+        mk('mas', 'Más', '/m/Estados.dc.html', 'M4 6h16M4 12h16M4 18h16')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

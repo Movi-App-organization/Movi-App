@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Productos mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p{margin:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid;font:500 13px 'Inter',sans-serif;white-space:nowrap;cursor:pointer;flex:none;transition:background-color 150ms,border-color 150ms,color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.chip:active{transform:scale(.95)}
+.inp{height:46px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 42px;font:400 16px 'Inter',sans-serif;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}
+.inp::placeholder{color:#64748B}
+a:focus-visible,button:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.v{display:inline-flex;height:22px;padding:0 7px;border-radius:6px;background:#F1F5F9;color:#334155;font-size:11.5px;font-weight:500;align-items:center}
+.add{transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms}.add svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}
+.add:active{transform:scale(.92);background:#DBE7FE}.add:active svg{transform:rotate(90deg)}
+.pc{transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms,border-color 150ms}.pc:active{transform:scale(.98);background:#FAFBFD;border-color:#BFD4FE}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:12px;background:#2563EB;color:#fff;font:600 15px 'Inter',sans-serif;text-decoration:none;transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms}
+.cta svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.cta:active{transform:scale(.97);background:#1D4FD8}.cta:active svg{transform:rotate(90deg)}
+@keyframes in-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:in-up 220ms cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:40ms}.d2{animation-delay:80ms}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:{{ rootH }};background:#F7F9FC;display:flex;flex-direction:column;overflow:hidden">
+  <sc-if value="{{ showHeader }}" hint-placeholder-val="{{ true }}">
+  <header style="flex:none;padding:14px 16px 12px;background:#fff;border-bottom:1px solid #E2E8F0;display:flex;flex-direction:column;gap:12px">
+    <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}">
+    <div class="enter" style="display:flex;justify-content:space-between;align-items:center"><div><h1 style="font-size:22px;font-weight:700;letter-spacing:-.02em">Productos</h1><p class="num" style="font-size:12.5px;color:#64748B;margin-top:2px">{{ summary }}</p></div><a href="/m/RegistrarProducto.dc.html" class="add" aria-label="Registrar producto" style="width:44px;height:44px;border-radius:12px;background:#EFF5FF;color:#1D4FD8;display:flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>
+    </sc-if>
+    <sc-if value="{{ showFilt }}" hint-placeholder-val="{{ true }}">
+    <div class="enter d1" style="display:flex;flex-direction:column;gap:12px">
+      <div style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:12px;top:13px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label for="mp-q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar</label><input id="mp-q" class="inp" placeholder="Código o referencia"></div>
+      <div style="display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px">
+        <sc-for list="{{ chips }}" as="c" hint-placeholder-count="5"><button class="chip" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}" style="background:{{ c.bg }};border-color:{{ c.bd }};color:{{ c.fg }}">{{ c.label }}</button></sc-for>
+      </div>
+    </div>
+    </sc-if>
+  </header>
+  </sc-if>
+  <sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}">
+  <main class="enter d2" style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+      <a href="/m/Producto.dc.html" class="card pc" style="padding:14px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit">
+        <div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><p style="font-size:15px;font-weight:600">{{ r.name }}</p><p class="mono" style="color:#64748B;margin-top:2px">{{ r.code }} · {{ r.cat }}</p></div><p class="num" style="font-weight:700;font-size:15px;white-space:nowrap">{{ r.price }}</p></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="num" style="font-size:12.5px;color:#475569;font-weight:600">{{ r.n }} var.</span><sc-for list="{{ r.attrs }}" as="a" hint-placeholder-count="2"><span class="v">{{ a }}</span></sc-for><span style="flex:1"></span><span class="num" style="height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;background:{{ r.sbg }};color:{{ r.sfg }}"><span style="width:6px;height:6px;border-radius:50%;background:currentColor"></span>{{ r.stock }}</span></div>
+      </a>
+    </sc-for>
+    <sc-if value="{{ noMatch }}" hint-placeholder-val="{{ false }}">
+      <div class="card" style="width:100%;padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
+        <span style="width:44px;height:44px;border-radius:12px;background:#F1F5F9;color:#64748B;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+        <p style="width:100%;font-size:14.5px;font-weight:700">No hay productos con este filtro</p>
+        <p style="max-width:250px;font-size:13px;line-height:1.45;color:#64748B">Probá con otra categoría o estado de stock.</p>
+      </div>
+    </sc-if>
+    <sc-if value="{{ noData }}" hint-placeholder-val="{{ false }}">
+      <div class="card" style="width:100%;padding:32px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
+        <span style="width:52px;height:52px;border-radius:14px;background:#EFF5FF;color:#1D4FD8;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>
+        <p style="width:100%;font-size:15px;font-weight:700">No hay productos</p>
+        <p style="max-width:250px;font-size:13px;line-height:1.45;color:#64748B">Registrá el primero para empezar a controlar el stock y vender.</p>
+        <a href="/m/RegistrarProducto.dc.html" class="cta" style="margin-top:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar producto</a>
+      </div>
+    </sc-if>
+  </main>
+  </sc-if>
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}"><dc-import name="BottomNav" active="productos" hint-size="390px,96px"></dc-import></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"only":{"editor":"enum","options":["","encabezado","filtros","listado"],"default":""},"empty":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {}; const f = s.f || 'Todos';
+    const empty = this.props.empty ?? false;
+    const only = this.props.only ?? '';
+    const full = !only;
+    const S = { ok: ['#ECFDF3', '#15803D'], low: ['#FFFBEB', '#B45309'], out: ['#FEF2F2', '#B91C1C'] };
+    const P = empty ? [] : [
+      ['Remera básica algodón', 'REM-001', 'Remeras', 8, ['S–XL', 'Negro', 'Blanco'], '$ 12.500', '46 u.', 'low'],
+      ['Buzo oversize', 'BUZ-003', 'Buzos', 8, ['S–XL', 'Gris', 'Negro'], '$ 29.900', '21 u.', 'low'],
+      ['Campera rompeviento', 'CAM-005', 'Camperas', 4, ['M·L', 'Verde', 'Negro'], '$ 48.500', '12 u.', 'ok'],
+      ['Gorra trucker', 'GOR-002', 'Accesorios', 2, ['Negro', 'Beige'], '$ 9.800', '2 u.', 'low'],
+      ['Cinturón cuero', 'CIN-007', 'Accesorios', 3, ['85–95', 'Marrón'], '$ 18.200', 'Agotado', 'out'],
+      ['Bolso tote lona', 'BOL-009', 'Accesorios', 2, ['Crudo', 'Negro'], '$ 21.000', '15 u.', 'ok']
+    ];
+    const keep = p => f === 'Todos' || (f === 'Stock bajo' ? p[7] === 'low' : f === 'Agotado' ? p[7] === 'out' : p[2] === f);
+    const rows = P.filter(keep).map(p => ({ name: p[0], code: p[1], cat: p[2], n: p[3], attrs: p[4], price: p[5], stock: p[6], sbg: S[p[7]][0], sfg: S[p[7]][1] }));
+    return {
+      full, showHead: full || only === 'encabezado', showFilt: full || only === 'filtros', showList: full || only === 'listado',
+      showHeader: full || only === 'encabezado' || only === 'filtros',
+      rootH: full ? '844px' : 'auto',
+      summary: empty ? 'Todavía no hay productos' : '9 productos · 142 u. en stock',
+      chips: ['Todos', 'Stock bajo', 'Agotado', 'Remeras', 'Buzos', 'Accesorios'].map(l => { const on = l === f; return { label: l, pressed: on ? 'true' : 'false', pick: () => this.setState({ f: l }), bg: on ? '#EFF5FF' : '#FFFFFF', bd: on ? '#BFD4FE' : '#E2E8F0', fg: on ? '#1D4FD8' : '#334155' }; }),
+      rows, noData: P.length === 0, noMatch: P.length > 0 && rows.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

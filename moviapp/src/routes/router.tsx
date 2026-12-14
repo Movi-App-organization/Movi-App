@@ -1,8 +1,8 @@
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  Package,
   RotateCcw,
+  Package,
   Trash2,
   Activity,
 } from 'lucide-react'
@@ -15,6 +15,8 @@ import { ComingSoonPage } from '../pages/ComingSoonPage'
 import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
+import { ProductDetailPage } from '../pages/ProductDetailPage'
+import { ProductsPage } from '../pages/ProductsPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -25,7 +27,9 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'productos', element: <ComingSoonPage icon={Package} title="Productos" /> },
+          { path: 'productos', element: <ProductsPage /> },
+          { path: 'productos/nuevo', element: <ComingSoonPage icon={Package} title="Registrar producto" /> },
+          { path: 'productos/:id', element: <ProductDetailPage /> },
           { path: 'movimientos', element: <ComingSoonPage icon={Activity} title="Movimientos" /> },
           {
             path: 'ingreso',

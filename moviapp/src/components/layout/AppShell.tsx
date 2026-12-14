@@ -1,24 +1,25 @@
-import { Outlet } from 'react-router'
+import { Outlet, useMatch } from 'react-router'
 import { envResult } from '../../config/env'
-import { BusinessLogo } from '../ui/BusinessLogo'
 import { BottomNav } from './BottomNav'
+import { MobileHeader } from './MobileHeader'
 import { Sidebar } from './Sidebar'
 
 export function AppShell() {
   const businessName = envResult.ok ? envResult.env.businessName : 'Movi'
   const businessLogo = envResult.ok ? envResult.env.businessLogo : undefined
 
+  // El detalle de producto trae su propia barra superior en mobile (volver · nombre · editar).
+  const productMatch = useMatch('/productos/:id')
+  const ownHeader = productMatch !== null && productMatch.params.id !== 'nuevo'
+
   return (
     <div className="flex min-h-dvh bg-app">
       <Sidebar businessName={businessName} businessLogo={businessLogo} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-border bg-surface px-4 py-3 md:hidden">
-          <BusinessLogo name={businessName} logoUrl={businessLogo} size={32} />
-          <p className="truncate text-body font-semibold text-text">{businessName}</p>
-        </header>
+        {!ownHeader && <MobileHeader businessName={businessName} businessLogo={businessLogo} />}
 
-        <main className="flex-1 overflow-y-auto p-4 pb-20 md:p-6 md:pb-6">
+        <main className="w-full max-w-[1240px] flex-1 p-4 pb-32 md:px-9 md:pb-10 md:pt-7">
           <Outlet />
         </main>
       </div>

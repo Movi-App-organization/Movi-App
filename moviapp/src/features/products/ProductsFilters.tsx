@@ -1,0 +1,73 @@
+import { Search } from 'lucide-react'
+import { Chip } from '../../components/ui/Chip'
+import { Skeleton } from '../../components/ui/Skeleton'
+import type { ProductFilters } from '../../types/products'
+
+const STOCK_CHIPS: { value: ProductFilters['stock']; label: string; dot?: string }[] = [
+  { value: null, label: 'Todos', dot: 'text-text-muted' },
+  { value: 'bajo', label: 'Stock bajo', dot: 'text-warning-700' },
+  { value: 'agotado', label: 'Agotado', dot: 'text-danger-700' },
+]
+
+export function ProductsFilters({
+  filters,
+  categories,
+  onChange,
+}: {
+  filters: ProductFilters
+  /** null mientras carga */
+  categories: string[] | null
+  onChange: (next: Partial<ProductFilters>) => void
+}) {
+  return (
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+      <div className="relative md:max-w-[420px] md:flex-1 md:basis-80">
+        <Search className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-text-muted md:top-3 md:h-[18px] md:w-[18px]" aria-hidden />
+        <label htmlFor="productos-q" className="sr-only">
+          Buscar productos
+        </label>
+        <input
+          id="productos-q"
+          type="search"
+          value={filters.q}
+          onChange={(e) => onChange({ q: e.target.value })}
+          placeholder="Buscá por código o referencia"
+          className="h-[46px] w-full rounded-xl border border-border bg-surface pl-[42px] pr-3.5 text-base text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)] focus:outline-none md:h-[42px] md:rounded-control md:text-body-sm"
+        />
+      </div>
+
+      {/* Mobile: una sola fila con scroll horizontal (stock primero). Desktop: dos grupos. */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:contents md:overflow-visible md:px-0">
+        <div role="group" aria-label="Estado de stock" className="flex shrink-0 gap-2 md:order-3">
+          {STOCK_CHIPS.map((c) => (
+            <Chip
+              key={c.label}
+              pressed={filters.stock === c.value}
+              dotClassName={c.dot}
+              onClick={() => onChange({ stock: c.value })}
+            >
+              {c.label}
+            </Chip>
+          ))}
+        </div>
+        <span className="hidden h-6 w-px bg-border md:order-2 md:block" aria-hidden />
+        <div role="group" aria-label="Categoría" className="flex shrink-0 gap-2 md:order-1 md:flex-wrap">
+          {categories ? (
+            <>
+              <Chip pressed={filters.category === null} onClick={() => onChange({ category: null })}>
+                Todas
+              </Chip>
+              {categories.map((c) => (
+                <Chip key={c} pressed={filters.category === c} onClick={() => onChange({ category: c })}>
+                  {c}
+                </Chip>
+              ))}
+            </>
+          ) : (
+            [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-8 w-20 rounded-pill" />)
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
