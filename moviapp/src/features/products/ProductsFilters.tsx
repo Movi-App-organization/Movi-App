@@ -1,7 +1,10 @@
 import { Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Chip } from '../../components/ui/Chip'
 import { Skeleton } from '../../components/ui/Skeleton'
 import type { ProductFilters } from '../../types/products'
+
+const SEARCH_DEBOUNCE_MS = 300
 
 const STOCK_CHIPS: { value: ProductFilters['stock']; label: string; dot?: string }[] = [
   { value: null, label: 'Todos', dot: 'text-text-muted' },
@@ -19,6 +22,28 @@ export function ProductsFilters({
   categories: string[] | null
   onChange: (next: Partial<ProductFilters>) => void
 }) {
+  // El texto se edita en local y se escribe en ?q= con debounce. Si la URL cambia por otro
+  // motivo (Atrás, Limpiar filtros), el input la sigue.
+  const [text, setText] = useState(filters.q)
+  const [emitted, setEmitted] = useState(filters.q)
+  const [seenQ, setSeenQ] = useState(filters.q)
+  if (filters.q !== seenQ) {
+    setSeenQ(filters.q)
+    if (filters.q !== emitted) {
+      setText(filters.q)
+      setEmitted(filters.q)
+    }
+  }
+
+  useEffect(() => {
+    if (text === emitted) return
+    const timer = setTimeout(() => {
+      setEmitted(text)
+      onChange({ q: text })
+    }, SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [text, emitted, onChange])
+
   return (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
       <div className="relative md:max-w-[420px] md:flex-1 md:basis-80">
@@ -29,15 +54,15 @@ export function ProductsFilters({
         <input
           id="productos-q"
           type="search"
-          value={filters.q}
-          onChange={(e) => onChange({ q: e.target.value })}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           placeholder="Buscá por código o referencia"
           className="h-[46px] w-full rounded-xl border border-border bg-surface pl-[42px] pr-3.5 text-base text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)] focus:outline-none md:h-[42px] md:rounded-control md:text-body-sm"
         />
       </div>
 
       {/* Mobile: una sola fila con scroll horizontal (stock primero). Desktop: dos grupos. */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:contents md:overflow-visible md:px-0">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:contents md:overflow-visible md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div role="group" aria-label="Estado de stock" className="flex shrink-0 gap-2 md:order-3">
           {STOCK_CHIPS.map((c) => (
             <Chip

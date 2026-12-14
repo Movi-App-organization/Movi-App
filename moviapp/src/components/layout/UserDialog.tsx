@@ -1,6 +1,7 @@
 import { LogOut, X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useRef } from 'react'
 import { useAuth } from '../../auth/useAuth'
+import { useDialogA11y } from '../../hooks/useDialogA11y'
 import { roleLabel } from './userInfo'
 import { UserAvatar } from './UserAvatar'
 
@@ -17,13 +18,8 @@ export function UserDialog({
 }) {
   const { session, logout } = useAuth()
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const ref = useRef<HTMLDivElement>(null)
+  useDialogA11y(ref, onClose)
 
   if (!session) return null
 
@@ -53,9 +49,11 @@ export function UserDialog({
 
   if (variant === 'sheet') {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col justify-end md:hidden">
+      <div ref={ref} className="fixed inset-0 z-50 flex flex-col justify-end md:hidden">
         <button
           type="button"
+          data-scrim
+          tabIndex={-1}
           aria-label="Cerrar menú de usuario"
           onClick={onClose}
           className="scrim-in flex-1 bg-ink-900/40"
@@ -63,8 +61,9 @@ export function UserDialog({
         <div
           role="dialog"
           aria-modal="true"
+        tabIndex={-1}
           aria-labelledby="user-dialog-name"
-          className="sheet-in flex flex-col rounded-t-[22px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5"
+          className="sheet-in outline-none flex flex-col rounded-t-[22px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5"
         >
           <span className="mb-2.5 h-[5px] w-10 self-center rounded-pill bg-ink-300" aria-hidden />
           {header}
@@ -87,10 +86,12 @@ export function UserDialog({
     <>
       <div className="scrim-in fixed inset-0 z-50 bg-ink-900/40" onClick={onClose} aria-hidden />
       <div
+        ref={ref}
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         aria-labelledby="user-dialog-name"
-        className="pop-in fixed bottom-4 left-4 z-[51] flex w-[300px] flex-col gap-3.5 rounded-2xl bg-surface p-5 shadow-sh-3"
+        className="pop-in outline-none fixed bottom-4 left-4 z-[51] flex w-[300px] flex-col gap-3.5 rounded-2xl bg-surface p-5 shadow-sh-3"
       >
         {header}
         <button

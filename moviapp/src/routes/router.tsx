@@ -5,6 +5,8 @@ import {
   Package,
   Trash2,
   Activity,
+  Pencil,
+  ShoppingCart,
 } from 'lucide-react'
 import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from '../auth/RequireAuth'
@@ -28,9 +30,12 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'productos', element: <ProductsPage /> },
+          { path: 'ventas/nueva', element: <ComingSoonPage icon={ShoppingCart} title="Nueva venta" /> },
           { path: 'productos/nuevo', element: <ComingSoonPage icon={Package} title="Registrar producto" /> },
           { path: 'productos/:id', element: <ProductDetailPage /> },
+          { path: 'productos/:id/editar', element: <ComingSoonPage icon={Pencil} title="Editar producto" /> },
           { path: 'movimientos', element: <ComingSoonPage icon={Activity} title="Movimientos" /> },
+          { path: 'movimientos/:id', element: <ComingSoonPage icon={Activity} title="Detalle de movimiento" /> },
           {
             path: 'ingreso',
             element: <ComingSoonPage icon={ArrowDownToLine} title="Ingreso" />,

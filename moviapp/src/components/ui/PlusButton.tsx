@@ -15,7 +15,7 @@ export function PlusButton({
   return (
     <Link
       to={to}
-      className={`plus-btn inline-flex items-center justify-center gap-2 rounded-control bg-primary-600 font-semibold text-white ${className}`}
+      className={`plus-btn items-center justify-center gap-2 rounded-control bg-primary-600 font-semibold text-white ${className}`}
     >
       <Plus className="plus-ic h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
       {children}

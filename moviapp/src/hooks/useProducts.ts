@@ -1,14 +1,11 @@
-import type { ProductFilters, ProductList } from '../types/products'
-import { usePlaceholderQuery } from './usePlaceholderQuery'
-
-const EMPTY_PRODUCTS: ProductList = {
-  categories: [],
-  totals: { products: 0, variants: 0, units: 0 },
-  items: [],
-}
+import { useQuery } from '@tanstack/react-query'
+import { getProducts } from '../services/products-service'
+import type { ProductFilters } from '../types/products'
 
 export function useProducts(filters: ProductFilters) {
-  // TODO(api): conectar GET /products?q=&category=&stock= (reemplazar por useQuery con `filters` en la key)
-  void filters
-  return usePlaceholderQuery<ProductList>(EMPTY_PRODUCTS)
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['products', filters],
+    queryFn: () => getProducts(filters),
+  })
+  return { data: data ?? null, isLoading, error, refetch }
 }

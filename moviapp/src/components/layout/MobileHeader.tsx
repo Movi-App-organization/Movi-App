@@ -16,7 +16,7 @@ export function MobileHeader({ businessName, businessLogo }: { businessName: str
         onClick={() => setOpen(true)}
         aria-label="Abrir menú de usuario"
         aria-haspopup="dialog"
-        className="flex h-11 w-11 items-center justify-center active:scale-90 motion-safe:transition-transform"
+        className="flex h-11 w-11 items-center justify-center motion-safe:active:scale-90 motion-safe:transition-transform"
       >
         <UserAvatar size={34} />
       </button>

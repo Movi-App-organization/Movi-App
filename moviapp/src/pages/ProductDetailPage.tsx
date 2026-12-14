@@ -1,7 +1,7 @@
 import { ArrowDownToLine, ChevronLeft, PackageSearch, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Button } from '../components/ui/Button'
+import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
@@ -51,9 +51,9 @@ export function ProductDetailPage() {
         title="Producto no encontrado"
         description="El producto no existe o fue eliminado."
         action={
-          <Link to="/productos">
-            <Button variant="secondary">Volver a Productos</Button>
-          </Link>
+          <ButtonLink to="/productos" variant="secondary" className="mt-2">
+            Volver a Productos
+          </ButtonLink>
         }
       />
     )
@@ -100,22 +100,27 @@ export function ProductDetailPage() {
             </p>
           </div>
           <div className="hidden gap-2 md:flex">
-            <Link to={`/productos/${p.id}/editar`}>
-              <Button variant="secondary" icon={<Pencil className="h-[18px] w-[18px]" aria-hidden />}>
-                Editar
-              </Button>
-            </Link>
-            <Link to={`/ingreso?producto=${p.id}`}>
-              <Button variant="secondary" icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}>
-                Cargar ingreso
-              </Button>
-            </Link>
+            <ButtonLink to={`/productos/${p.id}/editar`} variant="secondary" icon={<Pencil className="h-[18px] w-[18px]" aria-hidden />}>
+              Editar
+            </ButtonLink>
+            <ButtonLink to={`/ingreso?producto=${p.id}`} variant="secondary" icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}>
+              Cargar ingreso
+            </ButtonLink>
           </div>
         </Reveal>
 
         <Reveal index={2}>
           <ProductStats product={p} />
         </Reveal>
+
+        <ButtonLink
+          to={`/ingreso?producto=${p.id}`}
+          variant="secondary"
+          icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}
+          className="md:hidden"
+        >
+          Cargar ingreso
+        </ButtonLink>
 
         {/* Mobile: tabs Variantes / Historial */}
         <div role="tablist" className="flex gap-1 rounded-xl bg-ink-100 p-1 md:hidden">

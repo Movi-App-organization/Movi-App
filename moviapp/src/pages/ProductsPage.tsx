@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
+import { Button } from '../components/ui/Button'
 import { PlusButton } from '../components/ui/PlusButton'
 import { Reveal } from '../components/ui/Reveal'
 import { Skeleton } from '../components/ui/Skeleton'
@@ -29,7 +30,7 @@ export function ProductsPage() {
 
   const hasFilters = filters.q !== '' || filters.category !== null || filters.stock !== null
 
-  // Los filtros viven en la URL (?q=&categoria=&stock=). Se conserva ?preview=.
+  // Los filtros viven en la URL (?q=&categoria=&stock=).
   const onChange = (next: Partial<ProductFilters>) => {
     const merged = { ...filters, ...next }
     setParams(
@@ -45,8 +46,10 @@ export function ProductsPage() {
     )
   }
 
+  // Sin productos: el negocio no tiene ninguno (totals no depende de los filtros).
+  // Sin resultados: hay productos, pero ninguno cumple los filtros activos.
   const noProducts = !!data && data.totals.products === 0
-  const noMatches = !!data && !noProducts && data.items.length === 0
+  const noMatches = !!data && data.totals.products > 0 && data.items.length === 0
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
@@ -82,7 +85,7 @@ export function ProductsPage() {
                   title="No hay productos"
                   description="Registrá el primero para empezar a controlar el stock y vender."
                   action={
-                    <PlusButton to="/productos/nuevo" className="mt-2 h-12 px-5 text-body md:h-11 md:text-body-sm">
+                    <PlusButton to="/productos/nuevo" className="mt-2 inline-flex h-12 px-5 text-body md:h-11 md:text-body-sm">
                       Registrar producto
                     </PlusButton>
                   }
@@ -92,8 +95,19 @@ export function ProductsPage() {
               {noMatches && (
                 <EmptyState
                   icon={SearchX}
-                  title={hasFilters ? 'No hay productos con estos filtros' : 'No hay productos'}
+                  title="No hay productos con estos filtros"
                   description="Probá con otra búsqueda, categoría o estado de stock."
+                  action={
+                    hasFilters ? (
+                      <Button
+                        variant="secondary"
+                        className="mt-2"
+                        onClick={() => onChange({ q: '', category: null, stock: null })}
+                      >
+                        Limpiar filtros
+                      </Button>
+                    ) : undefined
+                  }
                 />
               )}
 

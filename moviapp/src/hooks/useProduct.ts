@@ -1,26 +1,13 @@
-import type { ProductDetail } from '../types/products'
-import { usePlaceholderQuery } from './usePlaceholderQuery'
-import { usePreviewState } from './usePreviewState'
-
-const EMPTY_PRODUCT: ProductDetail = {
-  id: '',
-  name: '',
-  baseCode: '',
-  category: '',
-  createdAt: '',
-  totalStock: 0,
-  variantCount: 0,
-  price: 0,
-  soldThisMonth: 0,
-  attributes: [],
-  variants: [],
-  history: [],
-}
+import { useQuery } from '@tanstack/react-query'
+import { getProduct } from '../services/products-service'
 
 export function useProduct(id: string | undefined) {
-  // TODO(api): conectar GET /products/:id (un 404 de la API debe dar notFound: true)
-  void id
-  const result = usePlaceholderQuery<ProductDetail>(EMPTY_PRODUCT)
-  const notFound = usePreviewState() === 'notfound'
-  return { ...result, notFound }
+  const { data, isLoading, isSuccess, error, refetch } = useQuery({
+    queryKey: ['product', id],
+    queryFn: () => getProduct(id as string),
+    enabled: !!id,
+  })
+  // El servicio resuelve null cuando el producto no existe.
+  const notFound = !id || (isSuccess && data === null)
+  return { data: data ?? null, isLoading, error, notFound, refetch }
 }

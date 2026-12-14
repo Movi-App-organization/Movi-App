@@ -1,9 +1,11 @@
 import { Activity, Home, Menu, Package, Plus, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
+import { useDialogA11y } from '../../hooks/useDialogA11y'
 import { visibleNavItems } from './navItems'
+import type { NavItem } from './navItems'
 
 type Tab = { to: string; label: string; icon: LucideIcon; gesture: string }
 
@@ -30,9 +32,67 @@ function TabContent({ tab, active }: { tab: Tab; active: boolean }) {
   )
 }
 
+function MoreSheet({ items, onClose }: { items: NavItem[]; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useDialogA11y(ref, onClose)
+  return (
+        <div ref={ref} className="fixed inset-0 z-50 flex flex-col justify-end md:hidden">
+          <button
+            type="button"
+            data-scrim
+            tabIndex={-1}
+            aria-label="Cerrar"
+            onClick={onClose}
+            className="scrim-in flex-1 bg-ink-900/40"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
+            aria-label="Más secciones"
+            className="sheet-in outline-none rounded-t-[22px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5"
+          >
+            <span className="mb-2 block h-[5px] w-10 rounded-pill bg-ink-300 mx-auto" aria-hidden />
+            <div className="mb-1 flex items-center justify-between">
+              <p className="text-h2 text-text">Más</p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex h-8 w-8 items-center justify-center rounded-control text-text-muted hover:bg-ink-50"
+                aria-label="Cerrar"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+            <ul className="flex flex-col">
+              {items.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    onClick={onClose}
+                    className={({ isActive }) =>
+                      `flex min-h-14 items-center gap-3.5 px-1 text-body font-semibold ${
+                        isActive ? 'text-primary-700' : 'text-text'
+                      }`
+                    }
+                  >
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
+                      <item.icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                    </span>
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+  )
+}
+
 export function BottomNav() {
   const [moreOpen, setMoreOpen] = useState(false)
   const { session } = useAuth()
+  const closeMore = useCallback(() => setMoreOpen(false), [])
   // Todo lo que no está en la barra va a "Más".
   const inBar = new Set([...LEFT, RIGHT_LINK].map((t) => t.to))
   const rest = visibleNavItems(session?.role).filter((i) => !inBar.has(i.to))
@@ -81,55 +141,7 @@ export function BottomNav() {
         )}
       </nav>
 
-      {moreOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end md:hidden">
-          <button
-            type="button"
-            aria-label="Cerrar"
-            onClick={() => setMoreOpen(false)}
-            className="scrim-in flex-1 bg-ink-900/40"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Más secciones"
-            className="sheet-in rounded-t-[22px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5"
-          >
-            <span className="mb-2 block h-[5px] w-10 rounded-pill bg-ink-300 mx-auto" aria-hidden />
-            <div className="mb-1 flex items-center justify-between">
-              <p className="text-h2 text-text">Más</p>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-control text-text-muted hover:bg-ink-50"
-                aria-label="Cerrar"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <ul className="flex flex-col">
-              {rest.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    onClick={() => setMoreOpen(false)}
-                    className={({ isActive }) =>
-                      `flex min-h-14 items-center gap-3.5 px-1 text-body font-semibold ${
-                        isActive ? 'text-primary-700' : 'text-text'
-                      }`
-                    }
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
-                      <item.icon className="h-5 w-5" strokeWidth={2} aria-hidden />
-                    </span>
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+      {moreOpen && <MoreSheet items={rest} onClose={closeMore} />}
     </>
   )
 }
