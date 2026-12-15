@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Editar producto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;background:#F7F9FC;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p{margin:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;font:600 14px/1 'Inter',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 150ms cubic-bezier(.2,.8,.2,1),transform 150ms}
+.btn:active{transform:scale(.97);box-shadow:none}
+.btn[disabled]{background:#E2E8F0;color:#64748B;border-color:#E2E8F0;cursor:not-allowed;transform:none;box-shadow:none}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.b-pri{background:#2563EB;color:#fff}.b-pri:not([disabled]):hover{background:#1D4FD8;transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,99,235,.3)}
+.b-sec{background:#fff;color:#0F172A;border-color:#E2E8F0}.b-sec:hover{background:#F7F9FC;border-color:#BFD4FE}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.lbl{font:600 13px/1.2 'Inter',sans-serif;color:#334155}
+.inp{height:42px;width:100%;border:1px solid #E2E8F0;border-radius:10px;padding:0 12px;font:400 14px 'Inter',sans-serif;color:#0F172A;background:#fff}
+.inp{transition:border-color 150ms,box-shadow 150ms,background-color 150ms}.inp:hover{border-color:#BFD4FE}.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}
+.inp::placeholder{color:#64748B}
+.chg{border-color:#93B8FD;background:#F8FAFF}
+.mod{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#1D4FD8}
+th{text-align:left;font:600 12px 'Inter',sans-serif;color:#64748B;text-transform:uppercase;letter-spacing:.04em;padding:11px 14px;border-bottom:1px solid #E2E8F0;background:#FAFBFD}
+td{padding:10px 14px;border-bottom:1px solid #EEF2F7;font-size:14px;vertical-align:middle}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake 320ms cubic-bezier(.2,.8,.2,1)}
+tbody tr{transition:background-color 150ms}tbody tr:hover{background:#FAFBFD}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.08)}100%{transform:scale(1)}}.mod{animation:pop 220ms cubic-bezier(.34,1.56,.64,1) both}
+@keyframes in-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:in-up 220ms cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:40ms}.d2{animation-delay:80ms}.d3{animation-delay:120ms}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important;transition:background-color 120ms!important}}
+.addc{transition:background-color 150ms,border-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}.addc:hover{border-color:#BFD4FE;background:#EFF5FF}.addc:active{transform:scale(.94)}.addc svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.addc:hover svg,.addc:active svg{transform:rotate(90deg)}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:{{ rootMinH }};background:#F7F9FC">
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}"><dc-import name="Sidebar" active="productos" hint-size="248px,1100px"></dc-import></sc-if>
+  <main style="flex:999 1 560px;min-width:0;padding:{{ mainPad }};display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}">
+    <div class="enter" style="display:flex;flex-direction:column;gap:20px">
+    <nav aria-label="Ruta" style="font-size:13px;color:#64748B;display:flex;gap:6px"><a href="/d/Productos.dc.html" style="color:#1D4FD8;text-decoration:none;font-weight:500">Productos</a><span aria-hidden="true">/</span><a href="/d/Producto.dc.html" style="color:#1D4FD8;text-decoration:none;font-weight:500">Remera básica algodón</a><span aria-hidden="true">/</span><span>Editar</span></nav>
+    <header style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+      <div><h1 style="font-size:26px;font-weight:700;letter-spacing:-.02em">Editar producto</h1><p style="font-size:14px;color:#64748B;margin-top:4px">Los cambios quedan registrados como movimiento de edición, con el motivo.</p></div>
+      <p style="font-size:13px;color:{{ chgColor }};font-weight:600;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:{{ chgColor }}"></span>{{ chgText }}</p>
+    </header>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ showDatos }}" hint-placeholder-val="{{ true }}">
+    <section class="card enter d1" style="padding:24px;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:18px">
+      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="e-n">Nombre</label><input id="e-n" class="inp {{ nameCls }}" value="{{ name }}"></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="e-c">Categoría</label><div style="display:flex;gap:8px"><select id="e-c" class="inp" onChange="{{ pickCat }}" style="flex:1"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="5"><sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}"><option value="{{ c.label }}" selected="selected">{{ c.label }}</option></sc-if><sc-if value="{{ c.off }}" hint-placeholder-val="{{ true }}"><option value="{{ c.label }}">{{ c.label }}</option></sc-if></sc-for></select><button class="addc" onClick="{{ startCat }}" aria-label="Agregar categoría" style="width:42px;height:42px;flex:none;border:1px solid #E2E8F0;border-radius:10px;background:#fff;color:#1D4FD8;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><sc-if value="{{ adding }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><label for="e-nc" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Nombre de la nueva categoría</label><input id="e-nc" class="inp" placeholder="Nombre de la nueva categoría" onChange="{{ setNew }}" style="border-color:{{ catBd }}"><button class="btn b-pri" onClick="{{ addCat }}">Agregar</button><button class="btn b-sec" onClick="{{ cancelCat }}">Cancelar</button></div><sc-if value="{{ catErr }}" hint-placeholder-val="{{ false }}"><p style="font-size:12.5px;color:#B91C1C">Escribí el nombre de la categoría.</p></sc-if></sc-if></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="e-b">Código base</label><input id="e-b" class="inp mono" value="REM-001"></div>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{ showVar }}" hint-placeholder-val="{{ true }}">
+    <section class="card enter d2" style="overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid #EEF2F7"><h2 style="font-size:16px;font-weight:700">Variantes</h2><button class="btn b-sec addc" style="height:34px;font-size:13px;color:#1D4FD8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar valor de atributo</button></div>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr><th>Variante</th><th>Código</th><th style="width:190px">Precio</th><th style="width:150px">Cantidad</th><th style="width:60px"></th></tr></thead>
+        <tbody>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+            <tr>
+              <td style="font-weight:600">{{ r.label }}</td>
+              <td class="mono">{{ r.code }}</td>
+              <td><input class="inp num {{ r.pc }}" value="{{ r.price }}" aria-label="Precio {{ r.label }}" style="height:36px"></td>
+              <td><input class="inp num {{ r.qc }}" value="{{ r.q }}" aria-label="Cantidad {{ r.label }}" style="height:36px"></td>
+              <td><sc-if value="{{ r.changed }}" hint-placeholder-val="{{ false }}"><span class="mod"><span style="width:6px;height:6px;border-radius:50%;background:#2563EB"></span>Editado</span></sc-if></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{ showSave }}" hint-placeholder-val="{{ true }}">
+    <section class="card enter d3" style="padding:20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;border-color:{{ cardBd }}">
+      <div class="{{ shake }}" style="flex:1 1 420px;display:flex;flex-direction:column;gap:6px">
+        <label class="lbl" for="e-m">Motivo del cambio <span style="color:#B91C1C">*</span></label>
+        <input id="e-m" class="inp" placeholder="Ej.: aumento de proveedor, corrección de conteo" onChange="{{ setMot }}" aria-invalid="{{ invalid }}" aria-describedby="e-merr" style="border-color:{{ inBd }};box-shadow:{{ inSh }}">
+        <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><p id="e-merr" style="font-size:12.5px;color:#B91C1C">Contanos por qué cambiás el producto para poder guardarlo.</p></sc-if>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a href="/d/Producto.dc.html" class="btn b-sec">Descartar</a>
+        <sc-if value="{{ dirty }}" hint-placeholder-val="{{ true }}"><button class="btn b-pri" onClick="{{ save }}">Guardar cambios</button></sc-if>
+        <sc-if value="{{ pristine }}" hint-placeholder-val="{{ false }}"><button class="btn" disabled="disabled">Guardar cambios</button></sc-if>
+      </div>
+      <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}"><div role="status" style="flex-basis:100%;display:flex;align-items:center;gap:10px;font-size:13.5px;color:#15803D;font-weight:600"><svg class="ring" width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#15803D"/><path class="chk" d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Guardado · movimiento P-0032 · 26/11/2026 18:20</div></sc-if>
+      <sc-if value="{{ pristine }}" hint-placeholder-val="{{ false }}"><p style="flex-basis:100%;font-size:12.5px;color:#64748B">Hacé un cambio para poder guardar.</p></sc-if>
+    </section>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"empty":{"editor":"boolean","default":false},"error":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","encabezado","datos","variantes","guardar"],"default":""},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const empty = this.props.empty ?? false;
+    const only = this.props.only ?? '';
+    const full = !only;
+    const err = !!s.err || (s.err === undefined && (this.props.error ?? false));
+    const cats = s.cats || ['Remeras', 'Buzos', 'Pantalones', 'Camperas', 'Accesorios'];
+    const cat = s.cat || 'Remeras';
+    const addCat = () => { const n = (s.newCat || '').trim(); if (!n) { this.setState({ catErr: true }); return; } const ex = cats.find(c => c.toLowerCase() === n.toLowerCase()); this.setState({ cats: ex ? cats : cats.concat([n]), cat: ex || n, adding: false, newCat: '', catErr: false }); };
+    const V = [['S','Negro',6],['M','Negro',9],['L','Negro',8],['XL','Negro',4],['S','Blanco',0],['M','Blanco',7],['L','Blanco',9],['XL','Blanco',3]];
+    return {
+      rows: V.map(([t, c, q], i) => {
+        const pChg = !empty && i < 4, qChg = !empty && i === 4;
+        return { label: t + ' · ' + c, code: 'REM-001-' + t + '-' + c.slice(0, 3).toUpperCase(), price: pChg ? '$ 13.200' : '$ 12.500', q: qChg ? 2 : q,
+          pc: pChg ? 'chg' : '', qc: qChg ? 'chg' : '', changed: pChg || qChg };
+      }),
+      cats: cats.map(c => ({ label: c, on: c === cat, off: c !== cat })), adding: !!s.adding, catErr: !!s.catErr, catBd: s.catErr ? '#DC2626' : '#E2E8F0',
+      pickCat: e => this.setState({ cat: e && e.target ? e.target.value : cat, adding: false, catErr: false }),
+      startCat: () => this.setState({ adding: true }),
+      setNew: e => this.setState({ newCat: e && e.target ? e.target.value : '', catErr: false }),
+      addCat, cancelCat: () => this.setState({ adding: false, newCat: '', catErr: false }),
+      full, rootMinH: full ? '1100px' : '0', mainPad: full ? '28px 36px 40px' : '24px',
+      showHead: full || only === 'encabezado', showDatos: full || only === 'datos', showVar: full || only === 'variantes', showSave: full || only === 'guardar',
+      name: 'Remera básica algodón', nameCls: '',
+      dirty: !empty, pristine: empty,
+      chgText: empty ? 'Sin cambios' : '5 cambios sin guardar', chgColor: empty ? '#64748B' : '#1D4FD8',
+      err, invalid: err ? 'true' : 'false', shake: err ? 'shake' : '', saved: !!s.saved,
+      inBd: err ? '#DC2626' : '#E2E8F0', inSh: err ? '0 0 0 3px #FEE2E2' : 'none', cardBd: err ? '#FECACA' : '#E2E8F0',
+      setMot: (e) => this.setState({ mot: e && e.target ? e.target.value : '', err: false }),
+      save: () => { if (!(s.mot || '').trim()) this.setState({ err: true, saved: false }); else this.setState({ saved: true, err: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

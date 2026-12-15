@@ -2,10 +2,8 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   RotateCcw,
-  Package,
   Trash2,
   Activity,
-  Pencil,
   ShoppingCart,
 } from 'lucide-react'
 import { createBrowserRouter } from 'react-router'
@@ -17,7 +15,9 @@ import { ComingSoonPage } from '../pages/ComingSoonPage'
 import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
+import { ProductCreatePage } from '../pages/ProductCreatePage'
 import { ProductDetailPage } from '../pages/ProductDetailPage'
+import { ProductEditPage } from '../pages/ProductEditPage'
 import { ProductsPage } from '../pages/ProductsPage'
 
 export const router = createBrowserRouter([
@@ -31,9 +31,9 @@ export const router = createBrowserRouter([
           { index: true, element: <HomePage /> },
           { path: 'productos', element: <ProductsPage /> },
           { path: 'ventas/nueva', element: <ComingSoonPage icon={ShoppingCart} title="Nueva venta" /> },
-          { path: 'productos/nuevo', element: <ComingSoonPage icon={Package} title="Registrar producto" /> },
+          { path: 'productos/nuevo', element: <ProductCreatePage /> },
           { path: 'productos/:id', element: <ProductDetailPage /> },
-          { path: 'productos/:id/editar', element: <ComingSoonPage icon={Pencil} title="Editar producto" /> },
+          { path: 'productos/:id/editar', element: <ProductEditPage /> },
           { path: 'movimientos', element: <ComingSoonPage icon={Activity} title="Movimientos" /> },
           { path: 'movimientos/:id', element: <ComingSoonPage icon={Activity} title="Detalle de movimiento" /> },
           {

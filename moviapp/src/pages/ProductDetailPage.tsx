@@ -1,13 +1,13 @@
-import { ArrowDownToLine, ChevronLeft, PackageSearch, Pencil } from 'lucide-react'
+import { ArrowDownToLine, ChevronLeft, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Reveal } from '../components/ui/Reveal'
 import { Skeleton } from '../components/ui/Skeleton'
 import { LowStockAlert } from '../features/products/LowStockAlert'
+import { ProductNotFound } from '../features/products/ProductNotFound'
 import { ProductHistory } from '../features/products/ProductHistory'
 import { ProductStats } from '../features/products/ProductStats'
 import { VariantsTable } from '../features/products/VariantsTable'
@@ -45,18 +45,7 @@ export function ProductDetailPage() {
   }
 
   if (notFound || !data) {
-    return (
-      <EmptyState
-        icon={PackageSearch}
-        title="Producto no encontrado"
-        description="El producto no existe o fue eliminado."
-        action={
-          <ButtonLink to="/productos" variant="secondary" className="mt-2">
-            Volver a Productos
-          </ButtonLink>
-        }
-      />
-    )
+    return <ProductNotFound />
   }
 
   const p = data

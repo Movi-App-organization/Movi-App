@@ -56,6 +56,8 @@ export type ProductDetail = {
   name: string
   baseCode: string
   category: string
+  /** Si la API lo manda, evita buscar la categoría por nombre al editar. */
+  categoryId?: number | string
   createdAt: string
   totalStock: number
   variantCount: number

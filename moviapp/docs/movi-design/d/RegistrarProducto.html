@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Registrar producto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;background:#F7F9FC;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,h3,p{margin:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;font:600 14px/1 'Inter',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 150ms cubic-bezier(.2,.8,.2,1),border-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1),box-shadow 150ms}
+.btn:active{transform:scale(.97);box-shadow:none}
+.btn[disabled]{background:#E2E8F0;color:#64748B;border-color:#E2E8F0;cursor:not-allowed;transform:none;box-shadow:none}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.b-pri{background:#2563EB;color:#fff}.b-pri:hover{background:#1D4FD8;transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,99,235,.3)}
+.b-ok{background:#15803D;color:#fff}.b-ok:hover{background:#166534;transform:translateY(-1px);box-shadow:0 6px 16px rgba(21,128,61,.3)}
+.b-sec{background:#fff;color:#0F172A;border-color:#E2E8F0}.b-sec:hover{background:#F7F9FC;border-color:#BFD4FE}
+.b-gho{background:transparent;color:#334155}.b-gho:hover{background:#EEF2F7}
+.b-pri .go,.b-sec .back{transition:transform 150ms cubic-bezier(.2,.8,.2,1)}.b-pri:hover .go{transform:translateX(3px)}.b-sec:hover .back{transform:translateX(-3px)}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.lbl{font:600 13px/1.2 'Inter',sans-serif;color:#334155}
+.inp{height:42px;width:100%;border:1px solid #E2E8F0;border-radius:10px;padding:0 12px;font:400 14px 'Inter',sans-serif;color:#0F172A;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.inp:hover{border-color:#BFD4FE}.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}.inp::placeholder{color:#64748B}
+.vchip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 12px;border-radius:8px;background:#EFF5FF;color:#1D4FD8;font-size:13px;font-weight:600}
+.vchip button{width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#1D4FD8;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background-color 150ms,transform 150ms}
+.vchip button:hover{background:#DBE7FE}.vchip button:active{transform:scale(.85)}
+.vcard{transition:background-color 150ms,border-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}.vcard:hover{border-color:#93B8FD}.vcard:active{transform:scale(.98)}
+th{text-align:left;font:600 12px 'Inter',sans-serif;color:#64748B;text-transform:uppercase;letter-spacing:.04em;padding:11px 14px;border-bottom:1px solid #E2E8F0;background:#FAFBFD}
+td{padding:10px 14px;border-bottom:1px solid #EEF2F7;font-size:14px;vertical-align:middle}
+.addc{transition:background-color 150ms,border-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}.addc:hover{border-color:#BFD4FE;background:#EFF5FF}.addc:active{transform:scale(.94)}.addc svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.addc:hover svg,.addc:active svg{transform:rotate(90deg)}
+@keyframes in-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:in-up 220ms cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:40ms}.d2{animation-delay:80ms}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+.stepdot{transition:background-color 220ms,border-color 220ms,box-shadow 220ms}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important;transition:background-color 120ms!important}}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:{{ rootMinH }};background:#F7F9FC">
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}"><dc-import name="Sidebar" active="productos" hint-size="248px,1100px"></dc-import></sc-if>
+  <main style="flex:999 1 560px;min-width:0;padding:{{ mainPad }};display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <sc-if value="{{ showPasos }}" hint-placeholder-val="{{ true }}">
+    <div class="enter" style="display:flex;flex-direction:column;gap:20px">
+      <nav aria-label="Ruta" style="font-size:13px;color:#64748B;display:flex;gap:6px"><a href="/d/Productos.dc.html" style="color:#1D4FD8;text-decoration:none;font-weight:500">Productos</a><span aria-hidden="true">/</span><span>Registrar producto</span></nav>
+      <h1 style="font-size:26px;font-weight:700;letter-spacing:-.02em">Registrar producto</h1>
+      <ol aria-label="Pasos" style="list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <sc-for list="{{ steps }}" as="s" hint-placeholder-count="5">
+          <li style="display:flex;align-items:center;gap:10px;flex:{{ s.flex }}">
+            <span class="stepdot" aria-current="{{ s.current }}" style="width:28px;height:28px;border-radius:50%;background:{{ s.bg }};color:{{ s.fg }};border:2px solid {{ s.bd }};box-shadow:{{ s.halo }};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none">
+              <sc-if value="{{ s.done }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
+              <sc-if value="{{ s.notDone }}" hint-placeholder-val="{{ true }}">{{ s.n }}</sc-if>
+            </span>
+            <span style="font-size:13px;font-weight:600;color:{{ s.tc }};white-space:nowrap">{{ s.label }}</span>
+            <sc-if value="{{ s.line }}" hint-placeholder-val="{{ true }}"><span class="stepdot" style="flex:1;height:2px;min-width:24px;background:{{ s.lc }}"></span></sc-if>
+          </li>
+        </sc-for>
+      </ol>
+    </div>
+    </sc-if>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <sc-if value="{{ showCard }}" hint-placeholder-val="{{ true }}">
+      <section class="card enter d1" style="flex:3 1 560px;min-width:0;padding:24px;display:flex;flex-direction:column;gap:20px">
+        <sc-if value="{{ s1 }}" hint-placeholder-val="{{ false }}">
+          <div class="enter" style="display:flex;flex-direction:column;gap:18px;max-width:520px">
+            <div><h2 style="font-size:18px;font-weight:700">Datos básicos</h2><p style="font-size:14px;color:#64748B;margin-top:4px">Lo que se ve en ventas y búsquedas.</p></div>
+            <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="r-n">Nombre</label><input id="r-n" class="inp" value="{{ name }}" placeholder="Ej.: Buzo oversize frisa"></div>
+            <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="r-c">Categoría</label><div style="display:flex;gap:8px"><select id="r-c" class="inp" onChange="{{ pickCat }}" style="flex:1;color:{{ catColor }}"><sc-if value="{{ noCat }}" hint-placeholder-val="{{ false }}"><option value="" selected="selected" disabled="disabled">Elegí una categoría</option></sc-if><sc-for list="{{ cats }}" as="c" hint-placeholder-count="5"><sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}"><option value="{{ c.label }}" selected="selected">{{ c.label }}</option></sc-if><sc-if value="{{ c.off }}" hint-placeholder-val="{{ true }}"><option value="{{ c.label }}">{{ c.label }}</option></sc-if></sc-for></select><button class="addc" onClick="{{ startCat }}" aria-label="Agregar categoría" style="width:42px;height:42px;flex:none;border:1px solid #E2E8F0;border-radius:10px;background:#fff;color:#1D4FD8;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+              <sc-if value="{{ adding }}" hint-placeholder-val="{{ false }}"><div class="enter" style="display:flex;gap:8px;align-items:center;margin-top:4px"><label for="r-nc" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Nombre de la nueva categoría</label><input id="r-nc" class="inp" placeholder="Nombre de la nueva categoría" onChange="{{ setNew }}" style="border-color:{{ catBd }}"><button class="btn b-pri" onClick="{{ addCat }}">Agregar</button><button class="btn b-gho" onClick="{{ cancelCat }}">Cancelar</button></div><sc-if value="{{ catErr }}" hint-placeholder-val="{{ false }}"><p style="font-size:12.5px;color:#B91C1C">Escribí el nombre de la categoría.</p></sc-if></sc-if>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="r-b">Código base</label><input id="r-b" class="inp mono" value="{{ code }}" placeholder="Se genera al elegir la categoría" readonly="readonly" style="background:#F1F5F9;color:#334155;cursor:default"><p style="font-size:12.5px;color:#64748B">Se genera solo a partir de la categoría y no se puede editar.</p></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ s2 }}" hint-placeholder-val="{{ false }}">
+          <div class="enter" style="display:flex;flex-direction:column;gap:18px">
+            <div><h2 style="font-size:18px;font-weight:700">Atributos y valores</h2><p style="font-size:14px;color:#64748B;margin-top:4px">Cada combinación de valores es una variante con su propio código y stock.</p></div>
+            <sc-for list="{{ attrs }}" as="a" hint-placeholder-count="2">
+              <div style="border:1px solid #E2E8F0;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;gap:12px;align-items:center"><input class="inp" value="{{ a.name }}" aria-label="Nombre del atributo" style="width:200px;font-weight:600"><span class="num" style="font-size:13px;color:#64748B">{{ a.count }}</span></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                  <sc-for list="{{ a.values }}" as="v" hint-placeholder-count="3"><span class="vchip">{{ v }}<button aria-label="Quitar {{ v }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span></sc-for>
+                  <input class="inp" placeholder="Agregá un valor y Enter" aria-label="Nuevo valor de {{ a.name }}" style="width:220px;height:32px">
+                </div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ noAttrs }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:28px 20px;border:1px dashed #CBD5E1;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
+                <p style="font-size:14.5px;font-weight:700">Sin atributos</p>
+                <p style="font-size:13.5px;color:#64748B;max-width:380px">Si el producto no tiene talles, colores u otras opciones, seguí así: se crea con una sola variante.</p>
+              </div>
+            </sc-if>
+            <button class="btn b-gho addc" style="align-self:flex-start;color:#1D4FD8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar atributo (talle, color, modelo…)</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ s3 }}" hint-placeholder-val="{{ false }}">
+          <div class="enter" style="display:flex;flex-direction:column;gap:16px">
+            <div><h2 style="font-size:18px;font-weight:700">Variantes generadas</h2><p style="font-size:14px;color:#64748B;margin-top:4px">{{ variantsHint }}</p></div>
+            <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px">
+              <sc-for list="{{ variants }}" as="v" hint-placeholder-count="6">
+                <label class="vcard" style="border:1px solid #BFD4FE;background:#F8FAFF;border-radius:12px;padding:14px;display:flex;gap:10px;align-items:flex-start;cursor:pointer">
+                  <input type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;margin:2px 0 0">
+                  <span><span style="display:block;font-weight:600;font-size:14px">{{ v.label }}</span><span class="mono" style="display:block;color:#475569;margin-top:4px">{{ v.code }}</span></span>
+                </label>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ s4 }}" hint-placeholder-val="{{ true }}">
+          <div class="enter" style="display:flex;flex-direction:column;gap:16px">
+            <div><h2 style="font-size:18px;font-weight:700">Precio y cantidad</h2><p style="font-size:14px;color:#64748B;margin-top:4px">La cantidad entra como ingreso inicial de stock.</p></div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:14px;border-radius:12px;background:#F7F9FC;border:1px dashed #CBD5E1">
+              <div style="display:flex;flex-direction:column;gap:6px;width:180px"><label class="lbl" for="r-ap">Precio para todas</label><input id="r-ap" class="inp num" value="{{ allPrice }}" placeholder="$ 0"></div>
+              <div style="display:flex;flex-direction:column;gap:6px;width:140px"><label class="lbl" for="r-aq">Cantidad</label><input id="r-aq" class="inp num" value="{{ allQty }}" placeholder="0"></div>
+              <button class="btn b-sec" style="color:#1D4FD8">Aplicar a todas</button>
+            </div>
+            <div style="border:1px solid #E2E8F0;border-radius:12px;overflow:hidden">
+              <table style="width:100%;border-collapse:collapse">
+                <thead><tr><th>Variante</th><th>Código</th><th style="width:170px">Precio</th><th style="width:150px">Cantidad</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{ variants }}" as="v" hint-placeholder-count="6">
+                    <tr><td style="font-weight:600">{{ v.label }}</td><td class="mono">{{ v.code }}</td><td><input class="inp num" value="{{ v.price }}" placeholder="$ 0" aria-label="Precio {{ v.label }}" style="height:36px"></td><td><input class="inp num" value="{{ v.q }}" placeholder="0" aria-label="Cantidad {{ v.label }}" style="height:36px"></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ s5 }}" hint-placeholder-val="{{ false }}">
+          <div class="enter" style="display:flex;flex-direction:column;gap:16px">
+            <div><h2 style="font-size:18px;font-weight:700">Revisá y confirmá</h2><p style="font-size:14px;color:#64748B;margin-top:4px">Se crea el producto y un ingreso inicial con estas cantidades.</p></div>
+            <dl style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px;margin:0">
+              <div style="padding:14px;border:1px solid #E2E8F0;border-radius:12px"><dt style="font-size:12px;color:#64748B">Producto</dt><dd style="margin:4px 0 0;font-weight:700">{{ sumName }}</dd></div>
+              <div style="padding:14px;border:1px solid #E2E8F0;border-radius:12px"><dt style="font-size:12px;color:#64748B">Variantes</dt><dd class="num" style="margin:4px 0 0;font-weight:700">{{ sumVariants }}</dd></div>
+              <div style="padding:14px;border:1px solid #E2E8F0;border-radius:12px"><dt style="font-size:12px;color:#64748B">Unidades iniciales</dt><dd class="num" style="margin:4px 0 0;font-weight:700">{{ sumUnits }}</dd></div>
+            </dl>
+            <sc-if value="{{ missing }}" hint-placeholder-val="{{ false }}">
+              <div role="alert" style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;font-size:13.5px;font-weight:500"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Faltan datos: completá nombre, categoría, precio y cantidad para confirmar.</div>
+            </sc-if>
+            <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="display:flex;gap:14px;align-items:center;padding:16px;border-radius:12px;background:#ECFDF3;border:1px solid #A6F4C5">
+                <svg class="ring" width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#15803D"/><path class="chk" d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div><p style="font-weight:700;color:#166534">Producto registrado</p><p class="num" style="font-size:13px;color:#15803D">Ingreso I-0058 · 26/11/2026 · 18:12</p></div>
+                <a href="/d/Producto.dc.html" class="btn b-sec" style="margin-left:auto">Ver producto</a>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ navInCard }}" hint-placeholder-val="{{ true }}">
+        <footer style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EEF2F7;padding-top:18px">
+          <a href="/d/Productos.dc.html" class="btn b-gho">Cancelar</a>
+          <div style="display:flex;gap:8px">
+            <sc-if value="{{ canBack }}" hint-placeholder-val="{{ true }}"><button class="btn b-sec" onClick="{{ back }}"><svg class="back" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Anterior</button></sc-if>
+            <sc-if value="{{ notLast }}" hint-placeholder-val="{{ true }}"><button class="btn b-pri" onClick="{{ next }}">Siguiente<svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></sc-if>
+            <sc-if value="{{ lastOk }}" hint-placeholder-val="{{ false }}"><button class="btn b-ok" onClick="{{ confirm }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Confirmar producto</button></sc-if>
+            <sc-if value="{{ lastOff }}" hint-placeholder-val="{{ false }}"><button class="btn" disabled="disabled">Confirmar producto</button></sc-if>
+          </div>
+        </footer>
+        </sc-if>
+      </section>
+      </sc-if>
+
+      <sc-if value="{{ showResumen }}" hint-placeholder-val="{{ true }}">
+      <aside class="card enter d2" style="flex:1 1 280px;min-width:0;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <h2 style="font-size:15px;font-weight:700">Resumen</h2>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#64748B">Nombre</span><span style="font-weight:600;text-align:right">{{ sumName }}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#64748B">Categoría</span><span style="font-weight:600">{{ sumCat }}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#64748B">Código base</span><span class="mono">{{ sumCode }}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#64748B">Atributos</span><span style="font-weight:600">{{ sumAttrs }}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#64748B">Variantes</span><span class="num" style="font-weight:600">{{ sumVariants }}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#64748B">Unidades</span><span class="num" style="font-weight:600">{{ sumUnits }}</span></div>
+        </div>
+        <p style="font-size:12.5px;color:#64748B;line-height:1.5;border-top:1px solid #EEF2F7;padding-top:12px">Formato de código: <span class="mono">BASE-TALLE-COLOR</span> (3 letras del color).</p>
+      </aside>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["1","2","3","4","5"],"default":"4"},"empty":{"editor":"boolean","default":false},"done":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","pasos","paso","resumen","navegacion"],"default":""},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const empty = this.props.empty ?? false;
+    const only = this.props.only ?? '';
+    const full = !only;
+    const step = s.step || Number(this.props.step ?? 4);
+    const cats = s.cats || ['Remeras', 'Buzos', 'Pantalones', 'Camperas', 'Accesorios'];
+    const cat = s.cat !== undefined ? s.cat : (empty ? '' : 'Buzos');
+    const code = cat ? (cat.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'GEN') + '-010' : '';
+    const addCat = () => { const n = (s.newCat || '').trim(); if (!n) { this.setState({ catErr: true }); return; } const ex = cats.find(c => c.toLowerCase() === n.toLowerCase()); this.setState({ cats: ex ? cats : cats.concat([n]), cat: ex || n, adding: false, newCat: '', catErr: false }); };
+    const labels = ['Datos básicos', 'Atributos', 'Variantes', 'Precio y cantidad', 'Revisión'];
+    const attrs = empty ? [] : [{ name: 'Talle', values: ['S', 'M', 'L'] }, { name: 'Color', values: ['Negro', 'Gris melange'] }];
+    const V = empty ? [] : [['S','Negro',5],['M','Negro',6],['L','Negro',4],['S','Gris melange',4],['M','Gris melange',5],['L','Gris melange',3]];
+    const variants = empty
+      ? [{ label: 'Variante única', code: code || 'Código base', price: '', q: '' }]
+      : V.map(([t, c, q]) => ({ label: t + ' · ' + c, code: code + '-' + t + '-' + c.slice(0, 3).toUpperCase(), price: '$ 29.900', q }));
+    const done = !empty && (!!s.done || (this.props.done ?? false));
+    const isLast = step === 5;
+    return {
+      full, rootMinH: full ? '1100px' : '0', mainPad: full ? '28px 36px 40px' : '24px',
+      showPasos: full || only === 'pasos', showCard: full || only === 'paso' || only === 'navegacion',
+      showResumen: full || only === 'resumen', navInCard: full || only === 'navegacion',
+      steps: labels.map((label, i) => {
+        const n = i + 1, dn = n < step, cur = n === step;
+        return { n, label, done: dn, notDone: !dn, current: cur ? 'step' : 'false', line: n < 5, flex: n < 5 ? '1' : '0',
+          bg: dn ? '#15803D' : cur ? '#2563EB' : '#FFFFFF', fg: dn || cur ? '#FFFFFF' : '#64748B', bd: dn ? '#15803D' : cur ? '#2563EB' : '#CBD5E1',
+          halo: cur ? '0 0 0 4px #DBE7FE' : 'none', tc: cur ? '#1D4FD8' : dn ? '#0F172A' : '#64748B', lc: dn ? '#15803D' : '#E2E8F0' };
+      }),
+      s1: step === 1 && only !== 'navegacion', s2: step === 2 && only !== 'navegacion', s3: step === 3 && only !== 'navegacion', s4: step === 4 && only !== 'navegacion', s5: step === 5 && only !== 'navegacion',
+      name: empty ? '' : 'Buzo oversize frisa',
+      attrs: attrs.map(a => ({ name: a.name, values: a.values, count: a.values.length + (a.values.length === 1 ? ' valor' : ' valores') })),
+      noAttrs: attrs.length === 0,
+      variants,
+      variantsHint: empty ? 'Sin atributos, el producto tiene una sola variante con el código base.' : '3 talles × 2 colores = 6 variantes. Desmarcá las que no vas a tener.',
+      allPrice: empty ? '' : '$ 29.900', allQty: empty ? '' : '5',
+      sumName: empty ? '—' : 'Buzo oversize frisa', sumCat: cat || '—', sumCode: code || '—',
+      sumAttrs: empty ? '—' : 'Talle · Color', sumVariants: empty ? '1' : '6', sumUnits: empty ? '—' : '27',
+      missing: empty && step === 5,
+      cats: cats.map(c => ({ label: c, on: c === cat, off: c !== cat })), noCat: !cat, catColor: cat ? '#0F172A' : '#64748B',
+      cat, code, adding: !!s.adding, catErr: !!s.catErr, catBd: s.catErr ? '#DC2626' : '#E2E8F0',
+      pickCat: e => this.setState({ cat: e && e.target ? e.target.value : cat, adding: false, catErr: false }),
+      setNew: e => this.setState({ newCat: e && e.target ? e.target.value : '', catErr: false }),
+      startCat: () => this.setState({ adding: true }),
+      addCat, cancelCat: () => this.setState({ adding: false, newCat: '', catErr: false }),
+      canBack: step > 1, notLast: step < 5, lastOk: isLast && !empty && !done, lastOff: isLast && empty, done,
+      back: () => this.setState({ step: step - 1, done: false }),
+      next: () => this.setState({ step: step + 1 }),
+      confirm: () => this.setState({ step: 5, done: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
