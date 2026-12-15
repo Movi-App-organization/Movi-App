@@ -27,25 +27,31 @@ export function StepReview({
   missing,
   saveFailed,
   created,
+  withStock,
 }: {
   summary: WizardSummary
   missing: boolean
   saveFailed: boolean
   created: CreatedProduct | undefined
+  withStock: boolean
 }) {
   const when = created?.createdAt ? new Date(created.createdAt) : null
   return (
     <div className="step-in flex flex-col gap-3 md:gap-4">
       <div className="hidden md:block">
         <h2 className="text-h2 font-bold text-text">Revisá y confirmá</h2>
-        <p className="mt-1 text-body-sm text-text-muted">Se crea el producto y un ingreso inicial con estas cantidades.</p>
+        <p className="mt-1 text-body-sm text-text-muted">
+          {withStock
+            ? 'Se crea el producto y un ingreso inicial con estas cantidades.'
+            : 'Se crea el producto sin stock. Las unidades se registran con el ingreso.'}
+        </p>
       </div>
 
       <dl className="m-0 flex flex-col gap-2 rounded-[14px] border border-border p-3.5 md:grid md:grid-cols-3 md:gap-3 md:border-0 md:p-0">
         <Item label="Producto">{summary.name}</Item>
         <Item label="Categoría" mobileOnly>{summary.category}</Item>
         <Item label="Variantes">{summary.variants}</Item>
-        <Item label="Unidades iniciales">{summary.units}</Item>
+        {withStock && <Item label="Unidades iniciales">{summary.units}</Item>}
       </dl>
 
       {missing && !created && (
@@ -54,7 +60,7 @@ export function StepReview({
           className="flex items-center gap-2.5 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-3 text-[13.5px] font-medium leading-snug text-warning-700"
         >
           <AlertTriangle className="hidden h-[18px] w-[18px] flex-none md:block" aria-hidden />
-          Faltan datos: completá nombre, categoría, precio y cantidad para confirmar.
+          {withStock ? 'Faltan datos: completá nombre, categoría, precio y cantidad para confirmar.' : 'Faltan datos: completá nombre, categoría y precio para confirmar.'}
         </div>
       )}
 

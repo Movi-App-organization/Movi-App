@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Card } from '../components/ui/Card'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { ErrorState } from '../components/ui/ErrorState'
@@ -29,8 +29,16 @@ import {
   wizardHasData,
 } from '../utils/product-form'
 
-function Wizard({ categories }: { categories: ReturnType<typeof useCategories>['categories'] }) {
+function Wizard({
+  categories,
+  fromIngreso,
+}: {
+  categories: ReturnType<typeof useCategories>['categories']
+  fromIngreso: boolean
+}) {
   const navigate = useNavigate()
+  // Si el alta viene del Ingreso, las unidades se registran con el ingreso (un solo movimiento).
+  const withStock = !fromIngreso
   const [state, dispatch] = useReducer(wizardReducer, INITIAL_WIZARD)
   const [showErrors, setShowErrors] = useState(false)
   const [focusTick, setFocusTick] = useState(0)
@@ -39,8 +47,13 @@ function Wizard({ categories }: { categories: ReturnType<typeof useCategories>['
 
   const guard = useUnsavedGuard(wizardHasData(state) && !created)
 
-  const errors = showErrors ? validateStep(state, state.step) : {}
+  const errors = showErrors ? validateStep(state, state.step, withStock) : {}
   const category = categories.find((c) => String(c.id) === state.categoryId)
+
+  // Alta desde el Ingreso: al crear, se vuelve y la variante nueva entra a la lista.
+  useEffect(() => {
+    if (fromIngreso && created) navigate(`/ingreso?nuevo=${created.id}`, { replace: true })
+  }, [fromIngreso, created, navigate])
 
   // Foco al primer campo con error tras un intento fallido de avanzar.
   useEffect(() => {
@@ -56,7 +69,7 @@ function Wizard({ categories }: { categories: ReturnType<typeof useCategories>['
   }
 
   const next = () => {
-    if (Object.keys(validateStep(state, state.step)).length > 0) {
+    if (Object.keys(validateStep(state, state.step, withStock)).length > 0) {
       setShowErrors(true)
       setFocusTick((t) => t + 1)
       return
@@ -64,10 +77,10 @@ function Wizard({ categories }: { categories: ReturnType<typeof useCategories>['
     goto(state.step + 1)
   }
 
-  const invalidStep = firstInvalidStep(state)
+  const invalidStep = firstInvalidStep(state, withStock)
   const confirm = () => {
     if (invalidStep !== null || create.isPending) return
-    create.mutate(buildCreatePayload(state))
+    create.mutate(buildCreatePayload(state, withStock))
   }
 
   const combos = selectedCombos(state)
@@ -108,10 +121,22 @@ function Wizard({ categories }: { categories: ReturnType<typeof useCategories>['
               <StepVariants state={state} categoryName={category?.name ?? ''} errors={errors} dispatch={dispatch} />
             )}
             {state.step === 4 && (
-              <StepPricing state={state} categoryName={category?.name ?? ''} errors={errors} dispatch={dispatch} />
+              <StepPricing
+                state={state}
+                categoryName={category?.name ?? ''}
+                errors={errors}
+                dispatch={dispatch}
+                withStock={withStock}
+              />
             )}
             {state.step === 5 && (
-              <StepReview summary={summary} missing={invalidStep !== null} saveFailed={create.isError} created={created} />
+              <StepReview
+                summary={summary}
+                missing={invalidStep !== null}
+                saveFailed={create.isError}
+                created={created}
+                withStock={withStock}
+              />
             )}
           </div>
 
@@ -127,7 +152,7 @@ function Wizard({ categories }: { categories: ReturnType<typeof useCategories>['
           />
         </section>
 
-        <SummaryAside summary={summary} />
+        <SummaryAside summary={summary} withStock={withStock} />
       </div>
 
       {guard.blocked && (
@@ -145,6 +170,7 @@ function Wizard({ categories }: { categories: ReturnType<typeof useCategories>['
 }
 
 export function ProductCreatePage() {
+  const fromIngreso = useSearchParams()[0].get('volver') === 'ingreso'
   const { categories, isLoading, error, refetch } = useCategories()
 
   if (isLoading) {
@@ -163,5 +189,5 @@ export function ProductCreatePage() {
       </div>
     )
   }
-  return <Wizard categories={categories} />
+  return <Wizard categories={categories} fromIngreso={fromIngreso} />
 }

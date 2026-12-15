@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ingreso de productos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;background:#F7F9FC;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p{margin:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;font:600 14px/1 'Inter',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 150ms cubic-bezier(.2,.8,.2,1),border-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1),box-shadow 150ms}
+.btn:active{transform:scale(.97);box-shadow:none}
+.btn[disabled]{background:#E2E8F0;color:#64748B;border-color:#E2E8F0;cursor:not-allowed;transform:none;box-shadow:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.b-ok{background:#15803D;color:#fff}.b-ok:not([disabled]):hover{background:#166534;transform:translateY(-1px);box-shadow:0 6px 16px rgba(21,128,61,.3)}
+.b-sec{background:#fff;color:#0F172A;border-color:#E2E8F0}.b-sec:hover{background:#F7F9FC;border-color:#BFD4FE}
+.b-gho{background:transparent;color:#334155}.b-gho:hover{background:#EEF2F7}
+.b-ok svg.chk-ic{transition:transform 220ms cubic-bezier(.34,1.56,.64,1)}.b-ok:not([disabled]):hover svg.chk-ic{transform:scale(1.15)}
+.addc svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.addc:hover svg{transform:rotate(90deg)}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.inp{height:48px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 44px;font:400 15px 'Inter',sans-serif;color:#0F172A;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.inp:hover{border-color:#BFD4FE}.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}
+.inp::placeholder{color:#64748B}
+.step{display:inline-flex;align-items:center;border:1px solid #E2E8F0;border-radius:10px;height:36px;background:#fff}
+.step button{width:34px;height:34px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#334155;border-radius:9px;transition:background-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.step button:hover{background:#F1F5F9}.step button:active{transform:scale(.85)}
+.del{transition:background-color 150ms,transform 150ms}.del:hover{background:#FEF2F2}.del:active{transform:scale(.85)}
+.res{transition:background-color 150ms}.res:hover{background:#F8FAFF}
+.res .add{transition:transform 150ms cubic-bezier(.2,.8,.2,1)}.res:hover .add{transform:translateX(-2px)}
+@keyframes itemIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes flash{from{background:#ECFDF3}to{background:#FFFFFF}}
+.item{animation:itemIn 220ms cubic-bezier(.2,.8,.2,1) both,flash 800ms 220ms ease-out both}
+@keyframes drop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.drop{transform-origin:top center;animation:drop 150ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes in-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:in-up 220ms cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:40ms}.d2{animation-delay:80ms}.d3{animation-delay:120ms}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important;transition:background-color 120ms!important}}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:{{ rootMinH }};background:#F7F9FC">
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}"><dc-import name="Sidebar" active="ingreso" hint-size="248px,1000px"></dc-import></sc-if>
+  <main style="flex:999 1 560px;min-width:0;padding:{{ mainPad }};display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}">
+    <header class="enter" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+      <div><h1 style="font-size:26px;font-weight:700;letter-spacing:-.02em">Ingreso de productos</h1><p style="font-size:14px;color:#64748B;margin-top:4px">Armá la lista de reposiciones y productos nuevos. Se confirma todo junto.</p></div>
+      <a href="/d/RegistrarProducto.dc.html" class="btn b-sec addc" style="color:#1D4FD8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Crear producto nuevo</a>
+    </header>
+    </sc-if>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <sc-if value="{{ showLeft }}" hint-placeholder-val="{{ true }}">
+      <div style="flex:3 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ true }}">
+        <div class="enter d1" style="position:relative;min-height:{{ searchH }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:14px;top:14px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <label for="i-q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar producto</label>
+          <input id="i-q" class="inp" value="{{ query }}" placeholder="Buscá por código o referencia, o escaneá la etiqueta" onFocus="{{ openDrop }}" style="border-color:{{ qBd }};box-shadow:{{ qSh }}">
+          <sc-if value="{{ dropOpen }}" hint-placeholder-val="{{ false }}">
+          <div class="card drop" role="listbox" aria-label="Resultados" style="position:absolute;left:0;right:0;top:54px;z-index:2;box-shadow:0 8px 24px rgba(15,23,42,.1);padding:6px">
+            <sc-for list="{{ results }}" as="r" hint-placeholder-count="4">
+              <button class="res" role="option" onClick="{{ r.add }}" style="width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;background:transparent;border-radius:10px;cursor:pointer;text-align:left;font:inherit;color:inherit">
+                <div style="flex:1"><p style="font-size:14px;font-weight:600">{{ r.name }}</p><p class="mono" style="color:#64748B;font-size:12px">{{ r.code }}</p></div>
+                <span class="num" style="font-size:13px;color:#64748B">Stock {{ r.stock }}</span>
+                <span class="add" style="font-size:13px;font-weight:600;color:#1D4FD8">Sumar</span>
+              </button>
+            </sc-for>
+            <a href="/d/RegistrarProducto.dc.html" class="addc" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #EEF2F7;margin-top:4px;color:#1D4FD8;font-size:14px;font-weight:600;text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>¿No está? Crealo sin salir del ingreso</a>
+          </div>
+          </sc-if>
+        </div>
+        </sc-if>
+
+        <sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}">
+        <section class="card enter d2" style="overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #EEF2F7"><h2 style="font-size:16px;font-weight:700">Lista del ingreso</h2><span class="num" style="font-size:13px;color:#64748B">{{ count }} ítems</span></div>
+          <sc-for list="{{ items }}" as="it" hint-placeholder-count="4">
+            <div class="item" style="display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid #EEF2F7">
+              <div style="flex:1;min-width:0">
+                <p style="font-size:14px;font-weight:600">{{ it.name }} <sc-if value="{{ it.isNew }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#15803D;background:#ECFDF3;border-radius:999px;padding:2px 8px;margin-left:4px">NUEVO</span></sc-if></p>
+                <p class="mono" style="color:#64748B;font-size:12px">{{ it.code }}</p>
+              </div>
+              <p class="num" style="font-size:13px;color:#64748B;width:150px;text-align:right">Stock: {{ it.before }} → <strong style="color:#15803D">{{ it.after }}</strong></p>
+              <div class="step"><button aria-label="Restar" onClick="{{ it.dec }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span class="num" style="width:36px;text-align:center;font-weight:700">{{ it.q }}</span><button aria-label="Sumar" onClick="{{ it.inc }}" style="color:#2563EB"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+              <button class="del" aria-label="Quitar {{ it.name }}" onClick="{{ it.del }}" style="width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:#DC2626;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+          </sc-for>
+          <sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:44px 24px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+              <span style="width:52px;height:52px;border-radius:14px;background:#ECFDF3;color:#15803D;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
+              <p style="font-size:15px;font-weight:700">Todavía no agregaste productos</p>
+              <p style="font-size:13.5px;color:#64748B;max-width:360px">Buscá por código o referencia, o escaneá la etiqueta. Cada producto se suma a esta lista.</p>
+            </div>
+          </sc-if>
+        </section>
+        </sc-if>
+      </div>
+      </sc-if>
+
+      <sc-if value="{{ showResumen }}" hint-placeholder-val="{{ true }}">
+      <aside class="card enter d3" style="flex:1 1 300px;min-width:0;padding:20px;display:flex;flex-direction:column;gap:16px">
+        <h2 style="font-size:16px;font-weight:700">Resumen</h2>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+          <div style="display:flex;justify-content:space-between"><span style="color:#64748B">Productos</span><span class="num" style="font-weight:600">{{ count }}</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#64748B">Productos nuevos</span><span class="num" style="font-weight:600">{{ newCount }}</span></div>
+          <div style="display:flex;justify-content:space-between;border-top:1px solid #EEF2F7;padding-top:12px"><span style="font-weight:600">Unidades que entran</span><span class="num" style="font-weight:800;font-size:22px;color:{{ unitsColor }}">+{{ units }}</span></div>
+        </div>
+        <sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ canFinish }}" hint-placeholder-val="{{ true }}"><button class="btn b-ok" onClick="{{ finish }}" style="height:48px;font-size:15px;width:100%"><svg class="chk-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Finalizar ingreso</button></sc-if>
+          <sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}"><button class="btn" disabled="disabled" style="height:48px;font-size:15px;width:100%">Finalizar ingreso</button><p style="font-size:12.5px;color:#64748B;text-align:center">Agregá al menos un producto.</p></sc-if>
+          <a href="/d/Inicio.dc.html" class="btn b-gho" style="width:100%">Cancelar ingreso</a>
+        </sc-if>
+        <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;border-radius:12px;background:#ECFDF3;text-align:center">
+            <svg class="ring" width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#15803D"/><path class="chk" d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <p style="font-weight:700;color:#166534">Ingreso I-0058 registrado</p>
+            <p class="num" style="font-size:13px;color:#15803D">26/11/2026 · 18:31 · +{{ units }} unidades</p>
+            <a href="/d/Movimiento.dc.html" class="btn b-sec" style="height:36px;font-size:13px">Ver movimiento</a>
+          </div>
+        </sc-if>
+      </aside>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"empty":{"editor":"boolean","default":false},"open":{"editor":"boolean","default":false},"done":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","encabezado","buscador","lista","resumen"],"default":""},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const empty = this.props.empty ?? false;
+    const only = this.props.only ?? '';
+    const full = !only;
+    const base = empty ? [] : [
+      { id: 'a', name: 'Remera básica algodón · S · Blanco', code: 'REM-001-S-BLA', before: 0, q: 12 },
+      { id: 'b', name: 'Gorra trucker · Negro', code: 'GOR-002-UN-NEG', before: 2, q: 10 },
+      { id: 'c', name: 'Buzo oversize frisa · M · Negro', code: 'BUZ-010-M-NEG', before: 0, q: 6, isNew: true },
+      { id: 'd', name: 'Cinturón cuero · 95 · Marrón', code: 'CIN-007-95-MAR', before: 0, q: 4 }
+    ];
+    const list = s.list || base;
+    const upd = (id, f) => this.setState({ list: list.map(x => x.id === id ? Object.assign({}, x, { q: f(x.q) }) : x) });
+    const pool = [
+      { id: 'r1', name: 'Campera rompeviento · M · Verde', code: 'CAM-005-M-VER', stock: 4 },
+      { id: 'r2', name: 'Campera rompeviento · L · Verde', code: 'CAM-005-L-VER', stock: 3 },
+      { id: 'r3', name: 'Campera rompeviento · M · Negro', code: 'CAM-005-M-NEG', stock: 2 },
+      { id: 'r4', name: 'Campera rompeviento · L · Negro', code: 'CAM-005-L-NEG', stock: 3 }
+    ];
+    const units = list.reduce((a, x) => a + x.q, 0);
+    const dropOpen = s.drop !== undefined ? s.drop : (this.props.open ?? false);
+    const done = list.length > 0 && (!!s.done || (this.props.done ?? false));
+    return {
+      full, rootMinH: full ? '1000px' : '0', mainPad: full ? '28px 36px 40px' : '24px',
+      showHead: full || only === 'encabezado', showLeft: full || only === 'buscador' || only === 'lista',
+      showSearch: full || only === 'buscador', showList: full || only === 'lista', showResumen: full || only === 'resumen',
+      query: dropOpen ? 'campera' : '', dropOpen, searchH: only === 'buscador' && dropOpen ? '360px' : '0',
+      qBd: dropOpen ? '#2563EB' : '#E2E8F0', qSh: dropOpen ? '0 0 0 3px #DBE7FE' : 'none',
+      openDrop: () => this.setState({ drop: true }),
+      items: list.map(x => ({ name: x.name, code: x.code, q: x.q, before: x.before, after: x.before + x.q, isNew: !!x.isNew,
+        inc: () => upd(x.id, q => q + 1), dec: () => upd(x.id, q => Math.max(1, q - 1)),
+        del: () => this.setState({ list: list.filter(y => y.id !== x.id) }) })),
+      results: pool.map(r => ({ name: r.name, code: r.code, stock: r.stock,
+        add: () => { const ex = list.find(x => x.id === r.id); if (ex) upd(r.id, q => q + 1); else this.setState({ list: [{ id: r.id, name: r.name, code: r.code, before: r.stock, q: 1 }].concat(list), drop: false }); } })),
+      count: list.length, newCount: list.filter(x => x.isNew).length, units, unitsColor: units ? '#15803D' : '#64748B',
+      noItems: list.length === 0, canFinish: list.length > 0,
+      done, notDone: !done,
+      finish: () => this.setState({ done: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

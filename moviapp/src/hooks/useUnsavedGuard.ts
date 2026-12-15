@@ -5,9 +5,10 @@ import { useBlocker } from 'react-router'
  * Pide confirmación al salir con cambios sin guardar: navegación interna (links, Atrás)
  * mediante el blocker del router y cierre/recarga de la pestaña con beforeunload.
  */
-export function useUnsavedGuard(dirty: boolean) {
+export function useUnsavedGuard(dirty: boolean, allowTo?: (pathname: string) => boolean) {
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) =>
+      dirty && currentLocation.pathname !== nextLocation.pathname && !allowTo?.(nextLocation.pathname),
   )
 
   useEffect(() => {

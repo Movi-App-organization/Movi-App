@@ -139,7 +139,8 @@ export function previewCode(prefix: string, combo: Combo): string {
 /** Clave de campo → mensaje. */
 export type FieldErrors = Record<string, string>
 
-export function validateStep(state: WizardState, step: number): FieldErrors {
+/** `withStock` = false cuando el alta viene del Ingreso: ahí las unidades se registran con el ingreso. */
+export function validateStep(state: WizardState, step: number, withStock = true): FieldErrors {
   const e: FieldErrors = {}
   if (step === 1) {
     const name = state.name.trim()
@@ -165,6 +166,7 @@ export function validateStep(state: WizardState, step: number): FieldErrors {
       const price = (state.prices[c.key] ?? '').trim()
       if (!price) e[`price:${c.key}`] = 'Ingresá el precio.'
       else if (parsePrice(price) === null) e[`price:${c.key}`] = 'Precio inválido.'
+      if (!withStock) continue
       const stock = (state.stocks[c.key] ?? '').trim()
       if (!stock) e[`stock:${c.key}`] = 'Ingresá la cantidad.'
       else if (parseQty(stock) === null) e[`stock:${c.key}`] = 'Solo números enteros.'
@@ -174,8 +176,8 @@ export function validateStep(state: WizardState, step: number): FieldErrors {
 }
 
 /** Primer paso con errores, o null. */
-export function firstInvalidStep(state: WizardState): number | null {
-  for (let s = 1; s <= 4; s++) if (Object.keys(validateStep(state, s)).length > 0) return s
+export function firstInvalidStep(state: WizardState, withStock = true): number | null {
+  for (let s = 1; s <= 4; s++) if (Object.keys(validateStep(state, s, withStock)).length > 0) return s
   return null
 }
 
@@ -189,7 +191,7 @@ export function wizardHasData(state: WizardState): boolean {
   )
 }
 
-export function buildCreatePayload(state: WizardState): CreateProductPayload {
+export function buildCreatePayload(state: WizardState, withStock = true): CreateProductPayload {
   const attributes = state.attributes.map((a) => ({ name: a.name.trim(), values: a.values.map((v) => v.label) }))
   return {
     name: state.name.trim(),
@@ -198,7 +200,7 @@ export function buildCreatePayload(state: WizardState): CreateProductPayload {
     variants: selectedCombos(state).map((c) => ({
       values: c.values,
       price: parsePrice(state.prices[c.key] ?? '') ?? 0,
-      stock: parseQty(state.stocks[c.key] ?? '') ?? 0,
+      stock: withStock ? (parseQty(state.stocks[c.key] ?? '') ?? 0) : 0,
     })),
   }
 }

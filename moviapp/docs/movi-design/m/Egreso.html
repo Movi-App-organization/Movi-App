@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Egreso mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p,fieldset,legend{margin:0}
+fieldset{border:0;padding:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.inp{height:50px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 44px;font:400 16px 'Inter',sans-serif;background:#fff;color:#0F172A;transition:border-color 150ms,box-shadow 150ms}
+.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}.inp::placeholder{color:#64748B}
+.step{display:inline-flex;align-items:center;border:1px solid #E2E8F0;border-radius:12px;height:44px;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.step button{width:44px;height:42px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#334155;border-radius:11px;transition:background-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.step button:active{transform:scale(.85);background:#F1F5F9}
+.opt{height:46px;border-radius:12px;border:1px solid;display:flex;align-items:center;justify-content:center;font:600 14px 'Inter',sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms,color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.opt:active{transform:scale(.96)}
+.cta{height:52px;border:0;border-radius:12px;background:#15803D;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px 'Inter',sans-serif;text-decoration:none;cursor:pointer;transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms}
+.cta:active{transform:scale(.97);background:#166534}
+.cta[disabled]{background:#E2E8F0;color:#64748B;cursor:not-allowed;transform:none}
+.back,.del{transition:background-color 150ms,transform 150ms}.back:active{transform:scale(.92);background:#F1F5F9}.del:active{transform:scale(.85);background:#FEF2F2}
+.lnk svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.lnk:active svg{transform:rotate(90deg)}
+.res{transition:background-color 150ms}.res:active{background:#F8FAFF}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+@keyframes itemIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.item{animation:itemIn 220ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.drop{transform-origin:top center;animation:drop 150ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake 320ms cubic-bezier(.2,.8,.2,1)}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:{{ rootH }};background:#F7F9FC;display:flex;flex-direction:column;overflow:hidden;position:relative">
+  <sc-if value="{{ showHeader }}" hint-placeholder-val="{{ true }}">
+  <header style="flex:none;background:#fff;border-bottom:1px solid #E2E8F0;padding:8px 16px 14px;display:flex;flex-direction:column;gap:10px;min-height:{{ headMinH }}">
+    <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:4px;margin-left:-10px"><a href="/m/Inicio.dc.html" class="back" aria-label="Volver" style="width:44px;height:44px;border-radius:12px;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><p style="flex:1;font-size:17px;font-weight:700">Egreso de stock</p></div></sc-if>
+    <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ true }}">
+    <div style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:13px;top:15px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label for="me-q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar producto</label><input id="me-q" class="inp" value="{{ query }}" placeholder="Buscá el producto a descontar" onFocus="{{ openDrop }}" style="border-color:{{ qBd }};box-shadow:{{ qSh }}">
+      <sc-if value="{{ dropOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="drop" role="listbox" aria-label="Resultados" style="position:absolute;left:0;right:0;top:56px;z-index:3;background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:6px">
+        <sc-for list="{{ results }}" as="r" hint-placeholder-count="3"><button class="res" role="option" onClick="{{ r.add }}" style="width:100%;min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;background:transparent;border-radius:10px;text-align:left;font:inherit;color:inherit;cursor:pointer"><span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:600">{{ r.name }}</span><span class="mono" style="display:block;color:#64748B">{{ r.code }} · {{ r.stockLabel }}</span></span><span style="font-size:13px;font-weight:600;color:#1D4FD8">Agregar</span></button></sc-for>
+      </div>
+      </sc-if>
+    </div>
+    </sc-if>
+  </header>
+  </sc-if>
+  <sc-if value="{{ showBody }}" hint-placeholder-val="{{ true }}">
+  <main style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+    <sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:12px">
+    <sc-for list="{{ items }}" as="it" hint-placeholder-count="2">
+      <div class="item" style="background:#fff;border:1px solid {{ it.cbd }};border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;gap:10px"><div><p style="font-size:14.5px;font-weight:600">{{ it.name }}</p><p class="mono" style="color:#64748B">{{ it.code }}</p></div><button class="del" aria-label="Quitar {{ it.name }}" onClick="{{ it.del }}" style="width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:#DC2626;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><p class="num" style="font-size:13px;color:#64748B">Disponible {{ it.stock }}</p><div class="step {{ it.shake }}" style="border-color:{{ it.bd }};box-shadow:{{ it.sh }}"><button aria-label="Restar" onClick="{{ it.dec }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span class="num" style="width:36px;text-align:center;font-weight:700;font-size:16px;color:{{ it.qc }}">{{ it.q }}</span><button aria-label="Sumar" onClick="{{ it.inc }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+        <sc-if value="{{ it.over }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-size:13px;color:#B91C1C">Supera el stock disponible ({{ it.stock }} u.). Bajala para continuar.</p></sc-if>
+      </div>
+    </sc-for>
+    <sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}"><div style="width:100%;padding:30px 20px;background:#fff;border:1px solid #E2E8F0;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center"><span style="width:48px;height:48px;border-radius:14px;background:#F1F5F9;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></span><p style="width:100%;font-size:14.5px;font-weight:700">Todavía no agregaste productos</p><p style="max-width:260px;font-size:13px;line-height:1.45;color:#64748B">Buscá el producto que sale del stock y elegí cuántas unidades.</p></div></sc-if>
+    </div></sc-if>
+    <sc-if value="{{ showMotivo }}" hint-placeholder-val="{{ true }}">
+    <fieldset style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+      <legend style="font-size:15px;font-weight:700;padding:0;margin-bottom:10px;float:left;width:100%">Motivo <span style="color:#B91C1C">*</span></legend>
+      <div role="radiogroup" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px;clear:both">
+        <sc-for list="{{ reasons }}" as="r" hint-placeholder-count="4"><button class="opt" role="radio" aria-checked="{{ r.on }}" onClick="{{ r.pick }}" style="border-color:{{ r.bd }};background:{{ r.bg }};color:{{ r.fg }};border-width:{{ r.bw }}">{{ r.label }}</button></sc-for>
+      </div>
+      <label for="me-det" style="font-size:14px;font-weight:600;color:#334155;margin-top:4px">Detalle (opcional)</label>
+      <input id="me-det" class="inp" value="{{ detail }}" placeholder="Ej.: se rompió en el probador" style="padding-left:14px;height:48px">
+    </fieldset>
+    </sc-if>
+  </main>
+  </sc-if>
+  <sc-if value="{{ showPie }}" hint-placeholder-val="{{ true }}">
+  <footer style="flex:none;background:#fff;border-top:1px solid #E2E8F0;padding:12px 16px 28px;display:flex;flex-direction:column;gap:10px">
+    <sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;color:#475569">{{ reasonLabel }}</span><span class="num" style="font-size:22px;font-weight:800">−{{ units }} u.</span></div>
+    <sc-if value="{{ canConfirm }}" hint-placeholder-val="{{ true }}"><button class="cta" onClick="{{ confirm }}">Confirmar egreso</button></sc-if>
+    <sc-if value="{{ cantConfirm }}" hint-placeholder-val="{{ false }}"><button class="cta" disabled="disabled">Confirmar egreso</button><p style="font-size:12.5px;color:{{ hintColor }};text-align:center">{{ blockHint }}</p></sc-if>
+    </sc-if>
+    <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:#ECFDF3;border:1px solid #A6F4C5"><svg class="ring" width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#15803D"/><path class="chk" d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div style="flex:1"><p style="font-weight:700;color:#166534">Egreso E-0013 registrado</p><p class="num" style="font-size:12.5px;color:#15803D">{{ doneSub }}</p></div></div><a href="/m/Movimiento.dc.html" class="cta" style="background:#2563EB">Ver movimiento</a></sc-if>
+  </footer>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"empty":{"editor":"boolean","default":false},"over":{"editor":"boolean","default":false},"open":{"editor":"boolean","default":false},"done":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","encabezado","buscador","lista","motivo","pie"],"default":""},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const empty = this.props.empty ?? false;
+    const overP = this.props.over ?? false;
+    const only = this.props.only ?? '';
+    const full = !only;
+    const list = s.list || (empty ? [] : [{ id: 'a', name: 'Medias pack ×3 · Surtido', code: 'MED-008-UN-SUR', stock: 30, q: 2 }, { id: 'b', name: 'Remera básica · XL · Blanco', code: 'REM-001-XL-BLA', stock: 3, q: overP ? 5 : 2 }]);
+    const reason = s.reason !== undefined ? s.reason : (empty ? '' : 'Rotura');
+    const upd = (id, d) => this.setState({ list: list.map(x => x.id === id ? Object.assign({}, x, { q: Math.max(1, x.q + d) }) : x) });
+    const over = list.some(x => x.q > x.stock);
+    const pool = [{ id: 'p2', name: 'Remera básica · M · Negro', code: 'REM-001-M-NEG', stock: 9 }, { id: 'p3', name: 'Riñonera urbana · Negro', code: 'RIN-006-UN-NEG', stock: 7 }, { id: 'p4', name: 'Bolso tote lona · Crudo', code: 'BOL-009-UN-CRU', stock: 9 }];
+    const dropOpen = s.drop !== undefined ? s.drop : (this.props.open ?? false);
+    const ready = list.length > 0 && !!reason && !over;
+    const done = ready && (!!s.done || (this.props.done ?? false));
+    const units = list.reduce((a, x) => a + x.q, 0);
+    return {
+      rootH: full ? '844px' : 'auto', headMinH: only === 'buscador' && dropOpen ? '260px' : '0',
+      showHeader: full || only === 'encabezado' || only === 'buscador', showHead: full || only === 'encabezado', showSearch: full || only === 'buscador',
+      showBody: full || only === 'lista' || only === 'motivo', showList: full || only === 'lista', showMotivo: full || only === 'motivo', showPie: full || only === 'pie',
+      query: dropOpen ? 'remera' : '', dropOpen, qBd: dropOpen ? '#2563EB' : '#E2E8F0', qSh: dropOpen ? '0 0 0 3px #DBE7FE' : 'none',
+      openDrop: () => this.setState({ drop: true }),
+      results: pool.map(r => ({ name: r.name, code: r.code, stockLabel: 'disp. ' + r.stock, add: () => { if (!list.find(x => x.code === r.code)) this.setState({ list: [{ id: r.id, name: r.name, code: r.code, stock: r.stock, q: 1 }].concat(list), drop: false }); else this.setState({ drop: false }); } })),
+      items: list.map(x => { const ov = x.q > x.stock; return { name: x.name, code: x.code, stock: x.stock, q: x.q, over: ov, cbd: ov ? '#FECACA' : '#E2E8F0', bd: ov ? '#DC2626' : '#E2E8F0', sh: ov ? '0 0 0 3px #FEE2E2' : 'none', qc: ov ? '#B91C1C' : '#0F172A', shake: ov ? 'shake' : '', inc: () => upd(x.id, 1), dec: () => upd(x.id, -1), del: () => this.setState({ list: list.filter(y => y.id !== x.id) }) }; }),
+      noItems: list.length === 0,
+      reasons: ['Pérdida', 'Rotura', 'Uso interno', 'Otro'].map(r => { const on = r === reason; return { label: r, on: on ? 'true' : 'false', pick: () => this.setState({ reason: r }), bd: on ? '#2563EB' : '#E2E8F0', bw: on ? '2px' : '1px', bg: on ? '#EFF5FF' : '#FFFFFF', fg: on ? '#1D4FD8' : '#334155' }; }),
+      detail: empty ? '' : 'Se rompió en el probador',
+      reasonLabel: reason || 'Sin motivo', units,
+      canConfirm: ready, cantConfirm: !ready,
+      blockHint: over ? 'Corregí las cantidades marcadas en rojo.' : list.length === 0 ? 'Agregá al menos un producto.' : 'Elegí el motivo del egreso.',
+      hintColor: over ? '#B91C1C' : '#64748B',
+      done, notDone: !done, doneSub: '18:40 · −' + units + ' unidades',
+      confirm: () => { if (ready) this.setState({ done: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

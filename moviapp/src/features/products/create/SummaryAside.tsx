@@ -11,7 +11,7 @@ function Row({ label, children, mono = false }: { label: string; children: strin
 }
 
 /** Resumen lateral (solo desktop): se actualiza en vivo, "—" en lo que falta. */
-export function SummaryAside({ summary }: { summary: WizardSummary }) {
+export function SummaryAside({ summary, withStock }: { summary: WizardSummary; withStock: boolean }) {
   return (
     <Reveal
       index={3}
@@ -26,7 +26,7 @@ export function SummaryAside({ summary }: { summary: WizardSummary }) {
         </Row>
         <Row label="Atributos">{summary.attributes}</Row>
         <Row label="Variantes">{summary.variants}</Row>
-        <Row label="Unidades">{summary.units}</Row>
+        {withStock && <Row label="Unidades">{summary.units}</Row>}
       </dl>
       <p className="border-t border-ink-100 pt-3 text-[12.5px] leading-normal text-text-muted">
         Formato de código: <span className="font-mono">BASE-TALLE-COLOR</span> (3 letras del color).

@@ -1,5 +1,4 @@
 import {
-  ArrowDownToLine,
   ArrowUpFromLine,
   RotateCcw,
   Trash2,
@@ -19,6 +18,7 @@ import { ProductCreatePage } from '../pages/ProductCreatePage'
 import { ProductDetailPage } from '../pages/ProductDetailPage'
 import { ProductEditPage } from '../pages/ProductEditPage'
 import { ProductsPage } from '../pages/ProductsPage'
+import { StockInPage } from '../pages/StockInPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -36,10 +36,7 @@ export const router = createBrowserRouter([
           { path: 'productos/:id/editar', element: <ProductEditPage /> },
           { path: 'movimientos', element: <ComingSoonPage icon={Activity} title="Movimientos" /> },
           { path: 'movimientos/:id', element: <ComingSoonPage icon={Activity} title="Detalle de movimiento" /> },
-          {
-            path: 'ingreso',
-            element: <ComingSoonPage icon={ArrowDownToLine} title="Ingreso" />,
-          },
+          { path: 'ingreso', element: <StockInPage /> },
           {
             path: 'devoluciones',
             element: <ComingSoonPage icon={RotateCcw} title="Devolución / cambio" />,

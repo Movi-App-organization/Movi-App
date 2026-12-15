@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ingreso mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p,fieldset,legend{margin:0}
+fieldset{border:0;padding:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.inp{height:50px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 44px;font:400 16px 'Inter',sans-serif;background:#fff;color:#0F172A;transition:border-color 150ms,box-shadow 150ms}
+.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}.inp::placeholder{color:#64748B}
+.step{display:inline-flex;align-items:center;border:1px solid #E2E8F0;border-radius:12px;height:44px;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.step button{width:44px;height:42px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#334155;border-radius:11px;transition:background-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.step button:active{transform:scale(.85);background:#F1F5F9}
+.opt{height:46px;border-radius:12px;border:1px solid;display:flex;align-items:center;justify-content:center;font:600 14px 'Inter',sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms,color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.opt:active{transform:scale(.96)}
+.cta{height:52px;border:0;border-radius:12px;background:#15803D;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px 'Inter',sans-serif;text-decoration:none;cursor:pointer;transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms}
+.cta:active{transform:scale(.97);background:#166534}
+.cta[disabled]{background:#E2E8F0;color:#64748B;cursor:not-allowed;transform:none}
+.back,.del{transition:background-color 150ms,transform 150ms}.back:active{transform:scale(.92);background:#F1F5F9}.del:active{transform:scale(.85);background:#FEF2F2}
+.lnk svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.lnk:active svg{transform:rotate(90deg)}
+.res{transition:background-color 150ms}.res:active{background:#F8FAFF}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+@keyframes itemIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.item{animation:itemIn 220ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.drop{transform-origin:top center;animation:drop 150ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake 320ms cubic-bezier(.2,.8,.2,1)}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:{{ rootH }};background:#F7F9FC;display:flex;flex-direction:column;overflow:hidden;position:relative">
+  <sc-if value="{{ showHeader }}" hint-placeholder-val="{{ true }}">
+  <header style="flex:none;background:#fff;border-bottom:1px solid #E2E8F0;padding:8px 16px 14px;display:flex;flex-direction:column;gap:10px;min-height:{{ headMinH }}">
+    <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:4px;margin-left:-10px"><a href="/m/Inicio.dc.html" class="back" aria-label="Volver" style="width:44px;height:44px;border-radius:12px;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><p style="flex:1;font-size:17px;font-weight:700">Ingreso de productos</p></div></sc-if>
+    <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ true }}">
+    <div style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:13px;top:15px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label for="mi-q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar producto</label><input id="mi-q" class="inp" value="{{ query }}" placeholder="Buscá o escaneá un producto" onFocus="{{ openDrop }}" style="border-color:{{ qBd }};box-shadow:{{ qSh }}">
+      <sc-if value="{{ dropOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="drop" role="listbox" aria-label="Resultados" style="position:absolute;left:0;right:0;top:56px;z-index:3;background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:6px">
+        <sc-for list="{{ results }}" as="r" hint-placeholder-count="3"><button class="res" role="option" onClick="{{ r.add }}" style="width:100%;min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;background:transparent;border-radius:10px;text-align:left;font:inherit;color:inherit;cursor:pointer"><span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:600">{{ r.name }}</span><span class="mono" style="display:block;color:#64748B">{{ r.code }} · {{ r.stockLabel }}</span></span><span style="font-size:13px;font-weight:600;color:#1D4FD8">Sumar</span></button></sc-for>
+      </div>
+      </sc-if>
+    </div>
+    <a href="/m/RegistrarProducto.dc.html" class="lnk" style="font-size:14px;font-weight:600;color:#1D4FD8;text-decoration:none;display:flex;align-items:center;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Crear producto nuevo sin salir</a>
+    </sc-if>
+  </header>
+  </sc-if>
+  <sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}">
+  <main style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ items }}" as="it" hint-placeholder-count="4">
+      <div class="item" style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;gap:10px"><div><p style="font-size:14.5px;font-weight:600">{{ it.name }} <sc-if value="{{ it.isNew }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#15803D;background:#ECFDF3;border-radius:999px;padding:2px 8px;margin-left:2px">NUEVO</span></sc-if></p><p class="mono" style="color:#64748B">{{ it.code }}</p></div><button class="del" aria-label="Quitar {{ it.name }}" onClick="{{ it.del }}" style="width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:#DC2626;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><p class="num" style="font-size:13px;color:#64748B">Stock {{ it.before }} → <strong style="color:#15803D">{{ it.after }}</strong></p><div class="step"><button aria-label="Restar" onClick="{{ it.dec }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span class="num" style="width:36px;text-align:center;font-weight:700;font-size:16px">{{ it.q }}</span><button aria-label="Sumar" onClick="{{ it.inc }}" style="color:#2563EB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+      </div>
+    </sc-for>
+    <sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}"><div style="width:100%;padding:30px 20px;background:#fff;border:1px solid #E2E8F0;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center"><span style="width:48px;height:48px;border-radius:14px;background:#ECFDF3;color:#15803D;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span><p style="width:100%;font-size:14.5px;font-weight:700">Todavía no agregaste productos</p><p style="max-width:260px;font-size:13px;line-height:1.45;color:#64748B">Buscá o escaneá un producto para sumarlo al ingreso.</p></div></sc-if>
+  </main>
+  </sc-if>
+  <sc-if value="{{ showPie }}" hint-placeholder-val="{{ true }}">
+  <footer style="flex:none;background:#fff;border-top:1px solid #E2E8F0;padding:12px 16px 28px;display:flex;flex-direction:column;gap:10px">
+    <sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="num" style="font-size:14px;color:#475569">{{ count }} productos</span><span class="num" style="font-size:22px;font-weight:800;color:{{ unitsColor }}">+{{ units }} u.</span></div>
+    <sc-if value="{{ canFinish }}" hint-placeholder-val="{{ true }}"><button class="cta" onClick="{{ finish }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Finalizar ingreso</button></sc-if>
+    <sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}"><button class="cta" disabled="disabled">Finalizar ingreso</button></sc-if>
+    </sc-if>
+    <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:#ECFDF3;border:1px solid #A6F4C5"><svg class="ring" width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#15803D"/><path class="chk" d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div style="flex:1"><p style="font-weight:700;color:#166534">Ingreso I-0058 registrado</p><p class="num" style="font-size:12.5px;color:#15803D">{{ doneSub }}</p></div></div><a href="/m/Movimiento.dc.html" class="cta" style="background:#2563EB">Ver movimiento</a></sc-if>
+  </footer>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"empty":{"editor":"boolean","default":false},"open":{"editor":"boolean","default":false},"done":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","encabezado","buscador","lista","pie"],"default":""},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const empty = this.props.empty ?? false;
+    const only = this.props.only ?? '';
+    const full = !only;
+    const list = s.list || (empty ? [] : [
+      { id: 'a', name: 'Remera básica · S · Blanco', code: 'REM-001-S-BLA', before: 0, q: 12 },
+      { id: 'b', name: 'Gorra trucker · Negro', code: 'GOR-002-UN-NEG', before: 2, q: 10 },
+      { id: 'c', name: 'Buzo oversize frisa · M · Negro', code: 'BUZ-010-M-NEG', before: 0, q: 6, isNew: true },
+      { id: 'd', name: 'Cinturón cuero · 95 · Marrón', code: 'CIN-007-95-MAR', before: 0, q: 4 }
+    ]);
+    const upd = (id, d) => this.setState({ list: list.map(x => x.id === id ? Object.assign({}, x, { q: Math.max(1, x.q + d) }) : x) });
+    const pool = [
+      { id: 'r1', name: 'Campera rompeviento · M · Verde', code: 'CAM-005-M-VER', stock: 4 },
+      { id: 'r2', name: 'Campera rompeviento · L · Verde', code: 'CAM-005-L-VER', stock: 3 },
+      { id: 'r3', name: 'Campera rompeviento · M · Negro', code: 'CAM-005-M-NEG', stock: 2 }
+    ];
+    const dropOpen = s.drop !== undefined ? s.drop : (this.props.open ?? false);
+    const units = list.reduce((a, x) => a + x.q, 0);
+    const done = list.length > 0 && (!!s.done || (this.props.done ?? false));
+    return {
+      rootH: full ? '844px' : 'auto', headMinH: only === 'buscador' && dropOpen ? '300px' : '0',
+      showHeader: full || only === 'encabezado' || only === 'buscador', showHead: full || only === 'encabezado', showSearch: full || only === 'buscador',
+      showList: full || only === 'lista', showPie: full || only === 'pie',
+      query: dropOpen ? 'campera' : '', dropOpen, qBd: dropOpen ? '#2563EB' : '#E2E8F0', qSh: dropOpen ? '0 0 0 3px #DBE7FE' : 'none',
+      openDrop: () => this.setState({ drop: true }),
+      results: pool.map(r => ({ name: r.name, code: r.code, stockLabel: 'stock ' + r.stock, add: () => { const ex = list.find(x => x.id === r.id); if (ex) upd(r.id, 1); else this.setState({ list: [{ id: r.id, name: r.name, code: r.code, before: r.stock, q: 1 }].concat(list), drop: false }); } })),
+      items: list.map(x => ({ name: x.name, code: x.code, before: x.before, after: x.before + x.q, q: x.q, isNew: !!x.isNew, inc: () => upd(x.id, 1), dec: () => upd(x.id, -1), del: () => this.setState({ list: list.filter(y => y.id !== x.id) }) })),
+      count: list.length, units, unitsColor: units ? '#15803D' : '#64748B', noItems: list.length === 0, canFinish: list.length > 0,
+      done, notDone: !done, doneSub: '18:31 · +' + units + ' unidades',
+      finish: () => this.setState({ done: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

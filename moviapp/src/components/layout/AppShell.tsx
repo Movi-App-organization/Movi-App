@@ -13,7 +13,10 @@ export function AppShell() {
   // Registrar y Editar son pantallas de foco: barra propia arriba, footer propio y sin barra inferior en mobile.
   const isCreate = useMatch('/productos/nuevo') !== null
   const isEdit = useMatch('/productos/:id/editar') !== null
-  const focusMode = isCreate || isEdit
+  const isStockIn = useMatch('/ingreso') !== null
+  const isStockOut = useMatch('/egreso') !== null
+  const isStock = isStockIn || isStockOut
+  const focusMode = isCreate || isEdit || isStock
   const ownHeader = focusMode || (productMatch !== null && productMatch.params.id !== 'nuevo')
 
   return (

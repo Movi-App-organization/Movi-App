@@ -43,6 +43,18 @@
   60% { opacity: 1; transform: scale(1.08); }
   100% { transform: scale(1); }
 }
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes item-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes flash {
+  from { background-color: var(--color-success-50); }
+  to { background-color: var(--bg-surface); }
+}
 @keyframes shimmer {
   from { transform: translateX(-100%); }
   to { transform: translateX(100%); }
@@ -72,6 +84,15 @@
   animation: draw var(--dur-slow) var(--ease-out) 200ms both;
 }
 .mod-pop { animation: mod-pop var(--dur-base) var(--ease-spring) both; }
+
+/* Stock: desplegable del buscador y ítem agregado (entra desde arriba; en Ingreso, con destello verde) */
+.drop { transform-origin: top center; animation: drop var(--dur-fast) var(--ease-out) both; }
+.item-in { animation: item-in var(--dur-base) var(--ease-out) both; }
+.item-in.item-flash {
+  animation:
+    item-in var(--dur-base) var(--ease-out) both,
+    flash 800ms ease-out var(--dur-base) both;
+}
 
 /* Skeleton con shimmer de 1,4 s */
 .skeleton {
@@ -198,6 +219,25 @@
   .vcard { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast), border-color var(--dur-fast); }
   .vcard:active { transform: scale(0.98); }
 
+  /* Stock: −/+ y quitar con scale al presionar, resultado que se corre, botón final que sube */
+  .step-btn,
+  .del-btn { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast); }
+  .step-btn:active,
+  .del-btn:active { transform: scale(0.85); }
+  .res .res-add { transition: transform var(--dur-fast) var(--ease-out); }
+  .res:hover .res-add,
+  .res[aria-selected='true'] .res-add { transform: translateX(-2px); }
+  .opt { transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast), background-color var(--dur-fast); }
+  .opt:active { transform: scale(0.97); }
+  .cta-up { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast), background-color var(--dur-fast); }
+  .cta-up:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--color-success-700) 30%, transparent);
+  }
+  .cta-up:not(:disabled):active { transform: scale(0.97); box-shadow: none; }
+  .cta-up .cta-ic { transition: transform var(--dur-base) var(--ease-spring); }
+  .cta-up:not(:disabled):hover .cta-ic { transform: scale(1.15); }
+
   /* Tarjetas de producto y chips */
   .press:active { transform: scale(0.98); }
   .chip { transition: transform var(--dur-fast) var(--ease-out); }
@@ -215,6 +255,9 @@
   .pop-in,
   .sheet-in,
   .step-in,
+  .drop,
+  .item-in,
+  .item-in.item-flash,
   .shake,
   .ring-in,
   .chk-draw,

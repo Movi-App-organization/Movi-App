@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Egreso de stock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;background:#F7F9FC;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p,fieldset,legend{margin:0}
+fieldset{border:0;padding:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;font:600 14px/1 'Inter',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 150ms cubic-bezier(.2,.8,.2,1),border-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1),box-shadow 150ms}
+.btn:active{transform:scale(.97);box-shadow:none}
+.btn[disabled]{background:#E2E8F0;color:#64748B;border-color:#E2E8F0;cursor:not-allowed;transform:none;box-shadow:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.b-ok{background:#15803D;color:#fff}.b-ok:not([disabled]):hover{background:#166534;transform:translateY(-1px);box-shadow:0 6px 16px rgba(21,128,61,.3)}
+.b-sec{background:#fff;color:#0F172A;border-color:#E2E8F0}.b-sec:hover{background:#F7F9FC;border-color:#BFD4FE}
+.b-gho{background:transparent;color:#334155}.b-gho:hover{background:#EEF2F7}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.inp{height:46px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 44px;font:400 15px 'Inter',sans-serif;color:#0F172A;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.inp:hover{border-color:#BFD4FE}.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}
+.inp::placeholder{color:#64748B}
+.step{display:inline-flex;align-items:center;border:1px solid;border-radius:10px;height:36px;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.step button{width:34px;height:34px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#334155;border-radius:9px;transition:background-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.step button:hover{background:#F1F5F9}.step button:active{transform:scale(.85)}
+.del{transition:background-color 150ms,transform 150ms}.del:hover{background:#FEF2F2}.del:active{transform:scale(.85)}
+.opt{display:flex;align-items:center;gap:10px;padding:14px;border-radius:12px;border:1px solid;cursor:pointer;font-size:14px;font-weight:600;transition:border-color 150ms,background-color 150ms,color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.opt:hover{border-color:#BFD4FE}.opt:active{transform:scale(.97)}
+.res{transition:background-color 150ms}.res:hover{background:#F8FAFF}
+.res .add{transition:transform 150ms cubic-bezier(.2,.8,.2,1)}.res:hover .add{transform:translateX(-2px)}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake 320ms cubic-bezier(.2,.8,.2,1)}
+@keyframes itemIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.item{animation:itemIn 220ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.drop{transform-origin:top center;animation:drop 150ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes in-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:in-up 220ms cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:40ms}.d2{animation-delay:80ms}.d3{animation-delay:120ms}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important;transition:background-color 120ms!important}}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:{{ rootMinH }};background:#F7F9FC">
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}"><dc-import name="Sidebar" active="egreso" hint-size="248px,1000px"></dc-import></sc-if>
+  <main style="flex:999 1 560px;min-width:0;padding:{{ mainPad }};display:flex;flex-direction:column;gap:20px;max-width:1240px">
+    <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}">
+    <header class="enter"><h1 style="font-size:26px;font-weight:700;letter-spacing:-.02em">Egreso de stock</h1><p style="font-size:14px;color:#64748B;margin-top:4px">Salidas que no son ventas: pérdidas, roturas o uso interno. El sistema verifica el stock antes de descontar.</p></header>
+    </sc-if>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <sc-if value="{{ showLeft }}" hint-placeholder-val="{{ true }}">
+      <div style="flex:3 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ true }}">
+        <div class="enter d1" style="position:relative;min-height:{{ searchH }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:14px;top:13px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <label for="e-q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar producto</label>
+          <input id="e-q" class="inp" value="{{ query }}" placeholder="Buscá el producto a descontar por código o referencia" onFocus="{{ openDrop }}" style="border-color:{{ qBd }};box-shadow:{{ qSh }}">
+          <sc-if value="{{ dropOpen }}" hint-placeholder-val="{{ false }}">
+          <div class="card drop" role="listbox" aria-label="Resultados" style="position:absolute;left:0;right:0;top:52px;z-index:2;box-shadow:0 8px 24px rgba(15,23,42,.1);padding:6px">
+            <sc-for list="{{ results }}" as="r" hint-placeholder-count="3">
+              <button class="res" role="option" onClick="{{ r.add }}" style="width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;background:transparent;border-radius:10px;cursor:pointer;text-align:left;font:inherit;color:inherit">
+                <div style="flex:1"><p style="font-size:14px;font-weight:600">{{ r.name }}</p><p class="mono" style="color:#64748B;font-size:12px">{{ r.code }}</p></div>
+                <span class="num" style="font-size:13px;color:#64748B">Disponible {{ r.stock }}</span>
+                <span class="add" style="font-size:13px;font-weight:600;color:#1D4FD8">Agregar</span>
+              </button>
+            </sc-for>
+          </div>
+          </sc-if>
+        </div>
+        </sc-if>
+        <sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}">
+        <section class="card enter d2" style="overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #EEF2F7"><h2 style="font-size:16px;font-weight:700">Productos a descontar</h2><span class="num" style="font-size:13px;color:#64748B">{{ units }} unidades</span></div>
+          <sc-for list="{{ items }}" as="it" hint-placeholder-count="3">
+            <div class="item" style="padding:12px 18px;border-bottom:1px solid #EEF2F7;background:{{ it.rowBg }}">
+              <div style="display:flex;align-items:center;gap:14px">
+                <div style="flex:1;min-width:0"><p style="font-size:14px;font-weight:600">{{ it.name }}</p><p class="mono" style="color:#64748B;font-size:12px">{{ it.code }}</p></div>
+                <p class="num" style="font-size:13px;color:#64748B">Disponible {{ it.stock }}</p>
+                <div class="step {{ it.shake }}" style="border-color:{{ it.bd }};box-shadow:{{ it.sh }}"><button aria-label="Restar" onClick="{{ it.dec }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span class="num" style="width:36px;text-align:center;font-weight:700;color:{{ it.qc }}">{{ it.q }}</span><button aria-label="Sumar" onClick="{{ it.inc }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+                <button class="del" aria-label="Quitar {{ it.name }}" onClick="{{ it.del }}" style="width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:#DC2626;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+              </div>
+              <sc-if value="{{ it.over }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-size:12.5px;color:#B91C1C;margin-top:8px;display:flex;gap:6px;align-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>La cantidad supera el stock disponible ({{ it.stock }} u.). Bajala para continuar.</p></sc-if>
+            </div>
+          </sc-for>
+          <sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+              <span style="width:52px;height:52px;border-radius:14px;background:#F1F5F9;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></span>
+              <p style="font-size:15px;font-weight:700">Todavía no agregaste productos</p>
+              <p style="font-size:13.5px;color:#64748B;max-width:360px">Buscá el producto que sale del stock y elegí cuántas unidades descontar.</p>
+            </div>
+          </sc-if>
+        </section>
+        </sc-if>
+        <sc-if value="{{ showMotivo }}" hint-placeholder-val="{{ true }}">
+        <section class="card enter d3" style="padding:20px;display:flex;flex-direction:column;gap:14px">
+          <fieldset style="display:flex;flex-direction:column;gap:12px">
+            <legend style="font-size:15px;font-weight:700;margin-bottom:12px">Motivo <span style="color:#B91C1C">*</span></legend>
+            <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:10px">
+              <sc-for list="{{ reasons }}" as="r" hint-placeholder-count="4">
+                <label class="opt" style="border-color:{{ r.bd }};background:{{ r.bg }};color:{{ r.fg }}"><input type="radio" name="motivo" checked="{{ r.on }}" onChange="{{ r.pick }}" style="accent-color:#2563EB;width:16px;height:16px;margin:0">{{ r.label }}</label>
+              </sc-for>
+            </div>
+          </fieldset>
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="e-det" style="font-size:13px;font-weight:600;color:#334155">Detalle (opcional)</label><input id="e-det" class="inp" value="{{ detail }}" placeholder="Ej.: se descosieron en el probador" style="padding-left:14px;height:42px;font-size:14px"></div>
+        </section>
+        </sc-if>
+      </div>
+      </sc-if>
+      <sc-if value="{{ showResumen }}" hint-placeholder-val="{{ true }}">
+      <aside class="card enter d3" style="flex:1 1 300px;min-width:0;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <h2 style="font-size:16px;font-weight:700">Resumen</h2>
+        <div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:#64748B">Motivo</span><span style="font-weight:600">{{ reasonLabel }}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;border-top:1px solid #EEF2F7;padding-top:12px"><span style="font-weight:600">Unidades que salen</span><span class="num" style="font-weight:800;font-size:22px">−{{ units }}</span></div>
+        <sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ canConfirm }}" hint-placeholder-val="{{ true }}"><button class="btn b-ok" onClick="{{ confirm }}" style="height:48px;font-size:15px;width:100%">Confirmar egreso</button></sc-if>
+          <sc-if value="{{ cantConfirm }}" hint-placeholder-val="{{ false }}"><button class="btn" disabled="disabled" style="height:48px;font-size:15px;width:100%">Confirmar egreso</button><p style="font-size:12.5px;color:{{ hintColor }};text-align:center">{{ blockHint }}</p></sc-if>
+          <a href="/d/Inicio.dc.html" class="btn b-gho" style="width:100%">Cancelar</a>
+        </sc-if>
+        <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;border-radius:12px;background:#ECFDF3;text-align:center">
+            <svg class="ring" width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#15803D"/><path class="chk" d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <p style="font-weight:700;color:#166534">Egreso E-0013 registrado</p>
+            <p class="num" style="font-size:13px;color:#15803D">26/11/2026 · 18:40 · −{{ units }} unidades</p>
+            <a href="/d/Movimiento.dc.html" class="btn b-sec" style="height:36px;font-size:13px">Ver movimiento</a>
+          </div>
+        </sc-if>
+      </aside>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"empty":{"editor":"boolean","default":false},"over":{"editor":"boolean","default":false},"open":{"editor":"boolean","default":false},"done":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","encabezado","buscador","lista","motivo","resumen"],"default":""},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const empty = this.props.empty ?? false;
+    const overP = this.props.over ?? false;
+    const only = this.props.only ?? '';
+    const full = !only;
+    const base = empty ? [] : [
+      { id: 'a', name: 'Medias pack ×3 · Surtido', code: 'MED-008-UN-SUR', stock: 30, q: 2 },
+      { id: 'b', name: 'Remera básica algodón · XL · Blanco', code: 'REM-001-XL-BLA', stock: 3, q: overP ? 5 : 2 },
+      { id: 'c', name: 'Bolso tote lona · Crudo', code: 'BOL-009-UN-CRU', stock: 9, q: 1 }
+    ];
+    const list = s.list || base;
+    const reason = s.reason !== undefined ? s.reason : (empty ? '' : 'Rotura');
+    const upd = (id, d) => this.setState({ list: list.map(x => x.id === id ? Object.assign({}, x, { q: Math.max(1, x.q + d) }) : x) });
+    const over = list.some(x => x.q > x.stock);
+    const pool = [
+      { id: 'p1', name: 'Medias pack ×3 · Surtido', code: 'MED-008-UN-SUR', stock: 30 },
+      { id: 'p2', name: 'Remera básica algodón · M · Negro', code: 'REM-001-M-NEG', stock: 9 },
+      { id: 'p3', name: 'Riñonera urbana · Negro', code: 'RIN-006-UN-NEG', stock: 7 }
+    ];
+    const dropOpen = s.drop !== undefined ? s.drop : (this.props.open ?? false);
+    const ready = list.length > 0 && !!reason && !over;
+    const done = ready && (!!s.done || (this.props.done ?? false));
+    return {
+      full, rootMinH: full ? '1000px' : '0', mainPad: full ? '28px 36px 40px' : '24px',
+      showHead: full || only === 'encabezado', showLeft: full || only === 'buscador' || only === 'lista' || only === 'motivo',
+      showSearch: full || only === 'buscador', showList: full || only === 'lista', showMotivo: full || only === 'motivo', showResumen: full || only === 'resumen',
+      query: dropOpen ? 'remera' : '', dropOpen, searchH: only === 'buscador' && dropOpen ? '290px' : '0',
+      qBd: dropOpen ? '#2563EB' : '#E2E8F0', qSh: dropOpen ? '0 0 0 3px #DBE7FE' : 'none',
+      openDrop: () => this.setState({ drop: true }),
+      results: pool.map(r => ({ name: r.name, code: r.code, stock: r.stock, add: () => { if (!list.find(x => x.code === r.code)) this.setState({ list: [{ id: r.id, name: r.name, code: r.code, stock: r.stock, q: 1 }].concat(list), drop: false }); else this.setState({ drop: false }); } })),
+      items: list.map(x => { const ov = x.q > x.stock; return { name: x.name, code: x.code, stock: x.stock, q: x.q, over: ov,
+        rowBg: ov ? '#FFFAFA' : '#FFFFFF', bd: ov ? '#DC2626' : '#E2E8F0', sh: ov ? '0 0 0 3px #FEE2E2' : 'none', qc: ov ? '#B91C1C' : '#0F172A', shake: ov ? 'shake' : '',
+        inc: () => upd(x.id, 1), dec: () => upd(x.id, -1), del: () => this.setState({ list: list.filter(y => y.id !== x.id) }) }; }),
+      noItems: list.length === 0,
+      reasons: ['Pérdida', 'Rotura', 'Uso interno', 'Otro'].map(r => ({ label: r, on: r === reason, pick: () => this.setState({ reason: r }),
+        bd: r === reason ? '#2563EB' : '#E2E8F0', bg: r === reason ? '#EFF5FF' : '#FFFFFF', fg: r === reason ? '#1D4FD8' : '#334155' })),
+      detail: empty ? '' : 'Se descosieron en el probador',
+      reasonLabel: reason || '—',
+      units: list.reduce((a, x) => a + x.q, 0),
+      canConfirm: ready, cantConfirm: !ready,
+      blockHint: over ? 'Corregí las cantidades marcadas en rojo.' : list.length === 0 ? 'Agregá al menos un producto.' : 'Elegí el motivo del egreso.',
+      hintColor: over ? '#B91C1C' : '#64748B',
+      done, notDone: !done,
+      confirm: () => { if (ready) this.setState({ done: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

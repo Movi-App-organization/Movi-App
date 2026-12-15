@@ -15,12 +15,13 @@ const err = (id: string, e?: string) =>
     </p>
   ) : null
 
-function ApplyAll({ dispatch }: { dispatch: (a: WizardAction) => void }) {
+function ApplyAll({ dispatch, withStock }: { dispatch: (a: WizardAction) => void; withStock: boolean }) {
   const [price, setPrice] = useState('')
   const [stock, setStock] = useState('')
   const [error, setError] = useState('')
 
   const apply = () => {
+    if (!withStock && !price.trim()) return setError('Escribí un precio para aplicar.')
     if (!price.trim() && !stock.trim()) return setError('Escribí un precio o una cantidad para aplicar.')
     if (price.trim() && parsePrice(price) === null) return setError('Precio inválido.')
     if (stock.trim() && parseQty(stock) === null) return setError('La cantidad debe ser un entero.')
@@ -49,6 +50,7 @@ function ApplyAll({ dispatch }: { dispatch: (a: WizardAction) => void }) {
             className={inputClass(Boolean(error), 'tabular-nums md:h-[42px]')}
           />
         </div>
+        {withStock && (
         <div className="flex w-20 flex-col gap-1 md:w-[140px]">
           <label htmlFor="all-stock" className="text-[12.5px] font-semibold text-ink-700 md:text-[13px]">
             <span className="md:hidden">Cant.</span>
@@ -68,6 +70,7 @@ function ApplyAll({ dispatch }: { dispatch: (a: WizardAction) => void }) {
             className={inputClass(Boolean(error), 'tabular-nums')}
           />
         </div>
+        )}
         <Button variant="secondary" onClick={apply} className="h-12 text-primary-700 md:h-10">
           <span className="md:hidden">A todas</span>
           <span className="hidden md:inline">Aplicar a todas</span>
@@ -87,11 +90,13 @@ export function StepPricing({
   categoryName,
   errors,
   dispatch,
+  withStock,
 }: {
   state: WizardState
   categoryName: string
   errors: FieldErrors
   dispatch: (a: WizardAction) => void
+  withStock: boolean
 }) {
   const desktop = useIsDesktop()
   const combos = selectedCombos(state)
@@ -130,16 +135,20 @@ export function StepPricing({
     <div className="step-in flex flex-col gap-3 md:gap-4">
       <div className="hidden md:block">
         <h2 className="text-h2 font-bold text-text">Precio y cantidad</h2>
-        <p className="mt-1 text-body-sm text-text-muted">La cantidad entra como ingreso inicial de stock.</p>
+        <p className="mt-1 text-body-sm text-text-muted">
+          {withStock
+            ? 'La cantidad entra como ingreso inicial de stock.'
+            : 'Las unidades se cargan con el ingreso, no al crear el producto.'}
+        </p>
       </div>
-      <ApplyAll dispatch={dispatch} />
+      <ApplyAll dispatch={dispatch} withStock={withStock} />
 
       {desktop ? (
         <div className="overflow-hidden rounded-xl border border-border">
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                {['Variante', 'Código', 'Precio', 'Cantidad'].map((h, i) => (
+                {(withStock ? ['Variante', 'Código', 'Precio', 'Cantidad'] : ['Variante', 'Código', 'Precio']).map((h, i) => (
                   <th
                     key={h}
                     scope="col"
@@ -156,7 +165,9 @@ export function StepPricing({
                   <td className="px-3.5 py-2.5 text-body-sm font-semibold">{c.label}</td>
                   <td className="px-3.5 py-2.5 font-mono text-[12.5px]">{previewCode(prefix, c)}</td>
                   <td className="px-3.5 py-2.5 align-top">{priceInput(c, inputClass(Boolean(errors[`price:${c.key}`]), 'tabular-nums md:h-9'))}</td>
-                  <td className="px-3.5 py-2.5 align-top">{stockInput(c, inputClass(Boolean(errors[`stock:${c.key}`]), 'tabular-nums md:h-9'))}</td>
+                  {withStock && (
+                    <td className="px-3.5 py-2.5 align-top">{stockInput(c, inputClass(Boolean(errors[`stock:${c.key}`]), 'tabular-nums md:h-9'))}</td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -172,11 +183,11 @@ export function StepPricing({
                   <p className="break-all font-mono text-[11.5px] text-text-muted">{previewCode(prefix, c)}</p>
                 </div>
                 <div className="w-[104px]">{priceInput(c, inputClass(Boolean(errors[`price:${c.key}`]), '!h-[38px] !px-2.5 !text-sm tabular-nums'))}</div>
-                <div className="w-[52px]">{stockInput(c, inputClass(Boolean(errors[`stock:${c.key}`]), '!h-[38px] !px-0 text-center !text-sm tabular-nums'))}</div>
+                {withStock && <div className="w-[52px]">{stockInput(c, inputClass(Boolean(errors[`stock:${c.key}`]), '!h-[38px] !px-0 text-center !text-sm tabular-nums'))}</div>}
               </div>
-              {(errors[`price:${c.key}`] || errors[`stock:${c.key}`]) && (
+              {(errors[`price:${c.key}`] || (withStock && errors[`stock:${c.key}`])) && (
                 <p role="alert" className="mt-1 text-[12px] text-danger-700">
-                  {[errors[`price:${c.key}`], errors[`stock:${c.key}`]].filter(Boolean).join(' ')}
+                  {[errors[`price:${c.key}`], withStock ? errors[`stock:${c.key}`] : undefined].filter(Boolean).join(' ')}
                 </p>
               )}
             </li>

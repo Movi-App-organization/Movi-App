@@ -1,0 +1,54 @@
+import { ButtonLink } from '../../../components/ui/Button'
+import { SuccessMark } from '../../products/form/SuccessMark'
+import type { StockMovementResult } from '../../../types/stock'
+
+/** Confirmado: check animado, "Ingreso I-xxxx registrado", fecha, hora y unidades, y "Ver movimiento". */
+export function ConfirmedCard({
+  noun,
+  sign,
+  result,
+  compact = false,
+}: {
+  noun: 'Ingreso' | 'Egreso'
+  sign: '+' | '−'
+  result: StockMovementResult
+  /** Mobile: tarjeta horizontal en el pie. */
+  compact?: boolean
+}) {
+  const d = new Date(result.createdAt)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const when = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  const detail = `${when} · ${sign}${result.units} ${result.units === 1 ? 'unidad' : 'unidades'}`
+  const link = `/movimientos/${result.id}`
+
+  if (compact) {
+    return (
+      <>
+        <div role="status" className="flex items-center gap-3 rounded-xl border border-success-200 bg-success-50 px-3.5 py-3">
+          <SuccessMark size={36} />
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-success-800">
+              {noun} {result.ref} registrado
+            </p>
+            <p className="text-[12.5px] tabular-nums text-success-700">{detail}</p>
+          </div>
+        </div>
+        <ButtonLink to={link} size="lg" className="w-full">
+          Ver movimiento
+        </ButtonLink>
+      </>
+    )
+  }
+  return (
+    <div role="status" className="flex flex-col items-center gap-2.5 rounded-xl bg-success-50 p-[18px] text-center">
+      <SuccessMark size={56} />
+      <p className="font-bold text-success-800">
+        {noun} {result.ref} registrado
+      </p>
+      <p className="text-[13px] tabular-nums text-success-700">{detail}</p>
+      <ButtonLink to={link} variant="secondary" size="sm" className="h-9">
+        Ver movimiento
+      </ButtonLink>
+    </div>
+  )
+}
