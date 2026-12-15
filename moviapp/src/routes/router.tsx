@@ -1,5 +1,4 @@
 import {
-  ArrowUpFromLine,
   RotateCcw,
   Trash2,
   Activity,
@@ -19,6 +18,7 @@ import { ProductDetailPage } from '../pages/ProductDetailPage'
 import { ProductEditPage } from '../pages/ProductEditPage'
 import { ProductsPage } from '../pages/ProductsPage'
 import { StockInPage } from '../pages/StockInPage'
+import { StockOutPage } from '../pages/StockOutPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -44,10 +44,7 @@ export const router = createBrowserRouter([
           {
             element: <RequireRole roles={[ROLES.ADMIN]} />,
             children: [
-              {
-                path: 'egreso',
-                element: <ComingSoonPage icon={ArrowUpFromLine} title="Egreso" />,
-              },
+              { path: 'egreso', element: <StockOutPage /> },
               { path: 'papelera', element: <ComingSoonPage icon={Trash2} title="Papelera" /> },
             ],
           },

@@ -20,6 +20,7 @@ export function VariantSearch({
   stockLabel,
   placeholder,
   initialQuery = '',
+  iconClassName = 'text-primary-600',
   onPick,
   createLink,
 }: {
@@ -27,6 +28,7 @@ export function VariantSearch({
   stockLabel: 'Stock' | 'Disponible'
   placeholder: string
   initialQuery?: string
+  iconClassName?: string
   onPick: (v: VariantResult) => void
   /** "¿No está? Crealo sin salir del ingreso" (solo Ingreso). */
   createLink?: ReactNode
@@ -108,7 +110,7 @@ export function VariantSearch({
         if (!boxRef.current?.contains(e.relatedTarget as Node | null)) setOpen(false)
       }}
     >
-      <Search className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-primary-600" aria-hidden />
+      <Search className={`pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 ${iconClassName}`} aria-hidden />
       <label htmlFor={`${uid}-q`} className="sr-only">
         Buscar producto
       </label>
