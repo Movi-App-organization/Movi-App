@@ -1,4 +1,4 @@
-import { Trash2, Activity } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from '../auth/RequireAuth'
 import { RequireRole } from '../auth/RequireRole'
@@ -7,6 +7,7 @@ import { AppShell } from '../components/layout/AppShell'
 import { ComingSoonPage } from '../pages/ComingSoonPage'
 import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
+import { MovementDetailPage } from '../pages/MovementDetailPage'
 import { MovementsPage } from '../pages/MovementsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { ProductCreatePage } from '../pages/ProductCreatePage'
@@ -33,7 +34,7 @@ export const router = createBrowserRouter([
           { path: 'productos/:id', element: <ProductDetailPage /> },
           { path: 'productos/:id/editar', element: <ProductEditPage /> },
           { path: 'movimientos', element: <MovementsPage /> },
-          { path: 'movimientos/:id', element: <ComingSoonPage icon={Activity} title="Detalle de movimiento" /> },
+          { path: 'movimientos/:id', element: <MovementDetailPage /> },
           { path: 'ingreso', element: <StockInPage /> },
           { path: 'devoluciones', element: <ReturnPage /> },
           {

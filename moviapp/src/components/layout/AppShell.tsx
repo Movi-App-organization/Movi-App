@@ -17,8 +17,10 @@ export function AppShell() {
   const isStockOut = useMatch('/egreso') !== null
   const isSale = useMatch('/ventas/nueva') !== null
   const isReturn = useMatch('/devoluciones') !== null
+  // El detalle trae su propia barra superior y su footer de acciones.
+  const isMovementDetail = useMatch('/movimientos/:id') !== null
   const isStock = isStockIn || isStockOut
-  const focusMode = isCreate || isEdit || isStock || isSale || isReturn
+  const focusMode = isCreate || isEdit || isStock || isSale || isReturn || isMovementDetail
   const ownHeader = focusMode || (productMatch !== null && productMatch.params.id !== 'nuevo')
 
   return (

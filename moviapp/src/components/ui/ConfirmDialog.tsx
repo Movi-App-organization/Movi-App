@@ -8,6 +8,8 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel,
+  confirmVariant = 'danger',
+  pending = false,
   onConfirm,
   onCancel,
 }: {
@@ -15,6 +17,10 @@ export function ConfirmDialog({
   description: string
   confirmLabel: string
   cancelLabel: string
+  /** Color del botón principal (rojo por defecto; verde para acciones que no destruyen nada). */
+  confirmVariant?: 'danger' | 'confirm'
+  /** Mientras la acción está en curso: sin doble envío. */
+  pending?: boolean
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -46,10 +52,10 @@ export function ConfirmDialog({
           {description}
         </p>
         <div className="mt-2 flex flex-col gap-2 md:flex-row-reverse">
-          <Button variant="danger" size="lg" className="md:h-10" onClick={onConfirm}>
+          <Button variant={confirmVariant} size="lg" className="md:h-10" loading={pending} onClick={onConfirm}>
             {confirmLabel}
           </Button>
-          <Button variant="secondary" size="lg" className="md:h-10" onClick={onCancel}>
+          <Button variant="secondary" size="lg" className="md:h-10" disabled={pending} onClick={onCancel}>
             {cancelLabel}
           </Button>
         </div>

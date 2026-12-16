@@ -3,14 +3,14 @@ import type { HistoryMovement } from '../../types/movements'
 import { formatMoney } from '../../utils/format'
 import { formatTimeMendoza } from '../../utils/dateRange'
 import type { DayGroup } from '../../utils/dateRange'
-import { formatMovementAmount, getTypeMeta } from '../../utils/movements'
+import { formatMovementAmount } from '../../utils/movements'
 import { getRowStatus } from './rowStatus'
 import { StatusPill } from './StatusPill'
+import { TypeBadge } from './TypeBadge'
 
 const TH = 'whitespace-nowrap border-b border-border bg-ink-50 px-4 py-3 text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted'
 
 function Row({ m }: { m: HistoryMovement }) {
-  const meta = getTypeMeta(m.type)
   const voided = m.status === 'voided'
   const strike = voided ? 'line-through' : ''
   const navigate = useNavigate()
@@ -20,10 +20,7 @@ function Row({ m }: { m: HistoryMovement }) {
       className={`row-link item-in cursor-pointer border-b border-ink-100 ${voided ? 'opacity-60' : ''}`}
     >
       <td className="px-4 py-[13px]">
-        <span className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 text-caption font-semibold ${meta.tone}`}>
-          <meta.icon className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden />
-          {meta.label}
-        </span>
+        <TypeBadge type={m.type} />
       </td>
       <td className="px-4 py-[13px]">
         {/* La fila entera abre el detalle (onClick); el link da el foco y el teclado. */}

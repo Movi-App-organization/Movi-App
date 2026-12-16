@@ -64,3 +64,17 @@ export function groupByDay<T extends { createdAt: string }>(items: T[], now: Dat
   }
   return groups
 }
+
+const dmFmt = new Intl.DateTimeFormat('es-AR', { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit' })
+const longFmt = new Intl.DateTimeFormat('es-AR', { timeZone: TIME_ZONE, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
+
+/** "26/11 19:10" en hora de Mendoza. */
+export function formatDateTimeMendoza(iso: string): string {
+  return `${dmFmt.format(new Date(iso))} ${formatTimeMendoza(iso)}`
+}
+
+/** "Jueves 26/11/2026 · 18:46" en hora de Mendoza. */
+export function formatLongWhen(iso: string): string {
+  const w = longFmt.format(new Date(iso))
+  return `${w.charAt(0).toUpperCase()}${w.slice(1).replace(/^([^,\s]+),?\s/, '$1 ')} · ${formatTimeMendoza(iso)}`
+}
