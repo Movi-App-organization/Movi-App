@@ -7,6 +7,7 @@ function useInvalidateStock() {
     void qc.invalidateQueries({ queryKey: ['products'] })
     void qc.invalidateQueries({ queryKey: ['product'] })
     void qc.invalidateQueries({ queryKey: ['variants'] })
+    void qc.invalidateQueries({ queryKey: ['sale-variants'] })
   }
 }
 

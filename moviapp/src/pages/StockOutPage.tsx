@@ -116,7 +116,7 @@ export function StockOutPage() {
 
       <div className="flex flex-wrap items-start gap-6 p-4 pb-44 md:p-0">
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-3.5 md:gap-4">
-          {desktop && search && <Reveal index={1}>{search}</Reveal>}
+          {desktop && search && <Reveal index={1} className="relative z-30">{search}</Reveal>}
           <Reveal index={2}>
             <EgresoList
               lines={lines}

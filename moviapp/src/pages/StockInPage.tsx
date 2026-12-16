@@ -31,6 +31,8 @@ export function StockInPage() {
   const qc = useQueryClient()
   const desktop = useIsDesktop()
   const [params, setParams] = useSearchParams()
+  // Viene de una venta sin stock: se ofrece volver (la venta quedó guardada en su borrador).
+  const [backToSale] = useState(() => params.get('volver') === 'venta')
   const [draft, setDraft, discard] = useStockDraft<Draft>('ingreso', EMPTY, parseDraft, isEmpty)
   const lines = draft.items
   const setLines = (fn: (l: StockLine[]) => StockLine[]) => setDraft((d) => ({ items: fn(d.items) }))
@@ -44,7 +46,7 @@ export function StockInPage() {
 
   const dirty = lines.length > 0 && !confirmed && !leaving
   // Ir a crear un producto no pierde nada: el borrador queda en sessionStorage.
-  const guard = useUnsavedGuard(dirty, (p) => p.startsWith('/productos/nuevo'))
+  const guard = useUnsavedGuard(dirty, (p) => p.startsWith('/productos/nuevo') || p === '/ventas/nueva')
 
   useEffect(() => {
     if (leaving) navigate('/', { replace: true })
@@ -173,7 +175,13 @@ export function StockInPage() {
 
       <div className="flex flex-wrap items-start gap-6 p-4 pb-44 md:p-0">
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-3.5 md:gap-4">
-          {desktop && search && <Reveal index={1}>{search}</Reveal>}
+          {backToSale && (
+            <Link to="/ventas/nueva" className="flex items-center gap-1.5 text-body-sm font-semibold text-primary-700">
+              <ChevronLeft className="h-[18px] w-[18px]" aria-hidden />
+              Volver a la venta
+            </Link>
+          )}
+          {desktop && search && <Reveal index={1} className="relative z-30">{search}</Reveal>}
           {notice && (
             <p role="alert" className="rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2.5 text-[13px] font-medium text-warning-700">
               {notice}

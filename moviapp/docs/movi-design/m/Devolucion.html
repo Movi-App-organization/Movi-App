@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Devolución o cambio mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p,fieldset,legend{margin:0}
+fieldset{border:0;padding:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.inp{height:50px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 44px;font:400 16px 'Inter',sans-serif;background:#fff;color:#0F172A;transition:border-color 150ms,box-shadow 150ms}
+.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}.inp::placeholder{color:#64748B}
+.step{display:inline-flex;align-items:center;border:1px solid #E2E8F0;border-radius:12px;height:44px;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.step button{width:44px;height:42px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#334155;border-radius:11px;transition:background-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.step button:active{transform:scale(.85);background:#F1F5F9}
+.opt{height:46px;border-radius:12px;border:1px solid;display:flex;align-items:center;justify-content:center;font:600 14px 'Inter',sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms,color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.opt:active{transform:scale(.96)}
+.cta{height:52px;border:0;border-radius:12px;background:#15803D;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px 'Inter',sans-serif;text-decoration:none;cursor:pointer;transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms}
+.cta:active{transform:scale(.97);background:#166534}
+.cta[disabled]{background:#E2E8F0;color:#64748B;cursor:not-allowed;transform:none}
+.back,.del{transition:background-color 150ms,transform 150ms}.back:active{transform:scale(.92);background:#F1F5F9}.del:active{transform:scale(.85);background:#FEF2F2}
+.lnk svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.lnk:active svg{transform:rotate(90deg)}
+.res{transition:background-color 150ms}.res:active{background:#F8FAFF}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+@keyframes itemIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.item{animation:itemIn 220ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.drop{transform-origin:top center;animation:drop 150ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake 320ms cubic-bezier(.2,.8,.2,1)}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important}}
+.finp,.sinp{height:48px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px;font:400 16px 'Inter',sans-serif;background:#fff;color:#0F172A}
+.sinp{padding-left:42px}.finp:focus,.sinp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px}.lbl{font-size:14px;font-weight:600;color:#334155}
+.chip{height:40px;padding:0 14px;border-radius:999px;border:1px solid #E2E8F0;background:#fff;font:600 13.5px 'Inter',sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms,transform 150ms}.chip:active{transform:scale(.96)}
+.tog{height:36px;padding:0 12px;border-radius:10px;border:1px solid;font:600 13px 'Inter',sans-serif;cursor:pointer;transition:background-color 150ms,transform 150ms}.tog:active{transform:scale(.95)}
+.ta{width:100%;min-height:64px;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;font:400 16px 'Inter',sans-serif;color:#0F172A}.ta:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}
+.lnk2{height:40px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:#1D4FD8;font:600 14px 'Inter',sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{animation:up 300ms cubic-bezier(.34,1.3,.64,1) both}.scrim{animation:fade 200ms ease-out both}
+@keyframes warnIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.warn{animation:warnIn 220ms cubic-bezier(.2,.8,.2,1) both}
+.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){.sheet,.scrim,.warn{animation:fade 120ms ease-out both!important}}
+.seg{display:inline-flex;padding:3px;background:#F1F5F9;border-radius:10px}.seg button{height:38px;padding:0 14px;border:0;border-radius:8px;font:600 14px 'Inter',sans-serif;cursor:pointer;transition:background-color 150ms,color 150ms,transform 150ms}.seg button:active{transform:scale(.96)}
+</style>
+</helmet>
+<div style="width:390px;height:{{ rootH }};background:#F7F9FC;display:flex;flex-direction:column;overflow:hidden;position:relative">
+  <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}">
+  <header style="flex:none;background:#fff;border-bottom:1px solid #E2E8F0;padding:8px 16px 12px;display:flex;align-items:center;gap:4px"><a href="/m/Inicio.dc.html" aria-label="Salir" class="back" style="width:44px;height:44px;margin-left:-10px;border-radius:12px;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><div style="flex:1"><p style="font-size:17px;font-weight:700">Devolución o cambio</p><p style="font-size:12px;color:#64748B">Solo ventas pagadas y entregadas</p></div></header>
+  </sc-if>
+  <sc-if value="{{ showBody }}" hint-placeholder-val="{{ true }}">
+  <main style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+    <sc-if value="{{ showVenta }}" hint-placeholder-val="{{ true }}"><section class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><p style="font-size:15px;font-weight:700">Venta original</p><sc-if value="{{ saleOk }}" hint-placeholder-val="{{ true }}"><button class="lnk2" onClick="{{ clearSale }}" style="margin-right:-8px">Cambiar</button></sc-if></div>
+      <sc-if value="{{ saleOk }}" hint-placeholder-val="{{ true }}"><div class="item" style="padding:10px 12px;border-radius:12px;background:#F7F9FC;display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;gap:8px"><p style="font-size:14.5px;font-weight:700"><span class="mono">{{ sCode }}</span> · {{ sClient }}</p><p class="num" style="font-weight:800;white-space:nowrap">{{ sTotal }}</p></div><p class="num" style="font-size:12px;color:#64748B">{{ sMeta }}</p><p class="num" style="font-size:12px;color:#15803D;font-weight:600">{{ sSt }} · <span style="color:#64748B;font-weight:400">{{ sDisc }}</span></p></div></sc-if>
+      <sc-if value="{{ saleErr }}" hint-placeholder-val="{{ false }}"><div class="warn" role="alert" style="padding:10px 12px;border-radius:12px;background:#FFFBEB;border:1px solid #FDE68A"><p style="font-size:14px;font-weight:700;color:#92400E"><span class="mono">{{ sCode }}</span> no está saldada</p><p style="font-size:13px;line-height:1.45;color:#B45309;margin-top:2px">Está «{{ sSt }}». Completá el cobro y la entrega, o elegí otra venta.</p></div></sc-if>
+      <sc-if value="{{ showList }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
+        <div style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:14px;top:14px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="sinp" value="{{ q }}" onChange="{{ setQ }}" placeholder="Número de venta o cliente" aria-label="Buscar venta" autocomplete="off"></div>
+        <p style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#64748B;margin-top:2px">Ventas recientes</p>
+        <div role="listbox" aria-label="Ventas recientes" style="display:flex;flex-direction:column;margin:0 -6px">
+          <sc-for list="{{ recent }}" as="r" hint-placeholder-count="5"><button class="res" role="option" aria-selected="{{ r.sel }}" onClick="{{ r.pick }}" style="min-height:60px;display:flex;align-items:center;gap:10px;padding:8px 6px;border:0;border-radius:10px;background:{{ r.rowBg }};text-align:left;font:inherit;color:inherit;cursor:pointer">
+            <span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:600">{{ r.client }}</span><span class="num" style="display:block;font-size:12px;color:#64748B"><span class="mono">{{ r.code }}</span> · {{ r.meta }}</span><span style="display:block;font-size:12px;font-weight:600;color:{{ r.stFg }}">{{ r.st }}</span></span>
+            <span class="num" style="font-size:14px;font-weight:700;white-space:nowrap">{{ r.total }}</span>
+          </button></sc-for>
+          <sc-if value="{{ noRes }}" hint-placeholder-val="{{ false }}"><p style="padding:10px 6px;font-size:13px;color:#64748B">No hay ventas con «{{ q }}».</p></sc-if>
+        </div>
+      </div></sc-if>
+    </section></sc-if>
+    <sc-if value="{{ showItems }}" hint-placeholder-val="{{ true }}"><section style="display:flex;flex-direction:column;gap:8px">
+      <p style="font-size:15px;font-weight:700;padding:2px 2px 0">¿Qué devuelve?</p>
+      <sc-if value="{{ noSale }}" hint-placeholder-val="{{ false }}"><div class="card" style="width:100%;padding:22px 16px;text-align:center"><p style="font-size:13px;color:#64748B;line-height:1.45">Los productos aparecen al cargar una venta saldada.</p></div></sc-if>
+      <sc-for list="{{ lines }}" as="l" hint-placeholder-count="2"><div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:{{ l.bg }}">
+        <div style="display:flex;justify-content:space-between;gap:10px"><div><p style="font-size:14.5px;font-weight:600">{{ l.name }}</p><p class="num" style="font-size:12px;color:#64748B">vendido {{ l.sold }} · {{ l.avail }}</p></div><p class="num" style="font-weight:700;white-space:nowrap">{{ l.credit }}</p></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12.5px;color:#64748B">Unidades a devolver</span><div class="step"><button aria-label="Restar" onClick="{{ l.dec }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span class="num" style="width:36px;text-align:center;font-weight:700;font-size:16px">{{ l.q }}</span><button aria-label="Sumar" onClick="{{ l.inc }}" style="color:{{ l.plusC }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+      <sc-if value="{{ l.picked }}" hint-placeholder-val="{{ true }}"><div class="item" style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEF2F7;padding-top:10px">
+          <span style="font-size:13px;font-weight:600;color:#334155">¿En qué estado vuelve?</span>
+          <div class="seg" role="radiogroup" aria-label="Estado de {{ l.name }}" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr))"><button role="radio" aria-checked="{{ l.okOn }}" onClick="{{ l.setOk }}" style="background:{{ l.okBg }};color:{{ l.okFg }}">Buen estado</button><button role="radio" aria-checked="{{ l.dmgOn }}" onClick="{{ l.setDmg }}" style="background:{{ l.dmBg }};color:{{ l.dmFg }}">Dañado</button></div>
+          <span style="font-size:12.5px;font-weight:600;color:{{ l.noteC }}">{{ l.note }}</span>
+        </div></sc-if>
+      </div></sc-for>
+    </section></sc-if>
+    <sc-if value="{{ showMotivo }}" hint-placeholder-val="{{ true }}"><section class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px;border-color:{{ motBd }}">
+      <p style="font-size:15px;font-weight:700">Motivo <span style="color:#B91C1C">*</span></p>
+      <div role="radiogroup" style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ reasons }}" as="r" hint-placeholder-count="4"><button class="chip" role="radio" aria-checked="{{ r.on }}" onClick="{{ r.pick }}" style="border-color:{{ r.bd }};background:{{ r.bg }};color:{{ r.fg }}">{{ r.label }}</button></sc-for></div>
+      <label class="lbl" for="md-det">Detalle <sc-if value="{{ detReq }}" hint-placeholder-val="{{ false }}"><span style="color:#B91C1C">*</span></sc-if> <span style="font-weight:400;color:#64748B">{{ detHint }}</span></label>
+      <textarea id="md-det" class="ta" onChange="{{ setDet }}" placeholder="Ej.: pidió un talle más">{{ det }}</textarea>
+      <sc-if value="{{ motErr }}" hint-placeholder-val="{{ false }}"><p role="alert" class="shake" style="font-size:13px;color:#B91C1C">{{ motMsg }}</p></sc-if>
+    </section></sc-if>
+    <sc-if value="{{ showRes }}" hint-placeholder-val="{{ true }}"><section class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+      <p style="font-size:15px;font-weight:700">¿Qué se lleva?</p>
+      <div role="radiogroup" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px"><button class="opt" role="radio" aria-checked="{{ exOn }}" onClick="{{ setEx }}" style="border-color:{{ exBd }};background:{{ exBg }};color:{{ exFg }};height:52px;font-size:14px">Cambio</button><button class="opt" role="radio" aria-checked="{{ rfOn }}" onClick="{{ setRf }}" style="border-color:{{ rfBd }};background:{{ rfBg }};color:{{ rfFg }};height:52px;font-size:14px">Devolución</button></div>
+      <sc-if value="{{ isEx }}" hint-placeholder-val="{{ true }}"><div class="item" style="display:flex;flex-direction:column;gap:8px">
+        <div style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:14px;top:14px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="sinp" value="{{ rq }}" onChange="{{ setRq }}" placeholder="Producto de reemplazo" aria-label="Producto de reemplazo">
+          <sc-if value="{{ showRRes }}" hint-placeholder-val="{{ false }}"><div class="drop" style="position:absolute;left:0;right:0;top:54px;z-index:3;background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:6px"><sc-for list="{{ rres }}" as="r" hint-placeholder-count="2"><button class="res" onClick="{{ r.add }}" style="width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;background:transparent;border-radius:10px;text-align:left;font:inherit;color:inherit"><span style="flex:1;font-size:14px;font-weight:600">{{ r.name }}</span><span class="num" style="font-weight:700">{{ r.price }}</span></button></sc-for></div></sc-if>
+        </div>
+        <sc-for list="{{ repl }}" as="p" hint-placeholder-count="1"><div class="item" style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #E2E8F0;border-radius:12px"><div style="flex:1;min-width:0"><p style="font-size:14px;font-weight:600">{{ p.name }}</p><p class="num" style="font-size:12.5px;color:#64748B">{{ p.q }} × · {{ p.total }}</p></div><button class="del" aria-label="Quitar" onClick="{{ p.del }}" style="width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:#DC2626;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></sc-for>
+        <sc-if value="{{ noRepl }}" hint-placeholder-val="{{ false }}"><p style="font-size:13px;color:#64748B">Agregá el producto que se lleva.</p></sc-if>
+        <sc-if value="{{ canKeep }}" hint-placeholder-val="{{ true }}"><button class="item" role="switch" aria-checked="{{ keepOn }}" onClick="{{ toggleKeep }}" style="display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #E2E8F0;border-radius:12px;background:#F7F9FC;text-align:left;font:inherit;color:inherit;cursor:pointer"><span aria-hidden="true" style="flex:none;width:40px;height:24px;border-radius:999px;background:{{ swBg }};position:relative;transition:background-color 150ms"><span style="position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.25);transform:{{ swX }};transition:transform 200ms cubic-bezier(.2,.8,.2,1)"></span></span><span style="flex:1"><span style="display:block;font-size:14px;font-weight:600">Aplicar descuento de {{ saleCode }}</span><span style="display:block;font-size:12.5px;line-height:1.4;color:#64748B;margin-top:2px">Descuento general de {{ gDisc }}: con el mismo precio, el cambio queda en $ 0.</span></span></button></sc-if>
+      </div></sc-if>
+    </section></sc-if>
+    <sc-if value="{{ showResumen }}" hint-placeholder-val="{{ true }}"><section class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:14px"><div style="display:flex;justify-content:space-between"><span style="color:#475569">Crédito</span><span class="num" style="font-weight:700">{{ creditStr }}</span></div><sc-if value="{{ isEx }}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:space-between"><span style="color:#475569">Reemplazo</span><span class="num" style="font-weight:600">{{ replStr }}</span></div></sc-if><sc-if value="{{ showKeep }}" hint-placeholder-val="{{ true }}"><div class="item" style="display:flex;justify-content:space-between"><span style="color:#475569">Descuento de la venta original</span><span class="num" style="font-weight:600;color:#15803D">−{{ replDiscStr }}</span></div></sc-if></div>
+      <sc-if value="{{ needRefund }}" hint-placeholder-val="{{ false }}"><div class="item" style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="md-rm">Cómo se reintegra</label><select id="md-rm" class="finp" onChange="{{ setRm }}"><sc-for list="{{ rmOpts }}" as="o" hint-placeholder-count="4"><sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><option value="{{ o.v }}" selected="selected">{{ o.v }}</option></sc-if><sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><option value="{{ o.v }}">{{ o.v }}</option></sc-if></sc-for></select></div></sc-if>
+      <sc-if value="{{ needCharge }}" hint-placeholder-val="{{ false }}"><div class="item" style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Cobro de la diferencia</span>
+        <sc-for list="{{ payRows }}" as="p" hint-placeholder-count="1"><div style="display:flex;gap:6px"><select class="finp" onChange="{{ p.setM }}" aria-label="Método" style="flex:1;font-size:15px;padding:0 10px"><sc-for list="{{ p.opts }}" as="o" hint-placeholder-count="4"><sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><option value="{{ o.v }}" selected="selected">{{ o.v }}</option></sc-if><sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><option value="{{ o.v }}">{{ o.v }}</option></sc-if></sc-for></select><input class="finp num" value="{{ p.amount }}" onChange="{{ p.setA }}" aria-label="Monto" placeholder="$ 0" style="width:112px;text-align:right;font-size:15px;padding:0 10px"></div></sc-for>
+        <button class="lnk2" onClick="{{ addPay }}" style="margin-left:-8px;align-self:flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar pago</button>
+        <sc-if value="{{ chargePending }}" hint-placeholder-val="{{ false }}"><p style="font-size:13px;color:#B45309;line-height:1.45">Falta cobrar {{ chargeRest }}: el reemplazo queda «Debe».</p></sc-if>
+      </div></sc-if>
+    </section></sc-if>
+  </main>
+  </sc-if>
+  <sc-if value="{{ showFoot }}" hint-placeholder-val="{{ true }}">
+  <footer style="flex:none;background:#fff;border-top:1px solid #E2E8F0;padding:12px 16px 28px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:600;color:#475569">{{ balLabel }}</span><span class="num" style="font-size:24px;font-weight:800;color:{{ balColor }}">{{ balStr }}</span></div>
+    <sc-if value="{{ canConfirm }}" hint-placeholder-val="{{ true }}"><button class="cta" onClick="{{ confirm }}">{{ ctaLabel }}</button></sc-if>
+    <sc-if value="{{ cantConfirm }}" hint-placeholder-val="{{ false }}"><button class="cta" disabled="disabled">{{ ctaLabel }}</button><p style="font-size:12.5px;color:#64748B;text-align:center">{{ blockHint }}</p></sc-if>
+  </footer>
+  </sc-if>
+  <sc-if value="{{ showDone }}" hint-placeholder-val="{{ false }}">
+    <div class="scrim" style="position:{{ ovPos }};inset:0;z-index:10;background:rgba(15,23,42,.42);display:flex;align-items:flex-end;min-height:{{ doneMinH }}">
+      <div class="sheet" role="dialog" aria-labelledby="md-ok" style="width:100%;background:#fff;border-radius:22px 22px 0 0;padding:12px 20px 30px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
+        <span style="width:40px;height:5px;border-radius:999px;background:#CBD5E1"></span>
+        <svg class="ring" width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#15803D"/><path class="chk" d="M14 24.5l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><p id="md-ok" style="font-size:19px;font-weight:800">{{ doneTitle }}</p><p class="num" style="font-size:13px;color:#475569;margin-top:2px"><span class="mono" style="color:#0F172A">D-0001</span> sobre {{ saleCode }}</p></div>
+        <div style="width:100%;border:1px dashed #CBD5E1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;text-align:left"><sc-for list="{{ doneLines }}" as="d" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between"><span>{{ d.l }}</span><span class="num" style="font-weight:600">{{ d.v }}</span></div></sc-for></div>
+        <button class="cta" onClick="{{ reset }}" style="width:100%;background:#2563EB">Otra devolución</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"empty":{"editor":"boolean","default":false},"error":{"editor":"boolean","default":false},"mode":{"editor":"enum","options":["cambio","devolucion"],"default":"cambio"},"repl":{"editor":"enum","options":["mayor","menor","caro","ninguno"],"default":"mayor"},"keepDisc":{"editor":"boolean","default":true},"buscar":{"editor":"boolean","default":false},"damaged":{"editor":"boolean","default":false},"otro":{"editor":"boolean","default":false},"invalid":{"editor":"boolean","default":false},"done":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","encabezado","venta","items","motivo","resolucion","resumen","confirmado"],"default":""},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const only = this.props.only ?? '', full = !only;
+    const empty = this.props.empty ?? false, err = this.props.error ?? false, inv = this.props.invalid ?? false;
+    const SALES = [
+      { code: 'V-0249', client: 'Lucía Fernández', phone: '261 444 1290', date: '26/11 · 18:46', ok: true, st: 'Pagada y entregada', subtotal: 3480000, total: 3480000, lines: [
+        { code: 'REM-001-M-NEG', name: 'Remera básica · M · Negro', unit: 1250000, sold: 2, returned: 0 },
+        { code: 'GOR-002-UN-NEG', name: 'Gorra trucker · Negro', unit: 980000, sold: 1, returned: 0 } ] },
+      { code: 'V-0248', client: 'Martín Sosa', phone: '261 532 7781', date: '26/11 · 12:10', ok: false, st: 'No entregado · debe $ 8.000', subtotal: 2780000, total: 2780000, lines: [] },
+      { code: 'V-0247', client: 'Carla Ruiz', phone: '261 555 0182', date: '24/11 · 17:20', ok: true, st: 'Pagada y entregada', subtotal: 6480000, total: 6462000, lines: [
+        { code: 'BUZ-003-L-GRI', name: 'Buzo hoodie · L · Gris', unit: 2990000, sold: 1, returned: 0 },
+        { code: 'JEA-004-38-CEL', name: 'Jean mom · 38 · Celeste', unit: 3490000, sold: 1, returned: 0 } ] },
+      { code: 'V-0246', client: 'Diego Pérez', phone: '261 610 2234', date: '23/11 · 19:05', ok: false, st: 'No pagado', subtotal: 1820000, total: 1820000, lines: [] },
+      { code: 'V-0245', client: 'Ana Torres', phone: '261 488 9012', date: '22/11 · 10:32', ok: true, st: 'Pagada y entregada', subtotal: 5980000, total: 5980000, lines: [
+        { code: 'BUZ-003-L-GRI', name: 'Buzo hoodie · L · Gris', unit: 2990000, sold: 2, returned: 1 } ] } ];
+    const CAT = [
+      { code: 'BUZ-003-XL-GRI', name: 'Buzo hoodie · XL · Gris', price: 2990000, stock: 4 },
+      { code: 'REM-001-M-NEG', name: 'Remera básica · M · Negro', price: 1250000, stock: 9 },
+      { code: 'JEA-004-40-CEL', name: 'Jean mom · 40 · Celeste', price: 3490000, stock: 2 } ];
+    const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const rp = this.props.repl ?? 'mayor';
+    const sel = s.sel !== undefined ? s.sel : (empty ? null : err ? 'V-0248' : 'V-0247');
+    const sale = sel === 'V-0247' ? 'ok' : 'none', other = this.props.otro ?? false;
+    const S = {
+      sel, q: s.q ?? ((this.props.buscar ?? false) ? 'ruiz' : ''), keep: s.keep ?? (this.props.keepDisc ?? true),
+      qty: s.qty || (sale === 'ok' && !inv ? { 'BUZ-003-L-GRI': 1 } : {}), dmg: s.dmg || ((this.props.damaged ?? false) ? { 'BUZ-003-L-GRI': true } : {}),
+      reason: s.reason !== undefined ? s.reason : (other ? 'Otro' : sale === 'ok' && !inv ? 'Talle incorrecto' : null), det: s.det ?? (sale === 'ok' && !inv && !other ? 'Pidió un talle más' : ''),
+      mode: s.mode || (this.props.mode ?? 'cambio'),
+      repl: s.repl || (sale !== 'ok' || rp === 'ninguno' ? [] : rp === 'menor' ? [{ code: 'REM-001-M-NEG', q: 1 }] : rp === 'caro' ? [{ code: 'JEA-004-40-CEL', q: 1 }] : [{ code: 'BUZ-003-XL-GRI', q: 1 }]),
+      rq: s.rq ?? '', rm: s.rm || 'Efectivo', pays: s.pays || [{ id: 1, m: 'Efectivo', a: '' }],
+      tried: s.tried ?? (inv || other), done: s.done ?? (this.props.done ?? false)
+    };
+    const set = o => this.setState(Object.assign({}, S, o));
+    const f = c => { const v = Math.round(c) / 100; return '$ ' + v.toLocaleString('es-AR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+    const cur = SALES.find(x => x.code === S.sel) || null;
+    const ok = !!(cur && cur.ok);
+    const pick = code => this.setState(Object.assign({}, S, { sel: code, q: '', qty: {}, dmg: {}, repl: [], reason: null, det: '', tried: false, pays: [{ id: 1, m: 'Efectivo', a: '' }] }));
+    const unitCredit = l => Math.floor(l.unit * cur.total / cur.subtotal);
+    let credit = 0, units = 0;
+    const lines = ok ? cur.lines.map(l => {
+      const max = l.sold - l.returned, q = S.qty[l.code] || 0, d = !!S.dmg[l.code], c = unitCredit(l) * q; credit += c; units += q;
+      const seg = on => ({ bg: on ? '#FFFFFF' : 'transparent', fg: on ? (d ? '#B91C1C' : '#15803D') : '#64748B' });
+      return { name: l.name, code: l.code, sold: l.sold, avail: max > 0 ? 'se puede devolver ' + max : 'ya devuelto', q, credit: f(c),
+        bg: q > 0 ? '#F7FAFF' : '#FFFFFF', plusC: q >= max ? '#CBD5E1' : '#2563EB',
+        inc: () => set({ qty: Object.assign({}, S.qty, { [l.code]: Math.min(max, q + 1) }) }), dec: () => set({ qty: Object.assign({}, S.qty, { [l.code]: Math.max(0, q - 1) }) }),
+        dmgOn: d ? 'true' : 'false', dLabel: d ? 'Dañado · no vuelve al stock' : 'Vuelve al stock', dLabelM: d ? 'Dañado' : 'Vuelve al stock', dBd: d ? '#FECACA' : '#BBF7D0', dBg: d ? '#FEF2F2' : '#F0FDF4', dFg: d ? '#B91C1C' : '#15803D',
+        picked: q > 0, okOn: d ? 'false' : 'true', okBg: seg(!d).bg, okFg: seg(!d).fg, dmBg: seg(d).bg, dmFg: seg(d).fg,
+        setOk: () => set({ dmg: Object.assign({}, S.dmg, { [l.code]: false }) }), setDmg: () => set({ dmg: Object.assign({}, S.dmg, { [l.code]: true }) }),
+        note: d ? 'No se repone: queda registrado como dañado.' : 'Se repone al stock: +' + q, noteC: d ? '#B91C1C' : '#15803D' };
+    }) : [];
+    const R = ['Talle incorrecto', 'Falla de fábrica', 'No le gustó', 'Otro'];
+    const reasonStr = S.reason ? (S.reason + (S.det.trim() ? ' · ' + S.det.trim() : '')) : '';
+    const reasonOk = !!S.reason && (S.reason !== 'Otro' || S.det.trim().length >= 3) && reasonStr.length >= 3 && reasonStr.length <= 255;
+    const isEx = S.mode === 'cambio';
+    let replT = 0;
+    const repl = S.repl.map(r => { const p = CAT.find(c => c.code === r.code); replT += p.price * r.q; return { name: p.name, code: p.code, q: r.q, total: f(p.price * r.q),
+      inc: () => set({ repl: S.repl.map(x => x.code === r.code ? { code: x.code, q: Math.min(p.stock, x.q + 1) } : x) }),
+      dec: () => set({ repl: S.repl.map(x => x.code === r.code ? { code: x.code, q: Math.max(1, x.q - 1) } : x) }),
+      del: () => set({ repl: S.repl.filter(x => x.code !== r.code) }) }; });
+    const rqq = S.rq.trim().toUpperCase();
+    const rres = rqq ? CAT.filter(c => c.code.includes(rqq) || c.name.toUpperCase().includes(rqq)) : [];
+    const hasG = ok && cur.total < cur.subtotal;
+    const canKeep = isEx && hasG && S.repl.length > 0;
+    const replNet = canKeep && S.keep ? Math.floor(replT * cur.total / cur.subtotal) : replT;
+    const charge = isEx ? Math.max(0, replNet - credit) : 0;
+    const refund = isEx ? Math.max(0, credit - replNet) : credit;
+    const paid = S.pays.reduce((a, p) => a + (Number(p.a) || 0) * 100, 0);
+    const chargeRest = Math.max(0, charge - paid);
+    const valid = ok && units > 0 && reasonOk && (!isEx || S.repl.length > 0) && paid <= charge;
+    const M = ['Efectivo', 'Débito', 'Crédito', 'Transferencia'];
+    const opt = on => ({ bd: on ? '#2563EB' : '#E2E8F0', bg: on ? '#EFF5FF' : '#FFFFFF', fg: on ? '#1D4FD8' : '#334155', on: on ? 'true' : 'false' });
+    const ex = opt(isEx), rf = opt(!isEx);
+    const motErr = S.tried && ok && !reasonOk;
+    const show = k => full || only === k;
+    const balLabel = !isEx ? 'A devolver' : charge > 0 ? 'A cobrar' : refund > 0 ? 'A devolver' : 'Sin diferencia';
+    return {
+      full, rootH: full ? '844px' : 'auto', showBody: full || ['venta','items','motivo','resolucion','resumen'].includes(only), showFoot: full || only === 'resumen', doneMinH: only === 'confirmado' ? '520px' : '0', rootMinH: full ? '1200px' : '0', mainPad: full ? '24px 32px 40px' : '24px', ovPos: only === 'confirmado' ? 'relative' : 'absolute',
+      showHead: show('encabezado'), showLeft: full || ['venta','items','motivo','resolucion'].includes(only),
+      showVenta: show('venta'), showItems: show('items'), showMotivo: show('motivo'), showRes: show('resolucion'), showResumen: show('resumen'),
+      q: S.q, setQ: e => set({ q: e.target.value }),
+      showList: !ok, recent: SALES.filter(x => !S.q.trim() || norm(x.code + ' ' + x.client).includes(norm(S.q.trim()))).map(x => ({ code: x.code, client: x.client, meta: x.date + ' · ' + (x.lines.reduce((a, l) => a + l.sold, 0) || 2) + ' productos', total: f(x.total), st: x.st,
+        stBg: x.ok ? '#ECFDF3' : '#FEF3C7', stFg: x.ok ? '#15803D' : '#B45309', sel: S.sel === x.code ? 'true' : 'false', rowBg: S.sel === x.code ? '#FFFBEB' : 'transparent', pick: () => pick(x.code) })),
+      noRes: !ok && S.q.trim() !== '' && !SALES.some(x => norm(x.code + ' ' + x.client).includes(norm(S.q.trim()))),
+      saleOk: ok, saleErr: !!(cur && !cur.ok), noSale: !ok, hasSale: ok, clearSale: () => pick(null),
+      sCode: cur ? cur.code : '', sClient: cur ? cur.client : '', sMeta: cur ? cur.date + ' · ' + cur.phone : '', sTotal: cur ? f(cur.total) : '',
+      sDisc: hasG ? 'desc. general −' + f(cur.subtotal - cur.total) : 'sin descuento general', sSt: cur ? cur.st : '',
+      lines, retUnits: units,
+      reasons: R.map(r => { const on = S.reason === r; return { label: r, on: on ? 'true' : 'false', bd: on ? '#2563EB' : '#E2E8F0', bg: on ? '#EFF5FF' : '#FFFFFF', fg: on ? '#1D4FD8' : '#334155', pick: () => set({ reason: r }) }; }),
+      det: S.det, setDet: e => set({ det: e.target.value }), detHint: S.reason === 'Otro' ? '' : '(opcional)', detReq: S.reason === 'Otro',
+      motErr, motBd: motErr ? '#FECACA' : '#E2E8F0', motMsg: !S.reason ? 'Elegí un motivo.' : 'Contá brevemente el motivo (mínimo 3 letras).',
+      isEx, isRf: !isEx, exOn: ex.on, exBd: ex.bd, exBg: ex.bg, exFg: ex.fg, rfOn: rf.on, rfBd: rf.bd, rfBg: rf.bg, rfFg: rf.fg,
+      setEx: () => set({ mode: 'cambio' }), setRf: () => set({ mode: 'devolucion' }),
+      rq: S.rq, setRq: e => set({ rq: e.target.value }), showRRes: rres.length > 0,
+      rres: rres.map(c => ({ name: c.name, code: c.code, stock: c.stock, price: f(c.price), add: () => { const ex2 = S.repl.find(x => x.code === c.code); set({ rq: '', repl: ex2 ? S.repl : S.repl.concat([{ code: c.code, q: 1 }]) }); } })),
+      repl, noRepl: S.repl.length === 0,
+      creditStr: f(credit), replStr: f(replT), balLabel,
+      canKeep, showKeep: canKeep && S.keep, keepOn: S.keep ? 'true' : 'false', toggleKeep: () => set({ keep: !S.keep }),
+      swBg: S.keep ? '#15803D' : '#CBD5E1', swX: S.keep ? 'translateX(16px)' : 'none', replDiscStr: f(replT - replNet),
+      gDisc: hasG ? f(cur.subtotal - cur.total) : '', saleCode: cur ? cur.code : '',
+      balStr: f(!isEx ? credit : charge > 0 ? charge : refund), balColor: isEx && charge > 0 ? '#B45309' : '#0F172A',
+      needRefund: ok && refund > 0 && (!isEx || S.repl.length > 0), needCharge: ok && isEx && charge > 0,
+      rmOpts: M.map(v => ({ v, on: v === S.rm, off: v !== S.rm })), setRm: e => set({ rm: e.target.value }),
+      payRows: S.pays.map(p => ({ amount: p.a ? f(Number(p.a) * 100) : '', opts: M.map(v => ({ v, on: v === p.m, off: v !== p.m })),
+        setM: e => set({ pays: S.pays.map(x => x.id === p.id ? Object.assign({}, x, { m: e.target.value }) : x) }),
+        setA: e => set({ pays: S.pays.map(x => x.id === p.id ? Object.assign({}, x, { a: e.target.value.replace(/[^0-9]/g, '') }) : x) }),
+        del: () => set({ pays: S.pays.filter(x => x.id !== p.id) }) })),
+      addPay: () => set({ pays: S.pays.concat([{ id: Date.now(), m: 'Efectivo', a: '' }]) }),
+      chargePending: chargeRest > 0, chargeRest: f(chargeRest),
+      canConfirm: valid, cantConfirm: !valid, ctaLabel: isEx ? 'Confirmar cambio' : 'Confirmar devolución',
+      blockHint: !ok ? 'Elegí una venta pagada y entregada.' : units === 0 ? 'Elegí al menos una unidad para devolver.' : !reasonOk ? 'Falta el motivo.' : isEx && !S.repl.length ? 'Agregá el producto de reemplazo.' : 'Los cobros superan la diferencia.',
+      confirm: () => { if (!valid) { set({ tried: true }); return; } set({ done: true }); },
+      showDone: S.done && ok && (full || only === 'confirmado'),
+      doneTitle: isEx ? 'Cambio registrado' : 'Devolución registrada', doneSale: isEx ? ' · venta de reemplazo V-0251' : '',
+      doneLines: [{ l: units + ' u. devueltas', v: f(credit) }].concat(isEx ? [{ l: 'Reemplazo', v: f(replT) }] : []).concat(canKeep && S.keep ? [{ l: 'Descuento de la venta original', v: '−' + f(replT - replNet) }] : []).concat(charge > 0 ? [{ l: 'Cobrado de la diferencia', v: f(Math.min(paid, charge)) }] : []).concat(refund > 0 ? [{ l: 'Devuelto en ' + S.rm.toLowerCase(), v: f(refund) }] : []),
+      reset: () => this.setState({ sel: null, q: '', keep: true, qty: {}, dmg: {}, reason: null, det: '', repl: [], pays: [{ id: 1, m: 'Efectivo', a: '' }], tried: false, done: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

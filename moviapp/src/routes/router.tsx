@@ -2,7 +2,6 @@ import {
   RotateCcw,
   Trash2,
   Activity,
-  ShoppingCart,
 } from 'lucide-react'
 import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from '../auth/RequireAuth'
@@ -17,6 +16,7 @@ import { ProductCreatePage } from '../pages/ProductCreatePage'
 import { ProductDetailPage } from '../pages/ProductDetailPage'
 import { ProductEditPage } from '../pages/ProductEditPage'
 import { ProductsPage } from '../pages/ProductsPage'
+import { NewSalePage } from '../pages/NewSalePage'
 import { StockInPage } from '../pages/StockInPage'
 import { StockOutPage } from '../pages/StockOutPage'
 
@@ -30,7 +30,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'productos', element: <ProductsPage /> },
-          { path: 'ventas/nueva', element: <ComingSoonPage icon={ShoppingCart} title="Nueva venta" /> },
+          { path: 'ventas/nueva', element: <NewSalePage /> },
           { path: 'productos/nuevo', element: <ProductCreatePage /> },
           { path: 'productos/:id', element: <ProductDetailPage /> },
           { path: 'productos/:id/editar', element: <ProductEditPage /> },

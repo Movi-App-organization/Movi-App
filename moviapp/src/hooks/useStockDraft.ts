@@ -8,7 +8,7 @@ const slug = envResult.ok ? envResult.env.businessSlug : 'app'
  * volver. `discard` lo borra (confirmar con éxito o cancelar) y corta la persistencia.
  */
 export function useStockDraft<T>(
-  screen: 'ingreso' | 'egreso',
+  screen: 'ingreso' | 'egreso' | 'venta',
   initial: T,
   parse: (raw: unknown) => T | null,
   isEmpty: (v: T) => boolean,
