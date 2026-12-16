@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { DialogShell } from '../components/ui/DialogShell'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Field } from '../components/ui/Field'
 import { inputClass } from '../components/ui/fieldStyles'
 import { Reveal } from '../components/ui/Reveal'
-import { useDialogA11y } from '../hooks/useDialogA11y'
 import { EditHeader } from '../features/products/edit/EditHeader'
 import { EditVariants } from '../features/products/edit/EditVariants'
 import { ReasonField } from '../features/products/edit/ReasonField'
@@ -49,48 +49,30 @@ function ReasonSheet({
   onSave: () => void
   onClose: () => void
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useDialogA11y(ref, onClose)
+  const titleId = useId()
   return (
-    <div ref={ref} className="fixed inset-0 z-50 flex flex-col justify-end md:hidden">
-      <button
-        type="button"
-        data-scrim
-        tabIndex={-1}
-        aria-label="Cerrar"
-        onClick={onClose}
-        className="scrim-in flex-1 bg-ink-900/40"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        tabIndex={-1}
-        aria-labelledby="reason-sheet-title"
-        className="sheet-in flex flex-col gap-3.5 rounded-t-[22px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+1.75rem)] pt-2.5 outline-none"
-      >
-        <span className="h-[5px] w-10 self-center rounded-pill bg-ink-300" aria-hidden />
-        <p id="reason-sheet-title" className="text-h2 font-bold text-text">
-          ¿Por qué cambiás el producto?
+    <DialogShell labelledBy={titleId} closeLabel="Cerrar" onClose={onClose} busy={saving} variant="mobile-sheet" gap="gap-3.5">
+      <p id={titleId} className="text-h2 font-bold text-text">
+        ¿Por qué cambiás el producto?
+      </p>
+      <ul className="m-0 list-none p-0 text-sm text-ink-600">
+        {summary.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      <ReasonField {...reasonProps} error={error} shakeKey={shakeKey} placeholder="Ej.: aumento de proveedor" />
+      {saveFailed && (
+        <p role="alert" className="text-[13px] font-medium text-danger-700">
+          {SAVE_ERROR_MESSAGE}
         </p>
-        <ul className="m-0 list-none p-0 text-sm text-ink-600">
-          {summary.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        <ReasonField {...reasonProps} error={error} shakeKey={shakeKey} placeholder="Ej.: aumento de proveedor" />
-        {saveFailed && (
-          <p role="alert" className="text-[13px] font-medium text-danger-700">
-            {SAVE_ERROR_MESSAGE}
-          </p>
-        )}
-        <Button size="lg" onClick={onSave} loading={saving}>
-          Guardar
-        </Button>
-        <Button variant="secondary" size="lg" onClick={onClose} disabled={saving}>
-          Seguir editando
-        </Button>
-      </div>
-    </div>
+      )}
+      <Button size="lg" onClick={onSave} loading={saving}>
+        Guardar
+      </Button>
+      <Button variant="secondary" size="lg" onClick={onClose} disabled={saving}>
+        Seguir editando
+      </Button>
+    </DialogShell>
   )
 }
 

@@ -83,6 +83,13 @@
   .toast-in { animation-name: toast-down; }
 }
 .sheet-in { animation: sheet-in var(--dur-slow) cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+/* Modal centrado en desktop: entra con pop (220 ms) en vez de la hoja. Tailwind no genera variantes de clases propias. */
+@media (min-width: 768px) {
+  .md\:pop-in {
+    transform-origin: center;
+    animation: pop-in var(--dur-base) var(--ease-spring) both;
+  }
+}
 
 /* Pasos del asistente: fade + desplazamiento (en mobile entran desde la derecha) */
 .step-in { animation: in-up var(--dur-base) var(--ease-out) both; }
@@ -265,6 +272,7 @@
   .reveal,
   .scrim-in,
   .pop-in,
+  .md\:pop-in,
   .sheet-in,
   .toast-in,
   .step-in,
