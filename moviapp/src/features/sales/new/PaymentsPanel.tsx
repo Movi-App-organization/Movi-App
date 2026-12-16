@@ -16,6 +16,10 @@ export function PaymentsPanel({
   total,
   hasItems,
   showTotal,
+  title = 'Cobro',
+  overLabel = 'total',
+  emptyText = 'Sin cobros cargados. Si el cliente paga después, la venta queda pendiente.',
+  hideStatus = false,
   onChange,
 }: {
   idPrefix: string
@@ -24,6 +28,11 @@ export function PaymentsPanel({
   total: number
   hasItems: boolean
   showTotal: boolean
+  title?: string
+  /** "total" (venta) o "diferencia" (cambio): el texto del aviso de cobros de más. */
+  overLabel?: string
+  emptyText?: string
+  hideStatus?: boolean
   onChange: (rows: PaymentRow[]) => void
 }) {
   const newId = () => crypto.randomUUID()
@@ -39,8 +48,8 @@ export function PaymentsPanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-text">Cobro</h2>
-        <span className={`text-[13px] font-semibold ${payment.status === 'paid' ? 'text-success-700' : 'text-warning-700'}`}>{stLabel}</span>
+        <h2 className="text-base font-bold text-text">{title}</h2>
+        <span hidden={hideStatus} className={`text-[13px] font-semibold ${payment.status === 'paid' ? 'text-success-700' : 'text-warning-700'}`}>{stLabel}</span>
       </div>
       {rows.map((r, i) => (
         <div key={r.id} className="item-in grid grid-cols-[1fr_auto] items-center gap-2 md:grid-cols-[1fr_130px_auto]">
@@ -76,7 +85,7 @@ export function PaymentsPanel({
         </div>
       ))}
       {rows.length === 0 && (
-        <p className="text-[13px] text-text-muted">Sin cobros cargados. Si el cliente paga después, la venta queda pendiente.</p>
+        <p className="text-[13px] text-text-muted">{emptyText}</p>
       )}
       <div className="flex flex-wrap items-center gap-1">
         <button type="button" onClick={add} className={`${linkBtn} addc`}>
@@ -107,7 +116,7 @@ export function PaymentsPanel({
       </dl>
       {payment.over > 0 && (
         <p role="alert" className="shake rounded-xl border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-[13px] font-medium text-danger-700">
-          Los cobros superan el total por {formatMoney(payment.over)}. Corregí los montos.
+          Los cobros superan {overLabel === 'total' ? 'el total' : `la ${overLabel}`} por {formatMoney(payment.over)}. Corregí los montos.
         </p>
       )}
     </div>

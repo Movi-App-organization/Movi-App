@@ -18,7 +18,20 @@ const stockInfo = (stock: number) =>
  * Buscador grande de la venta (combobox). Código exacto + Enter agrega directo; si no hay exacto,
  * Enter agrega la primera coincidencia. Esc limpia. Los productos sin stock se avisan arriba.
  */
-export function SaleSearch({ inputRef, onPick }: { inputRef: React.RefObject<HTMLInputElement | null>; onPick: (v: SaleVariant) => void }) {
+export function SaleSearch({
+  inputRef,
+  onPick,
+  compact = false,
+  placeholder,
+  label = 'Código o referencia del producto',
+}: {
+  inputRef: React.RefObject<HTMLInputElement | null>
+  onPick: (v: SaleVariant) => void
+  /** Versión chica (reemplazo en Devolución). Por defecto: el buscador grande de la venta. */
+  compact?: boolean
+  placeholder?: string
+  label?: string
+}) {
   const uid = useId()
   const desktop = useIsDesktop()
   const listId = `${uid}-list`
@@ -98,9 +111,16 @@ export function SaleSearch({ inputRef, onPick }: { inputRef: React.RefObject<HTM
         if (!boxRef.current?.contains(e.relatedTarget as Node | null)) setOpen(false)
       }}
     >
-      <Search className="pointer-events-none absolute left-4 top-4 h-[22px] w-[22px] text-primary-600 md:left-[15px] md:top-[18px] md:h-6 md:w-6" aria-hidden />
+      <Search
+        className={
+          compact
+            ? 'pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-text-muted'
+            : 'pointer-events-none absolute left-4 top-4 h-[22px] w-[22px] text-primary-600 md:left-[15px] md:top-[18px] md:h-6 md:w-6'
+        }
+        aria-hidden
+      />
       <label htmlFor={`${uid}-q`} className="sr-only">
-        Código o referencia del producto
+        {label}
       </label>
       <input
         ref={inputRef}
@@ -112,7 +132,7 @@ export function SaleSearch({ inputRef, onPick }: { inputRef: React.RefObject<HTM
         aria-activedescendant={showPanel && act >= 0 ? `${uid}-opt-${act}` : undefined}
         autoComplete="off"
         value={query}
-        placeholder={desktop ? 'Escaneá o escribí el código · Enter para agregar' : 'Código del producto'}
+        placeholder={placeholder ?? (desktop ? 'Escaneá o escribí el código · Enter para agregar' : 'Código del producto')}
         onChange={(e) => {
           setQuery(e.target.value)
           setActive(-1)
@@ -121,11 +141,15 @@ export function SaleSearch({ inputRef, onPick }: { inputRef: React.RefObject<HTM
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="h-[52px] w-full rounded-[14px] border-2 border-primary-600 bg-surface pl-12 pr-16 font-mono text-[17px] font-medium text-text shadow-[0_0_0_4px_var(--color-primary-100)] placeholder:font-sans placeholder:text-[15px] placeholder:font-normal placeholder:text-text-muted focus:outline-none md:h-[60px] md:pl-[52px] md:text-[19px] md:placeholder:text-[17px]"
+        className={
+          compact
+            ? 'h-12 w-full rounded-xl border border-border bg-surface pl-11 pr-11 text-[15px] text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)] focus:outline-none'
+            : 'h-[52px] w-full rounded-[14px] border-2 border-primary-600 bg-surface pl-12 pr-16 font-mono text-[17px] font-medium text-text shadow-[0_0_0_4px_var(--color-primary-100)] placeholder:font-sans placeholder:text-[15px] placeholder:font-normal placeholder:text-text-muted focus:outline-none md:h-[60px] md:pl-[52px] md:text-[19px] md:placeholder:text-[17px]'
+        }
       />
       {searching || scanning ? (
-        <Loader2 className="absolute right-4 top-4 h-5 w-5 animate-spin text-text-muted md:top-5" aria-hidden />
-      ) : (
+        <Loader2 className={`absolute h-5 w-5 animate-spin text-text-muted ${compact ? 'right-3.5 top-3.5' : 'right-4 top-4 md:top-5'}`} aria-hidden />
+      ) : compact ? null : (
         <kbd className="pointer-events-none absolute right-3.5 top-3.5 hidden rounded-md border border-border bg-ink-50 px-2 py-1 font-sans text-xs font-semibold text-text-muted md:top-[17px] md:block">
           Enter
         </kbd>

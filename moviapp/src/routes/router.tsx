@@ -1,5 +1,4 @@
 import {
-  RotateCcw,
   Trash2,
   Activity,
 } from 'lucide-react'
@@ -17,6 +16,7 @@ import { ProductDetailPage } from '../pages/ProductDetailPage'
 import { ProductEditPage } from '../pages/ProductEditPage'
 import { ProductsPage } from '../pages/ProductsPage'
 import { NewSalePage } from '../pages/NewSalePage'
+import { ReturnPage } from '../pages/ReturnPage'
 import { StockInPage } from '../pages/StockInPage'
 import { StockOutPage } from '../pages/StockOutPage'
 
@@ -37,10 +37,7 @@ export const router = createBrowserRouter([
           { path: 'movimientos', element: <ComingSoonPage icon={Activity} title="Movimientos" /> },
           { path: 'movimientos/:id', element: <ComingSoonPage icon={Activity} title="Detalle de movimiento" /> },
           { path: 'ingreso', element: <StockInPage /> },
-          {
-            path: 'devoluciones',
-            element: <ComingSoonPage icon={RotateCcw} title="Devolución / cambio" />,
-          },
+          { path: 'devoluciones', element: <ReturnPage /> },
           {
             element: <RequireRole roles={[ROLES.ADMIN]} />,
             children: [

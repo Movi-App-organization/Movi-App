@@ -7,7 +7,7 @@ export function useCreateSale() {
     mutationFn: createSale,
     onSuccess: () => {
       // El stock bajó y hay una venta nueva.
-      for (const key of ['products', 'product', 'variants', 'sale-variants', 'dashboard']) {
+      for (const key of ['products', 'product', 'variants', 'sale-variants', 'recent-sales', 'movements', 'dashboard']) {
         void qc.invalidateQueries({ queryKey: [key] })
       }
     },

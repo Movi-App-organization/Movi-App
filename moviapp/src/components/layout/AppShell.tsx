@@ -16,8 +16,9 @@ export function AppShell() {
   const isStockIn = useMatch('/ingreso') !== null
   const isStockOut = useMatch('/egreso') !== null
   const isSale = useMatch('/ventas/nueva') !== null
+  const isReturn = useMatch('/devoluciones') !== null
   const isStock = isStockIn || isStockOut
-  const focusMode = isCreate || isEdit || isStock || isSale
+  const focusMode = isCreate || isEdit || isStock || isSale || isReturn
   const ownHeader = focusMode || (productMatch !== null && productMatch.params.id !== 'nuevo')
 
   return (
