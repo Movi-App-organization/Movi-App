@@ -73,7 +73,7 @@ export function PaymentDialog({
   )
 
   return (
-    <DialogShell labelledBy={`${uid}-t`} closeLabel="Volver" onClose={onClose}>
+    <DialogShell labelledBy={`${uid}-t`} closeLabel="Volver" onClose={onClose} busy={pay.isPending}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3.5 md:gap-4">
         <div>
           <p id={`${uid}-t`} className="text-h2 font-bold text-text">

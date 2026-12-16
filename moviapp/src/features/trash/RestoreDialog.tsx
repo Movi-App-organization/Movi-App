@@ -1,5 +1,5 @@
 import { AlertTriangle, Undo2 } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { DialogShell } from '../../components/ui/DialogShell'
 import { useToast } from '../../components/ui/useToast'
@@ -55,9 +55,14 @@ export function RestoreDialog({
     }
   }
 
+  // El foco pasa al aviso para que se lea enseguida (role="alert").
+  useEffect(() => {
+    if (shortages) alertRef.current?.focus()
+  }, [shortages])
+
   const noStock = shortages !== null
   return (
-    <DialogShell labelledBy={`${uid}-t`} closeLabel="Volver" onClose={onClose}>
+    <DialogShell labelledBy={`${uid}-t`} closeLabel="Volver" onClose={onClose} busy={restore.isPending}>
       <div className="flex gap-3">
         <span className="hidden h-[42px] w-[42px] flex-none items-center justify-center rounded-xl bg-primary-50 text-primary-700 md:flex">
           <Undo2 className="h-4 w-4" strokeWidth={2.2} aria-hidden />
@@ -71,7 +76,7 @@ export function RestoreDialog({
       </div>
 
       {noStock && (
-        <div ref={alertRef} role="alert" className="warn shake flex gap-2.5 rounded-xl border border-danger-100 bg-danger-50 px-3.5 py-3">
+        <div ref={alertRef} role="alert" tabIndex={-1} className="warn shake flex gap-2.5 rounded-xl border border-danger-100 bg-danger-50 px-3.5 py-3">
           <AlertTriangle className="mt-px hidden h-5 w-5 shrink-0 text-danger-700 md:block" aria-hidden />
           <div>
             <p className="text-body-sm font-bold text-[#991B1B]">No hay stock para recuperar{pronounSuffix(item.type)}</p>
@@ -88,7 +93,7 @@ export function RestoreDialog({
             Cargar ingreso
           </ButtonLink>
         ) : (
-          <Button size="lg" className="md:h-10" loading={restore.isPending} icon={<Undo2 className="h-4 w-4" strokeWidth={2.2} aria-hidden />} onClick={() => void confirm()}>
+          <Button size="lg" className="md:h-10" data-autofocus="" loading={restore.isPending} icon={<Undo2 className="h-4 w-4" strokeWidth={2.2} aria-hidden />} onClick={() => void confirm()}>
             Recuperar
           </Button>
         )}

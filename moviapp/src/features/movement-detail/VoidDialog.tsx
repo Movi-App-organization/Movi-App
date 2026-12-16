@@ -69,7 +69,7 @@ export function VoidDialog({
   )
 
   return (
-    <DialogShell labelledBy={`${uid}-t`} closeLabel="Volver" onClose={onClose}>
+    <DialogShell labelledBy={`${uid}-t`} closeLabel="Volver" onClose={onClose} busy={mutation.isPending} initialFocus="container">
       <form onSubmit={submit} noValidate className="flex flex-col gap-3.5 md:gap-4">
         <div className="flex gap-3">
           <span className="hidden h-[42px] w-[42px] flex-none items-center justify-center rounded-xl bg-danger-50 text-danger-600 md:flex">
