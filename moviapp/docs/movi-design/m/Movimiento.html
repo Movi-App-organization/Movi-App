@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalle de movimiento mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,p,fieldset,legend{margin:0}
+fieldset{border:0;padding:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.inp{height:50px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 44px;font:400 16px 'Inter',sans-serif;background:#fff;color:#0F172A;transition:border-color 150ms,box-shadow 150ms}
+.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}.inp::placeholder{color:#64748B}
+.step{display:inline-flex;align-items:center;border:1px solid #E2E8F0;border-radius:12px;height:44px;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.step button{width:44px;height:42px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#334155;border-radius:11px;transition:background-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.step button:active{transform:scale(.85);background:#F1F5F9}
+.opt{height:46px;border-radius:12px;border:1px solid;display:flex;align-items:center;justify-content:center;font:600 14px 'Inter',sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms,color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.opt:active{transform:scale(.96)}
+.cta{height:52px;border:0;border-radius:12px;background:#15803D;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px 'Inter',sans-serif;text-decoration:none;cursor:pointer;transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms}
+.cta:active{transform:scale(.97);background:#166534}
+.cta[disabled]{background:#E2E8F0;color:#64748B;cursor:not-allowed;transform:none}
+.back,.del{transition:background-color 150ms,transform 150ms}.back:active{transform:scale(.92);background:#F1F5F9}.del:active{transform:scale(.85);background:#FEF2F2}
+.lnk svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.lnk:active svg{transform:rotate(90deg)}
+.res{transition:background-color 150ms}.res:active{background:#F8FAFF}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+@keyframes itemIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.item{animation:itemIn 220ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.drop{transform-origin:top center;animation:drop 150ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake 320ms cubic-bezier(.2,.8,.2,1)}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important}}
+.chip{display:inline-flex;align-items:center;height:36px;padding:0 13px;border-radius:999px;border:1px solid;font:500 13.5px 'Inter',sans-serif;white-space:nowrap;cursor:pointer;flex:none;transition:background-color 150ms,transform 150ms}.chip:active{transform:scale(.96)}
+.sinp{height:46px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 42px;font:400 16px 'Inter',sans-serif;background:#fff;color:#0F172A}.sinp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}.sinp::placeholder{color:#64748B}
+.finp{height:48px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px;font:400 16px 'Inter',sans-serif;background:#fff;color:#0F172A}.finp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px}
+.lbl{font-size:14px;font-weight:600;color:#334155}
+.mrow{transition:background-color 150ms,transform 150ms}.mrow:active{transform:scale(.98);background:#F7FAFF}
+dl,dd,dt,ol{margin:0}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{animation:up 300ms cubic-bezier(.34,1.3,.64,1) both}.scrim{animation:fade 200ms ease-out both}
+@keyframes toastUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.toast{animation:toastUp 260ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes warnIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.warn,.banner{animation:warnIn 220ms cubic-bezier(.2,.8,.2,1) both}
+.body{transition:opacity 300ms,filter 300ms}
+.chk{stroke-dasharray:30;animation:draw 300ms 200ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){.sheet,.scrim,.warn,.banner,.toast{animation:fade 120ms ease-out both!important}}
+</style>
+</helmet>
+<div style="width:390px;height:{{ rootH }};background:#F7F9FC;display:flex;flex-direction:column;overflow:hidden;position:relative">
+  <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}">
+  <header style="flex:none;background:#fff;border-bottom:1px solid #E2E8F0;padding:8px 16px 12px;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;align-items:center;gap:4px;margin-left:-10px"><a href="/m/Historial.dc.html" aria-label="Volver" class="back" style="width:44px;height:44px;border-radius:12px;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><p style="flex:1;font-size:17px;font-weight:700">{{ kind }} <span class="mono" style="font-size:15px;text-decoration:{{ dec }}">{{ id }}</span></p></div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;background:{{ sbg }};color:{{ sfg }}">{{ status }}</span><span class="num" style="font-size:12.5px;color:#64748B">{{ sub }}</span></div>
+  </header>
+  </sc-if>
+  <sc-if value="{{ showBody }}" hint-placeholder-val="{{ true }}">
+  <main style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+    <sc-if value="{{ voided }}" hint-placeholder-val="{{ false }}"><div class="banner" role="status" style="padding:12px 14px;border-radius:12px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:13.5px;line-height:1.45"><strong>Anulado:</strong> «{{ motivo }}» · Lucía · 19:10. <a href="/m/Papelera.dc.html" style="color:#92400E;font-weight:700">Ver en Papelera</a></div></sc-if>
+    <sc-if value="{{ blocked }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 14px;border-radius:12px;background:#F1F5F9;color:#475569;font-size:13px;line-height:1.45">Tiene la devolución D-0001. Para anular la venta, anulá primero la devolución.</div></sc-if>
+    <div class="body" style="display:flex;flex-direction:column;gap:14px;opacity:{{ op }};filter:{{ flt }}">
+      <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center"><p style="font-size:13px;color:#64748B">{{ heroL }}</p><p class="num" style="font-size:32px;font-weight:800;letter-spacing:-.02em;text-decoration:{{ dec }}">{{ hero }}</p><sc-if value="{{ hasRef }}" hint-placeholder-val="{{ false }}"><p style="font-size:13px;color:#475569">{{ refL }} <a href="/m/Movimiento.dc.html" class="mono" style="color:#1D4FD8;font-weight:600;text-decoration:none">{{ ref }}</a> · {{ refC }}</p></sc-if></div>
+      <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="1"><div class="card" style="padding:14px;display:flex;flex-direction:column;gap:14px">
+        <p style="font-size:15px;font-weight:700">{{ sec.title }}</p>
+        <sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0;display:flex;flex-direction:column;gap:3px"><p style="font-size:14px;font-weight:600;line-height:1.4">{{ r.title }}</p><p class="num" style="font-size:12.5px;color:#64748B;line-height:1.4">{{ r.meta }}</p></div><p class="num" style="font-weight:700;white-space:nowrap;color:{{ r.rightC }}">{{ r.right }}</p></div></sc-for>
+        <sc-if value="{{ sec.hasFoot }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:9px;border-top:1px solid #EEF2F7;padding-top:12px;font-size:14px"><sc-for list="{{ sec.foot }}" as="x" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between"><span style="color:#475569">{{ x.l }}</span><span class="num" style="font-weight:700;color:{{ x.c }}">{{ x.v }}</span></div></sc-for></div></sc-if>
+      </div></sc-for>
+      <sc-if value="{{ hasPays }}" hint-placeholder-val="{{ true }}"><div class="card" style="padding:14px;display:flex;flex-direction:column;gap:14px;font-size:14px">
+        <p style="font-size:15px;font-weight:700">Cobros</p>
+        <sc-for list="{{ payRows }}" as="p" hint-placeholder-count="1"><div class="item" style="display:flex;justify-content:space-between;gap:10px"><div style="display:flex;flex-direction:column;gap:3px"><p style="font-weight:600;line-height:1.4">{{ p.m }}</p><p class="num" style="font-size:12.5px;color:#64748B;line-height:1.4">{{ p.meta }}</p></div><p class="num" style="font-weight:700">{{ p.v }}</p></div></sc-for>
+        <sc-if value="{{ hasRest }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;border-top:1px solid #EEF2F7;padding-top:12px"><span style="color:#475569">Saldo pendiente</span><span class="num" style="font-weight:700;color:#B45309">{{ restStr }}</span></div></sc-if>
+      </div></sc-if>
+      <div class="card" style="padding:14px"><dl style="display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.4"><sc-for list="{{ datos }}" as="d" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;gap:12px"><dt style="color:#64748B;flex:none">{{ d.l }}</dt><dd style="font-weight:600;text-align:right">{{ d.v }}</dd></div></sc-for></dl></div>
+      <div class="card" style="padding:14px"><p style="font-size:15px;font-weight:700;margin-bottom:14px">Registro</p><ol style="list-style:none;padding:0;display:flex;flex-direction:column;gap:14px;font-size:13.5px;line-height:1.5"><sc-for list="{{ registro }}" as="r" hint-placeholder-count="2"><li class="item" style="display:flex;gap:10px"><span style="width:8px;height:8px;border-radius:50%;background:{{ r.dot }};margin-top:6px;flex:none"></span><span><strong>{{ r.t }}</strong><br><span class="num" style="color:#64748B">{{ r.by }} · {{ r.when }}</span></span></li></sc-for></ol></div>
+    </div>
+  </main>
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ hasActions }}" hint-placeholder-val="{{ false }}"><footer style="flex:none;background:#fff;border-top:1px solid #E2E8F0;padding:12px 16px 24px;display:flex;gap:8px">
+    <sc-if value="{{ canDeliver }}" hint-placeholder-val="{{ false }}"><button onClick="{{ openDeliver }}" style="flex:1;height:52px;border:1px solid #E2E8F0;border-radius:12px;background:#fff;color:#334155;font:600 15px 'Inter',sans-serif;cursor:pointer">Marcar entregada</button></sc-if>
+    <sc-if value="{{ canCharge }}" hint-placeholder-val="{{ false }}"><button class="cta" onClick="{{ openCharge }}" style="flex:1;background:#2563EB">Registrar cobro</button></sc-if>
+  </footer></sc-if>
+  <sc-if value="{{ canVoid }}" hint-placeholder-val="{{ true }}"><div style="flex:none;background:#fff;padding:4px 16px 24px;display:flex;justify-content:center"><button onClick="{{ openVoid }}" style="height:44px;padding:0 16px;border:0;border-radius:12px;background:transparent;color:#B91C1C;font:600 15px 'Inter',sans-serif;cursor:pointer">{{ voidL }}</button></div></sc-if></sc-if>
+  </sc-if>
+  <sc-if value="{{ showModalOnly }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ hasModal }}" hint-placeholder-val="{{ false }}">
+    <div class="scrim" style="position:{{ ovPos }};inset:0;z-index:10;background:rgba(15,23,42,.42);display:flex;align-items:flex-end;min-height:{{ modalMinH }}">
+      <div class="sheet" role="dialog" aria-label="{{ voidL }}" style="width:100%;background:#fff;border-radius:22px 22px 0 0;padding:10px 20px 30px;display:flex;flex-direction:column;gap:14px">
+        <span style="width:40px;height:5px;border-radius:999px;background:#CBD5E1;align-self:center"></span>
+        <sc-if value="{{ mAnular }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:14px">
+          <p style="font-size:18px;font-weight:700">¿{{ voidL }} {{ id }}?</p><p style="font-size:14px;line-height:1.45;color:#475569">{{ effect }}</p>
+          <div class="{{ shake }}" style="display:flex;flex-direction:column;gap:6px"><label for="mmv-m" class="lbl">Motivo <span style="color:#B91C1C">*</span></label><input id="mmv-m" class="finp" placeholder="Ej.: se cargó dos veces" onChange="{{ setMot }}" style="border-color:{{ inBd }};box-shadow:{{ inSh }}"><sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-size:13px;color:#B91C1C">El motivo es obligatorio.</p></sc-if></div>
+          <button class="cta" onClick="{{ doVoid }}" style="background:#DC2626">{{ voidL }}</button>
+        </div></sc-if>
+        <sc-if value="{{ mCobro }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:12px">
+          <p style="font-size:18px;font-weight:700">Registrar cobro</p><p class="num" style="font-size:14px;color:#475569">Saldo pendiente: <strong style="color:#B45309">{{ restStr }}</strong></p>
+          <select class="finp" onChange="{{ setMeth }}" aria-label="Método"><sc-for list="{{ meths }}" as="o" hint-placeholder-count="4"><sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><option value="{{ o.v }}" selected="selected">{{ o.v }}</option></sc-if><sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><option value="{{ o.v }}">{{ o.v }}</option></sc-if></sc-for></select>
+          <input class="finp num" value="{{ amtVal }}" onChange="{{ setAmt }}" aria-label="Monto" inputmode="numeric" style="text-align:right;border-color:{{ amtBd }}">
+          <sc-if value="{{ amtErr }}" hint-placeholder-val="{{ false }}"><p role="alert" class="shake" style="font-size:13px;color:#B91C1C">{{ amtMsg }}</p></sc-if>
+          <p style="font-size:13px;color:#64748B">{{ payAfter }}</p>
+          <button class="cta" onClick="{{ doCharge }}">Registrar cobro</button>
+        </div></sc-if>
+        <sc-if value="{{ mEntrega }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:12px">
+          <p style="font-size:18px;font-weight:700">¿Marcar como entregada?</p><p style="font-size:14px;line-height:1.45;color:#475569">{{ deliverTxt }}</p>
+          <button class="cta" onClick="{{ doDeliver }}">Marcar entregada</button>
+        </div></sc-if>
+        <button onClick="{{ close }}" style="height:48px;border:0;border-radius:12px;background:#fff;color:#334155;font:600 15px 'Inter',sans-serif;cursor:pointer">Volver</button>
+      </div>
+    </div>
+  </sc-if></sc-if>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="toast" role="status" style="position:absolute;left:16px;right:16px;bottom:28px;z-index:6;display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:#0F172A;color:#fff;box-shadow:0 8px 24px rgba(15,23,42,.25)"><p style="flex:1;font-size:14px">{{ toast }}</p></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"type":{"editor":"enum","options":["venta","venta-pendiente","devolucion","ingreso","egreso","edicion","alta"],"default":"venta"},"role":{"editor":"enum","options":["admin","vendedor"],"default":"admin"},"voided":{"editor":"boolean","default":false},"blocked":{"editor":"boolean","default":false},"modal":{"editor":"enum","options":["","anular","cobro","entrega"],"default":""},"error":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","encabezado","contenido","modal"],"default":""},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  data() {
+    const C = (v, o) => Object.assign({ v }, o || {});
+    const R = (v) => C(v, { a: 'right', n: true });
+    return {
+      venta: { kind: 'Venta', id: 'V-0249', sub: 'Jueves 26/11/2026 · 18:46 · Mateo Gómez', hero: '$ 33.820', heroL: 'Total', voidL: 'Anular venta',
+        sections: [{ title: 'Productos', cols: [C('Producto'), C('Código'), R('Cant.'), R('Precio'), R('Desc.'), R('Total')], rows: [
+          [C('Remera básica algodón · M · Negro', { w: 600 }), C('REM-001-M-NEG', { m: true }), R('2'), R('$ 12.500'), C('—', { a: 'right', c: '#64748B' }), C('$ 25.000', { a: 'right', n: true, w: 700 })],
+          [C('Gorra trucker · Negro', { w: 600 }), C('GOR-002-UN-NEG', { m: true }), R('1'), R('$ 9.800'), C('−$ 980 (10 %)', { a: 'right', n: true, c: '#15803D' }), C('$ 8.820', { a: 'right', n: true, w: 700 })]],
+          foot: [['Subtotal', '$ 34.800'], ['Descuentos por ítem', '−$ 980', '#15803D'], ['Descuento general', '$ 0'], ['Total', '$ 33.820', '', true]] }],
+        datos: [['Cliente', 'Carla Ruiz'], ['Teléfono', '261 555 0182'], ['Entrega', 'Entregada · 26/11 18:46'], ['Usuario', 'Mateo Gómez · Vendedor'], ['Stock afectado', '−3 u.']],
+        pays: [['Débito', '$ 33.820', '26/11 18:46 · Mateo Gómez']], total: 33820, paid0: 33820, delivered0: true,
+        registro: [['Creada, cobrada y entregada', 'Mateo Gómez', '26/11 18:46', '#2563EB']],
+        effect: 'Vuelven 3 unidades al stock y se anulan sus cobros. La venta pasa a la Papelera y se puede recuperar.' },
+      'venta-pendiente': { kind: 'Venta', id: 'V-0248', sub: 'Jueves 26/11/2026 · 17:42 · Mateo Gómez', hero: '$ 27.800', heroL: 'Total', voidL: 'Anular venta', pending: true,
+        sections: [{ title: 'Productos', cols: [C('Producto'), C('Código'), R('Cant.'), R('Precio'), R('Desc.'), R('Total')], rows: [
+          [C('Remera básica algodón · L · Blanco', { w: 600 }), C('REM-001-L-BLA', { m: true }), R('1'), R('$ 12.500'), C('—', { a: 'right', c: '#64748B' }), C('$ 12.500', { a: 'right', n: true, w: 700 })],
+          [C('Gorra trucker · Negro', { w: 600 }), C('GOR-002-UN-NEG', { m: true }), R('1'), R('$ 9.800'), C('—', { a: 'right', c: '#64748B' }), C('$ 9.800', { a: 'right', n: true, w: 700 })],
+          [C('Medias pack ×3 · Surtido', { w: 600 }), C('MED-005-UN-SUR', { m: true }), R('1'), R('$ 5.500'), C('—', { a: 'right', c: '#64748B' }), C('$ 5.500', { a: 'right', n: true, w: 700 })]],
+          foot: [['Subtotal', '$ 27.800'], ['Descuentos', '$ 0'], ['Total', '$ 27.800', '', true]] }],
+        datos: [['Cliente', 'Martín Sosa'], ['Teléfono', '261 532 7781'], ['Usuario', 'Mateo Gómez · Vendedor'], ['Stock afectado', '−3 u.']],
+        pays: [['Efectivo', '$ 19.800', '26/11 17:42 · Mateo Gómez']], total: 27800, paid0: 19800, delivered0: false,
+        registro: [['Creada con cobro parcial', 'Mateo Gómez', '26/11 17:42', '#2563EB']],
+        effect: 'Vuelven 3 unidades al stock y se anula el cobro de $ 19.800. La venta pasa a la Papelera y se puede recuperar.' },
+      devolucion: { kind: 'Devolución', id: 'D-0001', sub: 'Jueves 26/11/2026 · 18:30 · Mateo Gómez', ref: 'V-0247', refL: 'Sobre la venta', refC: 'Carla Ruiz', hero: '$ 0', heroL: 'Sin diferencia', voidL: 'Anular devolución',
+        sections: [
+          { title: 'Devuelto', cols: [C('Producto'), C('Código'), R('Cant.'), C('Estado'), R('Crédito')], rows: [
+            [C('Buzo hoodie · L · Gris', { w: 600 }), C('BUZ-003-L-GRI', { m: true }), R('1'), C('Buen estado · +1 al stock', { c: '#15803D', w: 600 }), C('$ 29.816', { a: 'right', n: true, w: 700 })]], foot: [] },
+          { title: 'Reemplazo · venta V-0251', cols: [C('Producto'), C('Código'), R('Cant.'), R('Precio'), R('Total')], rows: [
+            [C('Buzo hoodie · XL · Gris', { w: 600 }), C('BUZ-003-XL-GRI', { m: true }), R('1'), R('$ 29.900'), C('$ 29.900', { a: 'right', n: true, w: 700 })]],
+            foot: [['Crédito por lo devuelto', '$ 29.816'], ['Reemplazo', '$ 29.900'], ['Descuento de la venta original', '−$ 84', '#15803D'], ['Diferencia', '$ 0', '', true]] }],
+        datos: [['Motivo', 'Talle incorrecto · Pidió un talle más'], ['Resolución', 'Cambio por otro producto'], ['Venta de reemplazo', 'V-0251'], ['Usuario', 'Mateo Gómez · Vendedor'], ['Stock afectado', '+1 Buzo L · −1 Buzo XL']],
+        registro: [['Registrada', 'Mateo Gómez', '26/11 18:30', '#6D28D9']],
+        effect: 'Se revierte todo: el Buzo L sale del stock, el Buzo XL vuelve y se anula la venta de reemplazo V-0251.' },
+      ingreso: { kind: 'Ingreso', id: 'I-0057', sub: 'Jueves 26/11/2026 · 12:10 · Lucía Fernández', hero: '+24 u.', heroL: 'Unidades ingresadas', voidL: 'Anular ingreso',
+        sections: [{ title: 'Productos', cols: [C('Producto'), C('Código'), R('Cant.'), R('Stock')], rows: [
+          [C('Remera básica algodón · M · Negro', { w: 600 }), C('REM-001-M-NEG', { m: true }), C('+12', { a: 'right', n: true, w: 700, c: '#15803D' }), R('9 → 21')],
+          [C('Gorra trucker · Negro', { w: 600 }), C('GOR-002-UN-NEG', { m: true }), C('+6', { a: 'right', n: true, w: 700, c: '#15803D' }), R('2 → 8')],
+          [C('Jean mom · 38 · Celeste', { w: 600 }), C('JEA-004-38-CEL', { m: true }), C('+6', { a: 'right', n: true, w: 700, c: '#15803D' }), R('3 → 9')]],
+          foot: [['Total', '+24 u.', '#15803D', true]] }],
+        datos: [['Variantes', '3'], ['Unidades', '+24'], ['Usuario', 'Lucía Fernández · Administradora']],
+        registro: [['Registrado', 'Lucía Fernández', '26/11 12:10', '#15803D']],
+        effect: 'Se descuentan las 24 unidades del stock.' },
+      egreso: { kind: 'Egreso', id: 'E-0012', sub: 'Jueves 26/11/2026 · 11:48 · Lucía Fernández', hero: '−2 u.', heroL: 'Unidades descontadas', voidL: 'Anular egreso',
+        sections: [{ title: 'Productos', cols: [C('Producto'), C('Código'), R('Cant.'), R('Stock')], rows: [
+          [C('Medias pack ×3 · Surtido', { w: 600 }), C('MED-005-UN-SUR', { m: true }), C('−2', { a: 'right', n: true, w: 700, c: '#B91C1C' }), R('7 → 5')]],
+          foot: [['Total', '−2 u.', '#B91C1C', true]] }],
+        datos: [['Motivo', 'Rotura · Se rompieron en la exhibición'], ['Usuario', 'Lucía Fernández · Administradora']],
+        registro: [['Registrado', 'Lucía Fernández', '26/11 11:48', '#B91C1C']],
+        effect: 'Vuelven 2 unidades al stock.' },
+      edicion: { kind: 'Edición', id: 'P-0031', sub: 'Jueves 26/11/2026 · 10:02 · Lucía Fernández', hero: '2 cambios', heroL: 'Riñonera urbana', voidL: 'Anular edición',
+        sections: [{ title: 'Cambios', cols: [C('Campo'), C('Antes'), C('Después')], rows: [
+          [C('Nombre', { w: 600 }), C('Riñonera', { c: '#64748B' }), C('Riñonera urbana', { w: 600 })],
+          [C('Precio · todas las variantes', { w: 600 }), C('$ 15.900', { n: true, c: '#64748B' }), C('$ 16.900', { n: true, w: 600 })]], foot: [] }],
+        datos: [['Producto', 'Riñonera urbana'], ['Código base', 'RIN-009'], ['Motivo', 'Aumento del proveedor'], ['Usuario', 'Lucía Fernández · Administradora']],
+        registro: [['Editado', 'Lucía Fernández', '26/11 10:02', '#475569']],
+        effect: 'El producto vuelve a los valores anteriores: «Riñonera» a $ 15.900.' },
+      alta: { kind: 'Alta de producto', id: 'P-0030', sub: 'Miércoles 25/11/2026 · 10:20 · Lucía Fernández', hero: '4 variantes', heroL: 'Campera rompeviento', voidL: 'Anular alta',
+        sections: [{ title: 'Variantes creadas', cols: [C('Variante'), C('Código'), R('Precio'), R('Stock inicial')], rows: [
+          [C('Campera rompeviento · S · Negro', { w: 600 }), C('CAM-008-S-NEG', { m: true }), R('$ 48.500'), R('0')],
+          [C('Campera rompeviento · M · Negro', { w: 600 }), C('CAM-008-M-NEG', { m: true }), R('$ 48.500'), R('0')],
+          [C('Campera rompeviento · L · Negro', { w: 600 }), C('CAM-008-L-NEG', { m: true }), R('$ 48.500'), R('0')],
+          [C('Campera rompeviento · XL · Negro', { w: 600 }), C('CAM-008-XL-NEG', { m: true }), R('$ 48.500'), R('0')]], foot: [] }],
+        datos: [['Categoría', 'Camperas'], ['Atributos', 'Talle (S, M, L, XL) · Color (Negro)'], ['Stock', 'Entró con el ingreso I-0056'], ['Usuario', 'Lucía Fernández · Administradora']],
+        registro: [['Creado', 'Lucía Fernández', '25/11 10:20', '#0E7490']],
+        effect: 'El producto y sus 4 variantes dejan de estar disponibles para vender.' }
+    };
+  }
+  renderVals() {
+    const s = this.state || {};
+    const T = {
+      'Venta': ['#EFF5FF', '#1D4FD8', 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0'],
+      'Devolución': ['#F5F3FF', '#6D28D9', 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'],
+      'Ingreso': ['#ECFDF3', '#15803D', 'M12 3v12M7 10l5 5 5-5M5 21h14'],
+      'Egreso': ['#FEF2F2', '#B91C1C', 'M12 21V9M7 14l5-5 5 5M5 3h14'],
+      'Edición': ['#F1F5F9', '#475569', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
+      'Alta de producto': ['#ECFEFF', '#0E7490', 'M12 5v14M5 12h14']
+    };
+    const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const type = this.props.type ?? 'venta', role = this.props.role ?? 'admin', admin = role === 'admin';
+    const only = this.props.only ?? '', full = !only;
+    const M = this.data()[type];
+    const voided = s.voided ?? (this.props.voided ?? false);
+    const modal = s.modal !== undefined ? s.modal : (this.props.modal ?? '');
+    const err = s.err ?? (this.props.error ?? false);
+    const blocked = (this.props.blocked ?? false) && type === 'venta';
+    const f = n => '$ ' + Math.round(n).toLocaleString('es-AR');
+    const extra = s.extra || 0, delivered = s.delivered ?? (M.delivered0 ?? true);
+    const total = M.total || 0, paid = (M.paid0 || 0) + extra, rest = Math.max(0, total - paid);
+    const isSale = M.kind === 'Venta';
+    const ps = paid >= total ? 'paid' : paid > 0 ? 'partial' : 'pending';
+    const pendLabel = ps === 'paid' && delivered ? '' : ps === 'partial' && delivered ? 'Debe ' + f(rest) : ps === 'pending' && delivered ? 'No pagado' : ps === 'paid' ? 'No entregado' : ps === 'partial' ? 'No entregado · debe ' + f(rest) : 'Reservado';
+    const t = T[M.kind];
+    const set = o => this.setState(Object.assign({ voided, modal, err, extra, delivered, mot: s.mot || '', amt: s.amt, meth: s.meth || 'Efectivo', toast: s.toast || '' }, o));
+    const cell = c => ({ v: c.v, cls: (c.m ? 'mono' : '') + (c.n ? ' num' : ''), st: 'text-align:' + (c.a || 'left') + ';font-weight:' + (c.w || 400) + ';color:' + (c.c || '#0F172A') + (c.m ? ';color:#475569' : '') });
+    const sections = M.sections.map(sec => ({ title: sec.title, cols: sec.cols.map(c => ({ v: c.v, st: 'text-align:' + (c.a || 'left') })),
+      rows: sec.rows.map(r => ({ cells: r.map(cell), title: r[0].v, meta: r.slice(1, -1).map(c => c.v).filter(v => v !== '—').join(' · '), right: r[r.length - 1].v, rightC: r[r.length - 1].c || '#0F172A' })),
+      foot: sec.foot.map(x => ({ l: x[0], v: x[1], c: x[2] || '#0F172A', big: !!x[3], small: !x[3] })), hasFoot: sec.foot.length > 0 }));
+    const payRows = (M.pays || []).concat(extra > 0 ? [[s.lastMeth || 'Efectivo', f(extra), '26/11 19:05 · Lucía Fernández']] : []).map(p => ({ m: p[0], v: p[1], meta: p[2] }));
+    const registro = M.registro.concat(extra > 0 ? [['Cobro registrado · ' + f(extra), 'Lucía Fernández', '26/11 19:05', '#2563EB']] : []).concat(!(M.delivered0 ?? true) && delivered ? [['Marcada como entregada', 'Lucía Fernández', '26/11 19:06', '#15803D']] : []).concat(voided ? [['Anulado · «' + (s.mot || 'Se cargó dos veces') + '»', 'Lucía Fernández', '26/11 19:10', '#F59E0B']] : []).map(r => ({ t: r[0], by: r[1], when: r[2], dot: r[3] }));
+    const datos = M.datos.concat(isSale ? [['Entrega', delivered ? 'Entregada' : 'Pendiente de entrega']] : []).filter((d, i, a) => a.findIndex(x => x[0] === d[0]) === i).map(d => ({ l: d[0], v: d[1], link: d[1] === 'V-0251' || d[1] === 'I-0056' }));
+    const amtN = Number(String(s.amt ?? (rest ? rest : '')).replace(/[^0-9]/g, '')) || 0;
+    const amtErr = s.amtTried && (amtN <= 0 || amtN > rest);
+    const status = voided ? 'Anulado' : isSale && !pendLabel ? 'Pagada y entregada' : pendLabel || 'Activo';
+    const show = k => full || only === k;
+    return {
+      role, amtBd: amtErr ? '#DC2626' : '#E2E8F0',
+      full, rootMinH: full ? '1000px' : '0', mainPad: full ? '28px 36px 40px' : only === 'modal' ? '0' : '24px', rootH: full ? '844px' : 'auto',
+      showHead: show('encabezado'), showBody: show('contenido'), showModalOnly: full || only === 'modal', modalMinH: only === 'modal' ? '560px' : '0', ovPos: only === 'modal' ? 'relative' : 'absolute',
+      kind: M.kind, id: M.id, sub: M.sub, tbg: t[0], tfg: t[1], ticon: t[2], hero: M.hero, heroL: M.heroL,
+      hasRef: !!M.ref, ref: M.ref || '', refL: M.refL || '', refC: M.refC || '',
+      status, sbg: voided ? '#F1F5F9' : pendLabel ? '#FFFBEB' : '#ECFDF3', sfg: voided ? '#64748B' : pendLabel ? '#B45309' : '#15803D',
+      dec: voided ? 'line-through' : 'none', op: voided ? .55 : 1, flt: voided ? 'grayscale(1)' : 'none', voided,
+      motivo: s.mot || 'Se cargó dos veces',
+      sections, datos, registro, isSale, payRows, hasPays: isSale, paidStr: f(paid), restStr: f(rest), hasRest: isSale && rest > 0,
+      canCharge: isSale && !voided && rest > 0, canDeliver: isSale && !voided && !delivered, hasActions: isSale && !voided && (rest > 0 || !delivered),
+      canVoid: admin && !voided && !blocked, locked: !admin && !voided, blocked: blocked && admin && !voided, voidL: M.voidL,
+      openVoid: () => set({ modal: 'anular', err: false }), openCharge: () => set({ modal: 'cobro', amt: undefined, amtTried: false }), openDeliver: () => set({ modal: 'entrega' }),
+      close: () => set({ modal: '' }),
+      mAnular: modal === 'anular', mCobro: modal === 'cobro', mEntrega: modal === 'entrega', hasModal: !!modal,
+      effect: M.effect, err, shake: err ? 'shake' : '', inBd: err ? '#DC2626' : '#E2E8F0', inSh: err ? '0 0 0 3px #FEE2E2' : 'none',
+      setMot: e => set({ mot: e.target.value, err: false }),
+      doVoid: () => { if (!(s.mot || '').trim()) set({ err: true }); else set({ voided: true, modal: '', toast: M.kind === 'Venta' ? 'Venta anulada' : M.kind + ' anulado' }); },
+      amtVal: s.amt !== undefined ? (s.amt ? f(Number(s.amt)) : '') : (rest ? f(rest) : ''), setAmt: e => set({ amt: e.target.value.replace(/[^0-9]/g, ''), amtTried: false }),
+      meths: ['Efectivo', 'Débito', 'Crédito', 'Transferencia'].map(v => ({ v, on: v === (s.meth || 'Efectivo'), off: v !== (s.meth || 'Efectivo') })), setMeth: e => set({ meth: e.target.value }),
+      amtErr, amtMsg: amtN <= 0 ? 'Escribí el monto cobrado.' : 'No puede superar el saldo de ' + f(rest) + '.',
+      newRest: f(Math.max(0, rest - amtN)), payAfter: amtN > 0 && amtN <= rest ? (amtN === rest ? 'Queda pagada.' : 'Queda debiendo ' + f(rest - amtN) + '.') : '',
+      doCharge: () => { if (amtN <= 0 || amtN > rest) { set({ amtTried: true }); return; } set({ extra: extra + amtN, modal: '', lastMeth: s.meth || 'Efectivo', toast: 'Cobro de ' + f(amtN) + ' registrado' }); },
+      doDeliver: () => set({ delivered: true, modal: '', toast: M.id + ' marcada como entregada' }),
+      deliverTxt: (M.datos.find(d => d[0] === 'Cliente') || ['', ''])[1] + ' se lleva los productos. Queda registrado quién la entregó y cuándo.' + (rest > 0 ? ' Todavía debe ' + f(rest) + '.' : ''),
+      toast: s.toast || '', hasToast: !!s.toast && full
+    };
+  }
+}
+</script>
+</body>
+</html>

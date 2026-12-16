@@ -70,6 +70,10 @@
   --color-violet-50: #f5f3ff;
   --color-violet-700: #6d28d9;
 
+  /* Acento · cian (alta de producto) */
+  --color-cyan-50: #ecfeff;
+  --color-cyan-700: #0e7490;
+
   /* Semánticos */
   --bg-app: var(--color-ink-50);
   --bg-surface: #ffffff;

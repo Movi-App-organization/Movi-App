@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Papelera</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#0F172A;background:#F7F9FC;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h1,h2,h3,p,fieldset,legend{margin:0}
+fieldset{border:0;padding:0}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;font:600 14px/1 'Inter',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 150ms cubic-bezier(.2,.8,.2,1),border-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1),box-shadow 150ms}
+.btn:active{transform:scale(.97);box-shadow:none}
+.btn[disabled]{background:#E2E8F0;color:#64748B;border-color:#E2E8F0;cursor:not-allowed;transform:none;box-shadow:none}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #BFD4FE;outline-offset:2px}
+.b-pri{background:#2563EB;color:#fff}.b-pri:not([disabled]):hover{background:#1D4FD8;transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,99,235,.3)}
+.b-ok{background:#15803D;color:#fff}.b-ok:not([disabled]):hover{background:#166534;transform:translateY(-1px);box-shadow:0 6px 16px rgba(21,128,61,.3)}
+.b-dan{background:#DC2626;color:#fff}.b-dan:hover{background:#B91C1C}
+.b-sec{background:#fff;color:#0F172A;border-color:#E2E8F0}.b-sec:hover{background:#F7F9FC;border-color:#BFD4FE}
+.b-gho{background:transparent;color:#334155}.b-gho:hover{background:#EEF2F7}
+.b-gdan{background:transparent;color:#B91C1C}.b-gdan:hover{background:#FEF2F2}
+.b-lnk{background:transparent;color:#1D4FD8;height:32px;padding:0 8px}.b-lnk:hover{background:#EFF5FF}
+.addc svg{transition:transform 300ms cubic-bezier(.34,1.56,.64,1)}.addc:hover svg{transform:rotate(90deg)}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.lbl{font:600 13px/1.2 'Inter',sans-serif;color:#334155}
+.inp{height:42px;width:100%;border:1px solid #E2E8F0;border-radius:10px;padding:0 12px;font:400 14px 'Inter',sans-serif;color:#0F172A;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.inp:hover{border-color:#BFD4FE}.inp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}.inp::placeholder{color:#64748B}
+.search{height:60px;width:100%;border:2px solid #2563EB;border-radius:14px;padding:0 60px 0 52px;font:500 19px 'JetBrains Mono',monospace;color:#0F172A;background:#fff;box-shadow:0 0 0 4px #DBE7FE}
+.search:focus{outline:none}.search::placeholder{font-family:'Inter',sans-serif;font-size:17px;font-weight:400;color:#64748B}
+.sinp{height:46px;width:100%;border:1px solid #E2E8F0;border-radius:12px;padding:0 14px 0 44px;font:400 15px 'Inter',sans-serif;color:#0F172A;background:#fff;transition:border-color 150ms,box-shadow 150ms}
+.sinp:hover{border-color:#BFD4FE}.sinp:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}.sinp::placeholder{color:#64748B}
+.step{display:inline-flex;align-items:center;border:1px solid #E2E8F0;border-radius:10px;height:36px;background:#fff}
+.step button{width:34px;height:34px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#334155;border-radius:9px;transition:background-color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.step button:hover{background:#F1F5F9}.step button:active{transform:scale(.85)}
+.del{transition:background-color 150ms,transform 150ms}.del:hover{background:#FEF2F2}.del:active{transform:scale(.85)}
+.seg{display:inline-flex;padding:3px;background:#F1F5F9;border-radius:9px;gap:2px}
+.seg button{height:28px;padding:0 10px;border:0;border-radius:7px;font:600 12.5px 'Inter',sans-serif;cursor:pointer;transition:background-color 150ms,color 150ms}
+.small{height:34px;width:96px;border:1px solid #E2E8F0;border-radius:9px;padding:0 10px;font:500 14px 'Inter',sans-serif;text-align:right;transition:border-color 150ms,box-shadow 150ms}
+.small:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px #DBE7FE}
+.opt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid;cursor:pointer;font:600 14px 'Inter',sans-serif;text-align:center;transition:border-color 150ms,background-color 150ms,color 150ms,transform 150ms cubic-bezier(.2,.8,.2,1)}
+.opt:hover{border-color:#BFD4FE}.opt:active{transform:scale(.97)}
+.res{transition:background-color 150ms}.res:hover{background:#F8FAFF}
+@keyframes itemIn{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes flash{from{background:#EFF5FF}to{background:#FFFFFF}}
+.item{animation:itemIn 220ms cubic-bezier(.2,.8,.2,1) both,flash 700ms 200ms ease-out both}
+@keyframes drop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.drop{transform-origin:top center;animation:drop 150ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+.ov{animation:fade 200ms ease-out both}.dlg{animation:pop 260ms cubic-bezier(.34,1.56,.64,1) both}
+@keyframes slide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.warn{animation:slide 220ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.shake{animation:shake 320ms cubic-bezier(.2,.8,.2,1)}
+@keyframes in-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:in-up 220ms cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:40ms}.d2{animation-delay:80ms}.d3{animation-delay:120ms}
+@keyframes ring{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ring{animation:ring 300ms 120ms cubic-bezier(.34,1.56,.64,1) both}.chk{stroke-dasharray:30;animation:draw 300ms 320ms cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:120ms!important;animation-delay:0ms!important;transform:none!important;transition:background-color 120ms!important}}
+.bdg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font:600 12px/1 'Inter',sans-serif;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;border:1px solid;font:500 13px 'Inter',sans-serif;cursor:pointer;white-space:nowrap;transition:background-color 150ms,border-color 150ms,color 150ms,transform 150ms}.chip:active{transform:scale(.96)}
+th{text-align:left;font:600 12px 'Inter',sans-serif;color:#64748B;text-transform:uppercase;letter-spacing:.04em;padding:12px 16px;border-bottom:1px solid #E2E8F0;background:#FAFBFD;white-space:nowrap}
+td{padding:13px 16px;border-bottom:1px solid #EEF2F7;vertical-align:middle;font-size:14px}
+tbody tr.rw{transition:background-color 150ms;cursor:pointer}tbody tr.rw:hover{background:#F7FAFF}
+.day td{background:#F7F9FC;font-size:12px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.05em;padding:8px 16px}
+dl,dd,dt,ol{margin:0}
+.b-odan{background:#fff;color:#B91C1C;border:1px solid #FECACA}.b-odan:hover{background:#FEF2F2}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.banner{animation:slideIn 260ms cubic-bezier(.2,.8,.2,1) both}
+.body{transition:opacity 300ms cubic-bezier(.4,0,.2,1),filter 300ms}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.toast{animation:toastIn 260ms cubic-bezier(.2,.8,.2,1) both}
+.rowx{transition:opacity 220ms,transform 220ms}
+@media (prefers-reduced-motion:reduce){.banner,.toast{animation:fade 120ms ease-out both!important}}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:{{ rootMinH }};background:#F7F9FC;position:relative">
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}"><dc-import name="Sidebar" active="papelera" hint-size="248px,1000px"></dc-import></sc-if>
+  <main style="flex:999 1 560px;min-width:0;padding:{{ mainPad }};display:flex;flex-direction:column;gap:16px;max-width:1240px">
+    <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}">
+    <header class="enter" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+      <div><h1 style="font-size:26px;font-weight:700;letter-spacing:-.02em">Papelera</h1><p style="font-size:14px;color:#64748B;margin-top:4px">Movimientos anulados. Al recuperar uno, vuelve al historial y se vuelve a aplicar su efecto en el stock.</p></div>
+      <div style="position:relative;width:320px;max-width:100%"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:13px;top:11px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="sinp" value="{{ q }}" onChange="{{ setQ }}" placeholder="Número, producto o motivo" aria-label="Buscar en la papelera" autocomplete="off" style="width:100%"></div>
+    </header>
+    </sc-if>
+    <sc-if value="{{ showFilters }}" hint-placeholder-val="{{ true }}"><div class="enter d1" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><sc-for list="{{ chips }}" as="c" hint-placeholder-count="6"><button class="chip" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}" style="background:{{ c.bg }};border-color:{{ c.bd }};color:{{ c.fg }}">{{ c.label }}</button></sc-for><span style="flex:1"></span><span class="num" style="font-size:13px;color:#64748B">{{ countL }}</span></div></sc-if>
+    <sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:10px">
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+        <article class="card item" style="padding:16px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+          <span class="bdg" style="background:{{ r.bg }};color:{{ r.fg }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ r.icon }}"/></svg>{{ r.type }}</span>
+          <div style="flex:1 1 260px;min-width:0"><p style="font-size:15px;font-weight:600"><span class="mono" style="font-size:14px;text-decoration:line-through;color:#64748B">{{ r.id }}</span> · {{ r.detail }}</p><p class="num" style="font-size:13px;color:#64748B;margin-top:2px">Original: {{ r.orig }} · {{ r.amount }}</p></div>
+          <div style="flex:1 1 260px;min-width:0;padding:10px 12px;border-radius:10px;background:#FFFBEB"><p style="font-size:13px;color:#92400E">«{{ r.mot }}»</p><p class="num" style="font-size:12.5px;color:#B45309;margin-top:2px">Anuló {{ r.by }} · {{ r.when }}</p></div>
+          <button class="btn b-sec" onClick="{{ r.restore }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Recuperar</button>
+        </article>
+      </sc-for>
+      <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding:56px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center"><svg width="120" height="100" viewBox="0 0 96 80" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M28 22h40l-4 46a4 4 0 0 1-4 4H36a4 4 0 0 1-4-4z" fill="#EFF5FF"/><path d="M22 22h52M40 22v-6h16v6M42 34v26M54 34v26"/></svg><p style="font-weight:700;font-size:16px">La papelera está vacía</p><p style="font-size:14px;color:#64748B">Cuando anules un movimiento desde su detalle, aparece acá.</p></div></sc-if>
+      <sc-if value="{{ noRes }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding:40px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center"><p style="font-weight:700;font-size:16px">Sin resultados</p><p style="font-size:14px;color:#64748B">No hay anulados con esos filtros.</p><button class="btn b-sec" onClick="{{ clear }}">Limpiar filtros</button></div></sc-if>
+    </div></sc-if>
+  </main>
+  <sc-if value="{{ showModal }}" hint-placeholder-val="{{ false }}">
+    <div class="ov" style="position:{{ ovPos }};inset:0;flex:1 1 100%;min-height:{{ modalMinH }};background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:24px">
+      <div class="dlg" role="dialog" aria-labelledby="pp-t" style="width:460px;max-width:100%;background:#fff;border-radius:16px;box-shadow:0 20px 48px rgba(15,23,42,.24);padding:24px;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;gap:12px"><span style="width:42px;height:42px;border-radius:12px;background:#EFF5FF;color:#1D4FD8;display:flex;align-items:center;justify-content:center;flex:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span><div><p id="pp-t" style="font-weight:700;font-size:17px">¿Recuperar <span class="mono" style="font-size:16px">{{ pId }}</span>?</p><p style="font-size:14px;color:#475569;margin-top:4px;line-height:1.45">{{ pEffect }}</p></div></div>
+        <sc-if value="{{ errStock }}" hint-placeholder-val="{{ false }}"><div class="warn shake" role="alert" style="display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:#FEF2F2;border:1px solid #FECACA"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><div><p style="font-size:14px;font-weight:700;color:#991B1B">No hay stock para recuperarla</p><p style="font-size:13px;color:#B91C1C;margin-top:2px;line-height:1.45">{{ stockMsg }} Cargá un ingreso y volvé a intentar, o dejala en la papelera.</p></div></div></sc-if>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn b-sec" onClick="{{ close }}">Volver</button><sc-if value="{{ errStock }}" hint-placeholder-val="{{ false }}"><a href="/d/Ingreso.dc.html" class="btn b-pri">Cargar ingreso</a></sc-if><sc-if value="{{ okBtn }}" hint-placeholder-val="{{ true }}"><button class="btn b-pri" onClick="{{ doRestore }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Recuperar</button></sc-if></div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="toast" role="status" style="position:{{ toastPos }};top:24px;right:24px;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#0F172A;color:#fff;box-shadow:0 8px 24px rgba(15,23,42,.2);min-width:320px;margin:{{ mainPad }}"><span style="width:24px;height:24px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><p style="flex:1;font-size:14px"><span class="mono" style="font-size:13px">{{ toast }}</span> recuperado y de vuelta en el historial</p><a href="/d/Movimiento.dc.html" style="font-size:13px;font-weight:600;color:#93B8FD;text-decoration:none">Ver</a></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"empty":{"editor":"boolean","default":false},"buscar":{"editor":"boolean","default":false},"confirm":{"editor":"boolean","default":false},"error":{"editor":"boolean","default":false},"done":{"editor":"boolean","default":false},"only":{"editor":"enum","options":["","encabezado","filtros","lista","recuperar","toast"],"default":""},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const T = {
+      'Venta': ['#EFF5FF', '#1D4FD8', 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0'],
+      'Devolución': ['#F5F3FF', '#6D28D9', 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'],
+      'Ingreso': ['#ECFDF3', '#15803D', 'M12 3v12M7 10l5 5 5-5M5 21h14'],
+      'Egreso': ['#FEF2F2', '#B91C1C', 'M12 21V9M7 14l5-5 5 5M5 3h14'],
+      'Edición': ['#F1F5F9', '#475569', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
+      'Alta de producto': ['#ECFEFF', '#0E7490', 'M12 5v14M5 12h14']
+    };
+    const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const only = this.props.only ?? '', full = !only, empty = this.props.empty ?? false;
+    const q = s.q ?? ((this.props.buscar ?? false) ? 'remera' : '');
+    const type = s.type || 'Todos';
+    const gone = s.gone || ((this.props.done ?? false) ? ['V-0236'] : []);
+    const pick = s.pick !== undefined ? s.pick : ((this.props.error ?? false) ? 'V-0219' : (this.props.confirm ?? false) ? 'V-0236' : null);
+    const toast = s.toast !== undefined ? s.toast : ((this.props.done ?? false) ? 'V-0236' : '');
+    const D = empty ? [] : [
+      { t: 'Venta', id: 'V-0236', detail: 'Remera básica XL Negro', orig: '25/11 19:02 · Mateo Gómez', amount: '$ 12.500', mot: 'Se cargó dos veces', by: 'Lucía Fernández', when: '25/11 19:10', effect: 'Vuelve al historial como venta activa y se descuenta 1 u. de Remera básica XL Negro.', stockOk: true },
+      { t: 'Ingreso', id: 'I-0054', detail: 'Jean mom (4 variantes)', orig: '22/11 11:30 · Lucía Fernández', amount: '+16 u.', mot: 'Error de conteo, se rehízo en I-0055', by: 'Lucía Fernández', when: '22/11 11:42', effect: 'Vuelve al historial y se suman 16 u. de Jean mom al stock.', stockOk: true },
+      { t: 'Egreso', id: 'E-0010', detail: 'Gorra trucker Beige', orig: '20/11 16:05 · Lucía Fernández', amount: '−1 u.', mot: 'Apareció en el depósito', by: 'Lucía Fernández', when: '21/11 09:20', effect: 'Vuelve al historial y se descuenta 1 u. de Gorra trucker Beige.', stockOk: true },
+      { t: 'Venta', id: 'V-0219', detail: 'Bolso tote lona Crudo', orig: '18/11 13:47 · Mateo Gómez', amount: '$ 21.000', mot: 'El cliente no pagó la transferencia', by: 'Lucía Fernández', when: '18/11 14:30', effect: 'Vuelve al historial como venta activa y se descuenta 1 u. de Bolso tote lona Crudo.', stockOk: false, stockMsg: 'Bolso tote lona Crudo tiene 0 u. en stock y la venta necesita 1.' }
+    ];
+    const F = { 'Ventas': 'Venta', 'Ingresos': 'Ingreso', 'Egresos': 'Egreso', 'Devoluciones': 'Devolución', 'Productos': 'Edición' };
+    const nq = norm(q.trim());
+    const left = D.filter(d => !gone.includes(d.id));
+    const list = left.filter(d => (type === 'Todos' || d.t === F[type]) && (!nq || norm(d.id + ' ' + d.detail + ' ' + d.mot).includes(nq)));
+    const set = o => this.setState(Object.assign({ q, type, gone, pick, toast, tried: false }, o));
+    const P = D.find(d => d.id === pick) || null;
+    const errStock = !!(P && !P.stockOk && (s.tried || (this.props.error ?? false)));
+    const show = k => full || only === k;
+    return {
+      full, rootMinH: full ? '1000px' : '0', mainPad: full ? '28px 36px 40px' : only === 'recuperar' ? '0' : '24px', rootH: full ? '844px' : 'auto',
+      showHead: show('encabezado'), showFilters: show('filtros'), showList: show('lista'), showNav: full,
+      q, setQ: e => set({ q: e.target.value }), hasQ: q.trim() !== '', clearQ: () => set({ q: '' }),
+      chips: ['Todos', 'Ventas', 'Ingresos', 'Egresos', 'Devoluciones', 'Productos'].map(l => { const on = l === type; return { label: l, pressed: on ? 'true' : 'false', pick: () => set({ type: l }), bg: on ? '#EFF5FF' : '#FFFFFF', bd: on ? '#BFD4FE' : '#E2E8F0', fg: on ? '#1D4FD8' : '#334155' }; }),
+      rows: list.map(d => { const t = T[d.t]; return { type: d.t, id: d.id, detail: d.detail, orig: d.orig, amount: d.amount, mot: d.mot, by: d.by, when: d.when, bg: t[0], fg: t[1], icon: t[2], restore: () => set({ pick: d.id, toast: '' }) }; }),
+      hasRows: list.length > 0, isEmpty: left.length === 0, noRes: left.length > 0 && list.length === 0,
+      countL: left.length === 1 ? '1 movimiento anulado' : left.length + ' movimientos anulados',
+      clear: () => set({ q: '', type: 'Todos' }),
+      showModal: !!P && (full || only === 'recuperar'), modalMinH: only === 'recuperar' ? '420px' : '0', ovPos: only === 'recuperar' ? 'relative' : 'absolute',
+      pId: P ? P.id : '', pType: P ? P.t.toLowerCase() : '', pEffect: P ? P.effect : '', errStock, stockMsg: P ? (P.stockMsg || '') : '', okBtn: !errStock,
+      close: () => set({ pick: null }),
+      doRestore: () => { if (!P.stockOk) { set({ tried: true }); return; } set({ gone: gone.concat([P.id]), pick: null, toast: P.id }); },
+      hasToast: !!toast && (full || only === 'toast'), toast, toastPos: only === 'toast' ? 'relative' : 'absolute'
+    };
+  }
+}
+</script>
+</body>
+</html>
