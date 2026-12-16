@@ -35,10 +35,13 @@ export function VoidDialog({
   detail,
   onClose,
   onBlocked,
+  onVoided,
 }: {
   detail: MovementDetail
   onClose: () => void
   onBlocked: (block: VoidBlock) => void
+  /** Se anuló bien (antes de cerrar): la pantalla de detalle anima el cambio. */
+  onVoided?: () => void
 }) {
   const uid = useId()
   const toast = useToast()
@@ -53,6 +56,7 @@ export function VoidDialog({
     async (values) => {
       try {
         await mutation.mutateAsync({ reason: values.reason })
+        onVoided?.()
         toast.show(labels.done, 'success')
         onClose()
       } catch (err) {

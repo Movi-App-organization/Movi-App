@@ -1,9 +1,9 @@
 import { Activity, Home, Menu, Package, Plus, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
-import { useDialogA11y } from '../../hooks/useDialogA11y'
+import { DialogShell } from '../ui/DialogShell'
 import { visibleNavItems } from './navItems'
 import type { NavItem } from './navItems'
 
@@ -33,59 +33,41 @@ function TabContent({ tab, active }: { tab: Tab; active: boolean }) {
 }
 
 function MoreSheet({ items, onClose }: { items: NavItem[]; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useDialogA11y(ref, onClose)
+  const titleId = useId()
   return (
-        <div ref={ref} className="fixed inset-0 z-50 flex flex-col justify-end md:hidden">
-          <button
-            type="button"
-            data-scrim
-            tabIndex={-1}
-            aria-label="Cerrar"
-            onClick={onClose}
-            className="scrim-in flex-1 bg-ink-900/40"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            tabIndex={-1}
-            aria-label="Más secciones"
-            className="sheet-in outline-none rounded-t-[22px] bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5"
-          >
-            <span className="mb-2 block h-[5px] w-10 rounded-pill bg-ink-300 mx-auto" aria-hidden />
-            <div className="mb-1 flex items-center justify-between">
-              <p className="text-h2 text-text">Más</p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-control text-text-muted hover:bg-ink-50"
-                aria-label="Cerrar"
-              >
-                <X className="h-4 w-4" aria-hidden />
-              </button>
-            </div>
-            <ul className="flex flex-col">
-              {items.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    onClick={onClose}
-                    className={({ isActive }) =>
-                      `flex min-h-14 items-center gap-3.5 px-1 text-body font-semibold ${
-                        isActive ? 'text-primary-700' : 'text-text'
-                      }`
-                    }
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
-                      <item.icon className="h-5 w-5" strokeWidth={2} aria-hidden />
-                    </span>
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+    <DialogShell labelledBy={titleId} closeLabel="Cerrar" onClose={onClose} variant="mobile-sheet" gap="gap-1">
+      <div className="flex items-center justify-between">
+        <p id={titleId} className="text-h2 text-text">
+          Más
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-8 w-8 items-center justify-center rounded-control text-text-muted hover:bg-ink-50"
+          aria-label="Cerrar"
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+      <ul className="flex flex-col">
+        {items.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `flex min-h-14 items-center gap-3.5 px-1 text-body font-semibold ${isActive ? 'text-primary-700' : 'text-text'}`
+              }
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
+                <item.icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+              </span>
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </DialogShell>
   )
 }
 

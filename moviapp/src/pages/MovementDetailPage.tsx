@@ -51,6 +51,8 @@ export function MovementDetailPage() {
   const { data, isLoading, error, notFound, refetch } = useMovement(id)
   const [dialog, setDialog] = useState<Dialog>(null)
   // Conflicto que respondió la API (409) y que el detalle todavía no refleja.
+  // Se anuló en esta visita: el aviso entra animado (al abrir un movimiento ya anulado, no).
+  const [justVoided, setJustVoided] = useState(false)
   const [conflict, setConflict] = useState<VoidBlock | null>(null)
   const close = () => setDialog(null)
   const refetchDetail = async () => (await refetch()).data ?? null
@@ -107,12 +109,12 @@ export function MovementDetailPage() {
       </Reveal>
 
       <div className={`flex flex-col gap-3 px-4 pt-3.5 md:gap-[18px] md:p-0 ${hasFooter ? 'pb-48' : 'pb-8'} md:pb-0`}>
-        {voided && d.voidInfo && <VoidedBanner info={d.voidInfo} showTrashLink={isAdmin} />}
+        {voided && d.voidInfo && <VoidedBanner info={d.voidInfo} showTrashLink={isAdmin} animate={justVoided} />}
         <VoidNotice block={perms.block} locked={perms.locked} className="md:hidden" />
         <Reveal index={1}>
           <div
             data-voided={voided}
-            className={`group transition-[opacity,filter] duration-slow ease-out ${voided ? 'opacity-55 grayscale' : ''}`}
+            className="group void-fade"
           >
             {renderContent(d)}
           </div>
@@ -127,6 +129,7 @@ export function MovementDetailPage() {
         <VoidDialog
           detail={d}
           onClose={close}
+          onVoided={() => setJustVoided(true)}
           onBlocked={(block) => {
             setConflict(block)
             void refetch()
