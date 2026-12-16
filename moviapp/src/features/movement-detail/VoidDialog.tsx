@@ -12,7 +12,7 @@ import { ApiError } from '../../lib/api'
 import type { EntityRef, MovementDetail } from '../../types/movement-detail'
 import { useShake } from '../stock/shared/useShake'
 import type { VoidBlock } from './detailState'
-import { DialogShell } from './DialogShell'
+import { DialogShell } from '../../components/ui/DialogShell'
 import { voidEffectText, voidLabels } from './voidEffect'
 
 const schema = z.object({

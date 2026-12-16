@@ -2,12 +2,13 @@ import { CheckCircle2, X, XCircle } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ToastContext } from './toastContext'
-import type { ToastContextValue, ToastKind } from './toastContext'
+import type { ToastContextValue, ToastKind, ToastOptions } from './toastContext'
 
 type ToastItem = {
   id: number
   kind: ToastKind
   message: string
+  action?: ToastOptions['action']
 }
 
 const iconByKind: Record<ToastKind, ReactNode> = {
@@ -24,10 +25,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const show = useCallback(
-    (message: string, kind: ToastKind = 'info') => {
+    (message: string, kind: ToastKind = 'info', options?: ToastOptions) => {
       const id = Date.now() + Math.random()
-      setToasts((current) => [...current, { id, kind, message }])
-      setTimeout(() => dismiss(id), 4000)
+      setToasts((current) => [...current, { id, kind, message, action: options?.action }])
+      setTimeout(() => dismiss(id), options?.action ? 6000 : 4000)
     },
     [dismiss],
   )
@@ -46,6 +47,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {iconByKind[toast.kind]}
             <span className="flex-1">{toast.message}</span>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onClick()
+                  dismiss(toast.id)
+                }}
+                className="text-body-sm font-semibold text-primary-300 hover:text-primary-200"
+              >
+                {toast.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => dismiss(toast.id)}

@@ -12,7 +12,7 @@ import { formatMoney } from '../../utils/format'
 import { IntInput } from '../sales/new/IntInput'
 import { METHODS } from '../sales/new/saleMath'
 import { useShake } from '../stock/shared/useShake'
-import { DialogShell } from './DialogShell'
+import { DialogShell } from '../../components/ui/DialogShell'
 import { makePaymentSchema, paymentAfter } from './paymentRules'
 import type { PaymentFormValues } from './paymentRules'
 

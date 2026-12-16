@@ -1,10 +1,9 @@
-import { Trash2 } from 'lucide-react'
 import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from '../auth/RequireAuth'
 import { RequireRole } from '../auth/RequireRole'
 import { ROLES } from '../auth/types'
 import { AppShell } from '../components/layout/AppShell'
-import { ComingSoonPage } from '../pages/ComingSoonPage'
+import { TrashPage } from '../pages/TrashPage'
 import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
 import { MovementDetailPage } from '../pages/MovementDetailPage'
@@ -41,7 +40,7 @@ export const router = createBrowserRouter([
             element: <RequireRole roles={[ROLES.ADMIN]} />,
             children: [
               { path: 'egreso', element: <StockOutPage /> },
-              { path: 'papelera', element: <ComingSoonPage icon={Trash2} title="Papelera" /> },
+              { path: 'papelera', element: <TrashPage /> },
             ],
           },
         ],

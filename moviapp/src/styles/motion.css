@@ -278,3 +278,19 @@
 }
 .addc:hover { border-color: var(--color-primary-200); background: var(--color-primary-50); }
 .vcard:hover { border-color: var(--color-primary-300); }
+
+/* Una tarjeta que se va de la lista (Papelera: recuperado). Con reduced-motion, solo fade de 120 ms. */
+.leave-out {
+  opacity: 0;
+  transform: translateX(16px) scale(0.98);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .leave-out {
+    transform: none;
+    transition: opacity 120ms ease-out;
+  }
+}
