@@ -99,3 +99,41 @@ export async function findValuesByIds(ids, businessId, conn = pool) {
 
   return rows.map((row) => ({ id: row.id, attributeId: row.attribute_id, value: row.value }));
 }
+
+// Busca por nombre sin distinguir mayúsculas ni tildes: lo resuelve la colación utf8mb4_unicode_ci.
+export async function findByName(name, businessId, conn = pool) {
+  const [rows] = await conn.query(
+    'SELECT id, name FROM attributes WHERE business_id = ? AND name = ? LIMIT 1',
+    [businessId, name],
+  );
+  return rows[0] ?? null;
+}
+
+// Devuelve el id del atributo, creándolo si no existe. Si otra transacción lo crea al mismo tiempo,
+// ON DUPLICATE KEY devuelve el id existente en lugar de fallar.
+export async function findOrCreateByName({ businessId, name }, conn) {
+  const existing = await findByName(name, businessId, conn);
+  if (existing) return existing.id;
+
+  const [result] = await conn.query(
+    `INSERT INTO attributes (business_id, name) VALUES (?, ?)
+     ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`,
+    [businessId, name],
+  );
+  return result.insertId;
+}
+
+export async function findOrCreateValue({ businessId, attributeId, value }, conn) {
+  const [rows] = await conn.query(
+    'SELECT id FROM attribute_values WHERE business_id = ? AND attribute_id = ? AND value = ? LIMIT 1',
+    [businessId, attributeId, value],
+  );
+  if (rows[0]) return rows[0].id;
+
+  const [result] = await conn.query(
+    `INSERT INTO attribute_values (business_id, attribute_id, value) VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`,
+    [businessId, attributeId, value],
+  );
+  return result.insertId;
+}

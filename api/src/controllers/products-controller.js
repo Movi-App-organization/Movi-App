@@ -29,3 +29,8 @@ export async function getVariantByCode(req, res) {
   const result = await productsService.getVariantByCode(req.user.businessId, req.validated.params.code);
   res.status(200).json(result);
 }
+
+export async function searchVariants(req, res) {
+  const result = await productsService.searchVariants(req.user.businessId, req.validated.query);
+  res.status(200).json(result);
+}

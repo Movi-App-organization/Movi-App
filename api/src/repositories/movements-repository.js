@@ -272,3 +272,99 @@ export async function getItemsAggregates(businessId, movementIds, conn = pool) {
     rows.map((row) => [row.movement_id, { itemsCount: row.items_count, totalQuantity: row.total_quantity }]),
   );
 }
+
+export async function findCreatedAt(id, businessId, conn = pool) {
+  const [rows] = await conn.query('SELECT created_at FROM movements WHERE business_id = ? AND id = ? LIMIT 1', [
+    businessId,
+    id,
+  ]);
+  return rows[0]?.created_at ?? null;
+}
+
+// Fecha del movimiento de alta del producto (aunque esté anulado).
+export async function findProductCreatedAt(businessId, productId, conn = pool) {
+  const [rows] = await conn.query(
+    `SELECT m.created_at FROM movements m
+     WHERE m.business_id = ? AND m.type = 'product_create' AND ${DETAILS_PRODUCT_ID} = ?
+     ORDER BY m.id ASC LIMIT 1`,
+    [businessId, productId],
+  );
+  return rows[0]?.created_at ?? null;
+}
+
+// Unidades del producto vendidas en [fromUtc, toUtc) en ventas no anuladas, y unidades devueltas de
+// esas mismas ventas por devoluciones NO anuladas (sin importar cuándo se devolvieron).
+export async function soldAndReturnedUnits(businessId, productId, fromUtc, toUtc, conn = pool) {
+  const [[sold]] = await conn.query(
+    `SELECT COALESCE(SUM(mi.quantity), 0) AS units
+     FROM movements m
+     JOIN movement_items mi ON mi.business_id = m.business_id AND mi.movement_id = m.id
+     JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
+     WHERE m.business_id = ? AND m.type = 'sale' AND m.status = 'active'
+       AND m.created_at >= ? AND m.created_at < ? AND v.product_id = ?`,
+    [businessId, fromUtc, toUtc, productId],
+  );
+  const [[returned]] = await conn.query(
+    `SELECT COALESCE(SUM(mi.quantity), 0) AS units
+     FROM movements r
+     JOIN movements m ON m.business_id = r.business_id AND m.id = r.movement_ref_id
+     JOIN movement_items mi ON mi.business_id = r.business_id AND mi.movement_id = r.id
+     JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
+     WHERE r.business_id = ? AND r.type = 'return' AND r.status = 'active'
+       AND m.type = 'sale' AND m.status = 'active'
+       AND m.created_at >= ? AND m.created_at < ? AND v.product_id = ?`,
+    [businessId, fromUtc, toUtc, productId],
+  );
+  return { sold: Number(sold.units), returned: Number(returned.units) };
+}
+
+// Últimos movimientos que tocan al producto: su alta y sus ediciones (por details.productId) y
+// todo movimiento con ítems de alguna de sus variantes. Más nuevos primero.
+export async function findProductHistory(businessId, productId, limit, conn = pool) {
+  const [rows] = await conn.query(
+    `SELECT m.id, m.type, m.status, m.reason, m.details, m.created_at, m.user_id, u.name AS user_name
+     FROM movements m
+     JOIN users u ON u.id = m.user_id
+     WHERE m.business_id = ?
+       AND (
+         (m.type IN ('product_create', 'product_edit') AND ${DETAILS_PRODUCT_ID} = ?)
+         OR EXISTS (
+           SELECT 1 FROM movement_items mi
+           JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
+           WHERE mi.business_id = m.business_id AND mi.movement_id = m.id AND v.product_id = ?
+         )
+       )
+     ORDER BY m.id DESC
+     LIMIT ?`,
+    [businessId, productId, productId, limit],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    type: row.type,
+    status: row.status,
+    reason: row.reason,
+    details: typeof row.details === 'string' ? JSON.parse(row.details) : row.details,
+    createdAt: row.created_at,
+    userId: row.user_id,
+    userName: row.user_name,
+  }));
+}
+
+// Ítems de esos movimientos que son de variantes del producto, para calcular las unidades.
+export async function findProductItems(businessId, productId, movementIds, conn = pool) {
+  if (movementIds.length === 0) return [];
+  const placeholders = movementIds.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT mi.movement_id, mi.variant_id, mi.quantity, mi.restock
+     FROM movement_items mi
+     JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
+     WHERE mi.business_id = ? AND v.product_id = ? AND mi.movement_id IN (${placeholders})`,
+    [businessId, productId, ...movementIds],
+  );
+  return rows.map((row) => ({
+    movementId: row.movement_id,
+    variantId: row.variant_id,
+    quantity: row.quantity,
+    restock: Boolean(row.restock),
+  }));
+}

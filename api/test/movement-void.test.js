@@ -101,7 +101,7 @@ describe('anulación y recuperación de movimientos', () => {
         update: [
           // A propósito en orden inverso al de los ids.
           { id: second.id, active: false, stockAdjustment: 2 },
-          { id: first.id, price: '150.00', code: 'REM-S', stockAdjustment: -3 },
+          { id: first.id, price: '150.00', stockAdjustment: -3 },
         ],
         add: [{ valueIds: [business.valueIds[2]], price: '120.00', initialStock: 6 }],
       },
@@ -125,16 +125,26 @@ describe('anulación y recuperación de movimientos', () => {
     assert.deepEqual(await getProduct(business, product.id), edited);
   });
 
-  it('restaura códigos que pasaron de una variante a otra en la misma edición', async () => {
+  it('restaura códigos que pasaron de una variante a otra en una edición antigua', async () => {
+    // La API ya no edita códigos, pero hay ediciones viejas con cambios de código: se arman a mano.
     const { business, product, first, second } = await setup();
-    const movementId = await editProduct(business, product.id, {
-      variants: {
-        update: [
-          { id: first.id, code: 'NUEVO' },
-          { id: second.id, code: first.code },
-        ],
-      },
-    });
+    await pool.query('UPDATE variants SET code = ? WHERE id = ?', ['NUEVO', first.id]);
+    await pool.query('UPDATE variants SET code = ? WHERE id = ?', [first.code, second.id]);
+    const details = {
+      productId: product.id,
+      changes: {},
+      variantsUpdated: [
+        { variantId: first.id, changes: { code: { before: first.code, after: 'NUEVO' } } },
+        { variantId: second.id, changes: { code: { before: second.code, after: first.code } } },
+      ],
+      variantsAdded: [],
+      stockChanges: [],
+    };
+    const [result] = await pool.query(
+      "INSERT INTO movements (business_id, user_id, type, reason, details) VALUES (?, ?, 'product_edit', 'Edición antigua', ?)",
+      [business.id, business.admin.id, JSON.stringify(details)],
+    );
+    const movementId = result.insertId;
     const codes = async () => (await getProduct(business, product.id)).variants.map((v) => v.code);
 
     assertOk(await voidMovement(business.admin, movementId));

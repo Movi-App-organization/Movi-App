@@ -13,7 +13,7 @@ const router = Router();
 
 router.get('/', auth, listCategories);
 router.get('/:id', auth, validate({ params: idParamSchema }), getCategory);
-router.post('/', auth, requireRole('admin'), validate({ body: categoryBodySchema }), createCategory);
+router.post('/', auth, requireRole('admin', 'seller'), validate({ body: categoryBodySchema }), createCategory);
 router.patch(
   '/:id',
   auth,

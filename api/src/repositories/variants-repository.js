@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import { AppError } from '../utils/AppError.js';
+import { wordConditions } from '../utils/search.js';
 
 function mapVariantRow(row) {
   return {
@@ -97,9 +98,10 @@ export async function findValuesByVariantIds(variantIds, businessId, conn = pool
 
   const placeholders = variantIds.map(() => '?').join(',');
   const [rows] = await conn.query(
-    `SELECT vv.variant_id, av.id AS attribute_value_id, av.attribute_id, av.value
+    `SELECT vv.variant_id, av.id AS attribute_value_id, av.attribute_id, a.name AS attribute_name, av.value
      FROM variant_values vv
      JOIN attribute_values av ON av.business_id = vv.business_id AND av.id = vv.attribute_value_id
+     JOIN attributes a ON a.business_id = av.business_id AND a.id = av.attribute_id
      WHERE vv.business_id = ? AND vv.variant_id IN (${placeholders})`,
     [businessId, ...variantIds],
   );
@@ -108,6 +110,7 @@ export async function findValuesByVariantIds(variantIds, businessId, conn = pool
     variantId: row.variant_id,
     attributeValueId: row.attribute_value_id,
     attributeId: row.attribute_id,
+    attributeName: row.attribute_name,
     value: row.value,
   }));
 }
@@ -209,4 +212,39 @@ export async function updateActive(id, businessId, active, conn) {
     id,
     businessId,
   ]);
+}
+
+const ESC = "ESCAPE '\\\\'";
+
+// Buscador de variantes vendibles: activas, de productos activos, con o sin stock.
+// Mismo criterio de palabras que GET /products (utils/search.js). El código exacto va primero.
+export async function search(businessId, { q, limit }, conn = pool) {
+  const words = wordConditions(q, {
+    productIdExpr: 'p.id',
+    nameExpr: 'p.name',
+    codeMatch: `v.code LIKE ? ${ESC}`,
+    valueMatch: `EXISTS (
+      SELECT 1 FROM variant_values qvv
+      JOIN attribute_values qav ON qav.business_id = qvv.business_id AND qav.id = qvv.attribute_value_id
+      WHERE qvv.business_id = v.business_id AND qvv.variant_id = v.id AND qav.value LIKE ? ${ESC})`,
+  });
+
+  const [rows] = await conn.query(
+    `SELECT v.id, v.product_id, p.name AS product_name, v.code, v.price, v.stock
+     FROM variants v
+     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+     WHERE v.business_id = ? AND v.active = 1 AND p.active = 1 AND ${words.conditions.join(' AND ')}
+     ORDER BY (v.code = ?) DESC, p.name ASC, v.id ASC
+     LIMIT ?`,
+    [businessId, ...words.params, q.trim(), limit],
+  );
+
+  return rows.map((row) => ({
+    id: row.id,
+    productId: row.product_id,
+    productName: row.product_name,
+    code: row.code,
+    price: row.price,
+    stock: row.stock,
+  }));
 }

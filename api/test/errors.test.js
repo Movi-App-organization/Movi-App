@@ -148,13 +148,7 @@ describe('DUPLICATE, 413, LOCK_CONFLICT y mensajes en español', () => {
       assertError(await request(business.admin, 'POST', `/attributes/${attr.body.id}/values`, { value: 'Rojo' }), 409, 'DUPLICATE').message,
       'Ya existe ese valor en el atributo',
     );
-
-    const product = await createProduct(business);
-    const [first, second] = product.variants;
-    const patch = (id, code) =>
-      request(business.admin, 'PATCH', `/products/${product.id}`, { reason: 'Cambio de código', variants: { update: [{ id, code }] } });
-    assert.equal((await patch(first.id, 'REM-S')).status, 200);
-    assert.equal(assertError(await patch(second.id, 'REM-S'), 409, 'DUPLICATE').message, 'Ya existe una variante con ese código');
+    // El código de variante ya no se edita por la API: ver products.test.js.
   });
 
   it('un body de más de 1 MB responde 413 sin stack', async () => {

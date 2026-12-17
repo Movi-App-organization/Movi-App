@@ -7,10 +7,25 @@ const MAX_STOCK = 1_000_000;
 
 const priceSchema = wholePesosSchema;
 
-const valueIdsSchema = z.array(z.coerce.number().int().positive()).default([]);
+const valueIdsSchema = z.array(z.coerce.number().int().positive());
 
+const nameSchema = z.string().trim().min(1).max(50);
+
+// Clave para comparar nombres y valores sin distinguir mayúsculas ni tildes ("Rojo" = "rojó").
+export function nameKey(text) {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}
+
+// Una variante se arma de dos maneras, que no se pueden mezclar:
+//  - por nombres: values { Talle: "S" } (junto con `attributes` a nivel del producto)
+//  - por ids: valueIds [4543] (formato original)
 export const variantInputSchema = z.object({
-  valueIds: valueIdsSchema,
+  valueIds: valueIdsSchema.optional(),
+  values: z.record(nameSchema, nameSchema).optional(),
   price: priceSchema,
   initialStock: z.coerce.number().int().min(0).max(MAX_STOCK),
 });
@@ -18,7 +33,7 @@ export const variantInputSchema = z.object({
 function checkNoEmptyValueIdsWhenMultiple(variants, ctx, basePath) {
   if (variants.length <= 1) return;
   variants.forEach((variant, index) => {
-    if (variant.valueIds.length === 0) {
+    if ((variant.valueIds ?? []).length === 0 && variant.values === undefined) {
       ctx.addIssue({
         code: 'custom',
         path: [...basePath, index, 'valueIds'],
@@ -28,26 +43,89 @@ function checkNoEmptyValueIdsWhenMultiple(variants, ctx, basePath) {
   });
 }
 
+const attributeInputSchema = z.object({
+  name: nameSchema,
+  values: z.array(nameSchema).min(1).max(200),
+});
+
+function checkNamedVariants(data, ctx) {
+  const issue = (path, message) => ctx.addIssue({ code: 'custom', path, message });
+  const attributes = data.attributes ?? [];
+
+  const byKey = new Map();
+  attributes.forEach((attribute, i) => {
+    const key = nameKey(attribute.name);
+    if (byKey.has(key)) {
+      issue(['attributes', i, 'name'], `El atributo "${attribute.name}" está repetido`);
+      return;
+    }
+    const values = new Set();
+    attribute.values.forEach((value, j) => {
+      const valueKey = nameKey(value);
+      if (values.has(valueKey)) issue(['attributes', i, 'values', j], `El valor "${value}" está repetido en ${attribute.name}`);
+      values.add(valueKey);
+    });
+    byKey.set(key, { attribute, values });
+  });
+
+  data.variants.forEach((variant, index) => {
+    const given = Object.entries(variant.values ?? {});
+    const path = ['variants', index, 'values'];
+    const givenKeys = new Set();
+
+    for (const [attrName, value] of given) {
+      const key = nameKey(attrName);
+      if (givenKeys.has(key)) issue(path, `La variante repite el atributo "${attrName}"`);
+      givenKeys.add(key);
+      const declared = byKey.get(key);
+      if (!declared) {
+        issue(path, `El atributo "${attrName}" no está declarado en attributes`);
+      } else if (!declared.values.has(nameKey(value))) {
+        issue(path, `El valor "${value}" no está declarado para ${declared.attribute.name}`);
+      }
+    }
+    for (const [key, { attribute }] of byKey) {
+      if (!givenKeys.has(key)) issue(path, `Falta el valor de ${attribute.name}`);
+    }
+  });
+
+  if (attributes.length === 0 && data.variants.length > 1) {
+    issue(['variants'], 'Sin atributos, el producto tiene una sola variante');
+  }
+}
+
 export const createProductSchema = z
   .object({
     name: z.string().trim().min(1).max(150),
     categoryId: z.coerce.number().int().positive(),
+    attributes: z.array(attributeInputSchema).max(10).optional(),
     variants: z.array(variantInputSchema).min(1).max(200),
   })
   .superRefine((data, ctx) => {
-    checkNoEmptyValueIdsWhenMultiple(data.variants, ctx, ['variants']);
+    const byIds = data.variants.some((v) => v.valueIds !== undefined);
+    const byNames = data.attributes !== undefined || data.variants.some((v) => v.values !== undefined);
+
+    if (byIds && byNames) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [],
+        message: 'No se pueden mezclar valueIds con attributes y values en el mismo pedido',
+      });
+      return;
+    }
+
+    if (byNames) {
+      checkNamedVariants(data, ctx);
+    } else {
+      checkNoEmptyValueIdsWhenMultiple(data.variants, ctx, ['variants']);
+    }
   });
 
 export const editVariantUpdateSchema = z.object({
   id: z.coerce.number().int().positive(),
   price: priceSchema.optional(),
-  code: z
-    .string()
-    .trim()
-    .min(1)
-    .max(50)
-    .regex(/^[A-Za-z0-9-]+$/)
-    .optional(),
+  // Los códigos los genera la API y no se editan.
+  code: z.never({ error: 'El código de la variante no se puede editar' }).optional(),
   active: z.boolean().optional(),
   stockAdjustment: z.coerce
     .number()
@@ -59,7 +137,12 @@ export const editVariantUpdateSchema = z.object({
     .optional(),
 });
 
-export const editVariantAddSchema = variantInputSchema;
+// Al editar solo se agregan variantes por ids (el alta por nombres es del alta de producto).
+export const editVariantAddSchema = variantInputSchema.superRefine((variant, ctx) => {
+  if (variant.values !== undefined) {
+    ctx.addIssue({ code: 'custom', path: ['values'], message: 'Al editar, las variantes nuevas van con valueIds' });
+  }
+});
 
 export const updateProductSchema = z
   .object({
@@ -109,10 +192,16 @@ export const productsQuerySchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((value) => (value === undefined ? undefined : value === 'true')),
+  stock: z.enum(['out']).optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
 });
 
 export const codeParamSchema = z.object({
   code: z.string().trim().min(1).max(50),
+});
+
+export const variantsSearchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(150),
+  limit: z.coerce.number().int().positive().max(50).default(20),
 });

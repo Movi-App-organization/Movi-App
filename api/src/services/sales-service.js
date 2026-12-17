@@ -1,5 +1,6 @@
 import { AppError } from '../utils/AppError.js';
 import { toCents, fromCents, MAX_CENTS } from '../utils/money.js';
+import { movementRef } from '../utils/refs.js';
 import { MOVEMENT_TYPES, PAYMENT_STATUS, DELIVERY_STATUS } from '../constants/enums.js';
 import { withTransaction, pool } from '../config/db.js';
 import * as salesRepository from '../repositories/sales-repository.js';
@@ -10,8 +11,8 @@ import * as variantsRepository from '../repositories/variants-repository.js';
 import * as movementsService from './movements-service.js';
 import * as stockService from './stock-service.js';
 
-export const saleNumber = (id) => `V-${String(id).padStart(4, '0')}`;
-export const returnNumber = (id) => `D-${String(id).padStart(4, '0')}`;
+export const saleNumber = (id) => movementRef(MOVEMENT_TYPES.SALE, id);
+export const returnNumber = (id) => movementRef(MOVEMENT_TYPES.RETURN, id);
 
 const balanceOf = (sale) => fromCents(toCents(sale.total) - toCents(sale.paidAmount));
 
