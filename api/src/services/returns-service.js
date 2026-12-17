@@ -13,14 +13,15 @@ import * as stockService from './stock-service.js';
 
 const { saleNumber, returnNumber } = salesService;
 
-// Lo que el cliente pagó efectivamente por una unidad, en centavos y redondeado hacia abajo:
+// Lo que el cliente pagó efectivamente por una unidad, en centavos y redondeado hacia abajo AL PESO:
 // lineTotal / quantity, prorrateado por el descuento global (× total / subtotal).
-// BigInt: lineTotal × total puede superar 2^53. Con subtotal 0 no hay nada que acreditar.
+// Todo en BigInt, incluido el redondeo al peso: lineTotal × total puede superar 2^53, y recién el
+// resultado final (siempre múltiplo de 100) se pasa a Number. Con subtotal 0 no hay nada que acreditar.
 export function creditPerUnit({ lineTotalCents, quantity, subtotalCents, totalCents }) {
   if (subtotalCents === 0) return 0;
-  return Number(
-    (BigInt(lineTotalCents) * BigInt(totalCents)) / (BigInt(subtotalCents) * BigInt(quantity)),
-  );
+  const wholePesos =
+    (BigInt(lineTotalCents) * BigInt(totalCents)) / (BigInt(subtotalCents) * BigInt(quantity) * 100n);
+  return Number(wholePesos * 100n);
 }
 
 function assertSettled(sale) {
@@ -115,9 +116,10 @@ export async function createReturn(businessId, userId, saleId, body) {
         requireRefundMethod(body.refundMethod);
       }
 
-      // Variantes devueltas sanas y de reemplazo, bloqueadas juntas y por id: evita deadlocks entre cambios cruzados.
+      // Productos y después TODAS las variantes (devueltas, sanas o dañadas, y de reemplazo), por id:
+      // el mismo orden que editar un producto, y evita deadlocks entre cambios cruzados.
       const restockItems = items.filter((item) => !item.damaged);
-      const lockIds = new Set([...restockItems, ...(exchange?.items ?? [])].map((item) => item.variantId));
+      const lockIds = new Set([...items, ...(exchange?.items ?? [])].map((item) => item.variantId));
       await variantsRepository.findForSaleForUpdate([...lockIds], businessId, conn);
 
       const returnId = await movementsRepository.create(

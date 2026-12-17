@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 
 // Protección: los tests escriben datos, así que solo corren contra una base de test.
 if (!process.env.DB_NAME?.endsWith('_test')) {
@@ -66,7 +67,41 @@ export async function createBusiness() {
     );
   }
 
-  return { id, categoryIds, valueIds, admin: await createUser(id, 'admin'), seller: await createUser(id, 'seller') };
+  return { id, slug, categoryIds, valueIds, admin: await createUser(id, 'admin'), seller: await createUser(id, 'seller') };
+}
+
+// Request sin usuario de prueba: para login y para probar tokens a mano. `token` es opcional.
+export async function rawRequest(method, path, body, token) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+// Usuario que sí puede iniciar sesión (con hash real). La contraseña se genera por test.
+export async function createLoginUser({ memberships, active = true, name = 'Usuario de prueba' }) {
+  const password = randomUUID();
+  const email = `login-${randomUUID()}@test.local`;
+  const userId = await insert('INSERT INTO users (email, password_hash, name, active) VALUES (?, ?, ?, ?)', [
+    email,
+    await bcrypt.hash(password, 4),
+    name,
+    active,
+  ]);
+  for (const { business, role } of memberships) {
+    await insert('INSERT INTO user_businesses (user_id, business_id, role) VALUES (?, ?, ?)', [userId, business.id, role]);
+  }
+  return { id: userId, email, password };
+}
+
+// Token firmado con el secreto de test; `claims` pisa o agrega (por ejemplo `exp`).
+export function signToken(payload, options = { expiresIn: '1h' }, secret = env.JWT_SECRET) {
+  return jwt.sign(payload, secret, options);
 }
 
 export async function request(user, method, path, body) {

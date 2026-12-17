@@ -1,18 +1,11 @@
 import { z } from 'zod';
-import { PRICE_REGEX } from '../utils/money.js';
+import { wholePesosSchema } from '../utils/money.js';
 
 export { idParamSchema } from './catalog-validator.js';
 
 const MAX_STOCK = 1_000_000;
 
-function isValidPrice(value) {
-  const str = typeof value === 'number' ? String(value) : String(value).trim();
-  return PRICE_REGEX.test(str);
-}
-
-const priceSchema = z
-  .union([z.string(), z.number()])
-  .refine(isValidPrice, { message: 'price debe ser un decimal >= 0 con hasta 2 decimales' });
+const priceSchema = wholePesosSchema;
 
 const valueIdsSchema = z.array(z.coerce.number().int().positive()).default([]);
 

@@ -12,7 +12,7 @@ import * as returnsRepository from '../repositories/returns-repository.js';
 import * as stockService from './stock-service.js';
 import * as movementsService from './movements-service.js';
 import * as paymentsService from './payments-service.js';
-import { saleNumber } from './sales-service.js';
+import { saleNumber, returnNumber } from './sales-service.js';
 import { buildSoldLines, validateReturnItems } from './returns-service.js';
 
 const SUPPORTED_TYPES = new Set([
@@ -57,6 +57,9 @@ function stockEffect(movement, items) {
 
   return effect;
 }
+
+// `details` de SALE_HAS_RETURNS y EXCHANGE_SALE: las devoluciones que bloquean la operación.
+const returnRefs = (ids) => ids.map((id) => ({ id, ref: returnNumber(id) }));
 
 // Orden de bloqueo: las cabeceras (movimiento/venta y cobros) ya están bloqueadas ->
 // productos por id -> variantes por id.
@@ -103,8 +106,9 @@ async function assertTypeRules(action, movement, productIds, businessId, conn) {
   }
 
   if (action === 'void' && type === MOVEMENT_TYPES.SALE) {
-    if (await movementsRepository.hasActiveReturns(businessId, id, conn)) {
-      throw AppError.conflict('Anulá primero sus devoluciones', 'SALE_HAS_RETURNS');
+    const returnIds = await movementsRepository.findActiveReturnIds(businessId, id, conn);
+    if (returnIds.length > 0) {
+      throw AppError.conflict('Anulá primero sus devoluciones', 'SALE_HAS_RETURNS', returnRefs(returnIds));
     }
   }
 
@@ -253,8 +257,15 @@ async function changeReturnInTransaction(conn, action, user, movement, reason) {
     exchange = { sale, movement: exchangeMovement, paymentIds };
   }
 
-  if (isVoid && exchange && (await movementsRepository.hasActiveReturns(businessId, exchangeSaleId, conn))) {
-    throw AppError.conflict('Anulá primero las devoluciones de la venta del cambio', 'SALE_HAS_RETURNS');
+  if (isVoid && exchange) {
+    const returnIds = await movementsRepository.findActiveReturnIds(businessId, exchangeSaleId, conn);
+    if (returnIds.length > 0) {
+      throw AppError.conflict(
+        'Anulá primero las devoluciones de la venta del cambio',
+        'SALE_HAS_RETURNS',
+        returnRefs(returnIds),
+      );
+    }
   }
 
   const items = await movementsRepository.findItemsByMovementId(movement.id, businessId, conn);
@@ -295,7 +306,7 @@ async function changeReturnInTransaction(conn, action, user, movement, reason) {
   }
   const { planned, insufficient } = await stockService.planDeltas(conn, businessId, deltas);
   if (insufficient.length > 0) {
-    throw AppError.conflict('Stock insuficiente', 'INSUFFICIENT_STOCK', { insufficientStock: insufficient });
+    throw await stockService.insufficientStockError(conn, businessId, insufficient);
   }
   await stockService.applyPlanned(conn, businessId, planned);
 
@@ -357,7 +368,7 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
   const deltas = new Map([...stockEffect(movement, items)].map(([variantId, delta]) => [variantId, sign * delta]));
   const { planned, insufficient } = await stockService.planDeltas(conn, businessId, deltas);
   if (insufficient.length > 0) {
-    throw AppError.conflict('Stock insuficiente', 'INSUFFICIENT_STOCK', { insufficientStock: insufficient });
+    throw await stockService.insufficientStockError(conn, businessId, insufficient);
   }
   await stockService.applyPlanned(conn, businessId, planned);
 
@@ -407,9 +418,15 @@ async function assertNotExchangeSale(action, businessId, movementId, conn) {
   if (sale?.status !== expectedStatus) return;
 
   // Anular lo bloquea solo una devolución activa; recuperar, cualquiera.
-  if (await movementsRepository.isExchangeSale(businessId, movementId, { activeOnly: action === 'void' }, conn)) {
+  const returnIds = await movementsRepository.findExchangeReturnIds(
+    businessId,
+    movementId,
+    { activeOnly: action === 'void' },
+    conn,
+  );
+  if (returnIds.length > 0) {
     const message = action === 'void' ? 'Anulá la devolución que la generó' : 'Recuperá la devolución que la generó';
-    throw AppError.conflict(message, 'EXCHANGE_SALE');
+    throw AppError.conflict(message, 'EXCHANGE_SALE', returnRefs(returnIds));
   }
 }
 

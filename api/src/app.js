@@ -2,6 +2,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
+import './config/zod.js';
 import { env } from './config/env.js';
 import routes from './routes/index.js';
 import { notFound } from './middlewares/notFound.js';

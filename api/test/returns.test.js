@@ -179,19 +179,21 @@ describe('devoluciones y cambios', () => {
     const business = await createBusiness();
     const product = await createProduct(business);
     const [first] = product.variants;
-    // Línea de $299.99 por 3 unidades: no se divide exacto (99,9966...).
-    const sale = await createSale(business, [{ variantId: first.id, quantity: 3, discount: '0.01' }], {
-      payments: [{ method: 'cash', amount: '299.99' }],
+    // Línea de $299 por 3 unidades: no se divide exacto (99,67). El crédito baja al peso: $99.
+    const sale = await createSale(business, [{ variantId: first.id, quantity: 3, discount: '1' }], {
+      payments: [{ method: 'cash', amount: '299' }],
     });
 
     let credited = 0;
     for (let i = 0; i < 3; i += 1) {
       const res = await doReturn(business.admin, sale.id, returnBody([{ variantId: first.id, quantity: 1, damaged: false }]));
       assert.equal(res.status, 201, JSON.stringify(res.body));
-      assert.equal(res.body.credit, '99.99');
+      // Falla si el redondeo al peso no se aplica (hacia abajo al centavo daría '99.66').
+      assert.equal(res.body.credit, '99.00');
+      assert.equal(res.body.items[0].unitCredit, '99.00');
       credited += Number(res.body.credit) * 100;
     }
-    assert.ok(credited <= 29999, `crédito total ${credited} supera lo pagado`);
+    assert.ok(credited <= 29900, `crédito total ${credited} supera lo pagado`);
 
     const extra = await doReturn(business.admin, sale.id, returnBody([{ variantId: first.id, quantity: 1, damaged: false }]));
     assertError(extra, 400, 'RETURN_EXCEEDS_SOLD');

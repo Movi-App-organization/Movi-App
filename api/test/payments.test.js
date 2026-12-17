@@ -54,7 +54,7 @@ describe('cobros', () => {
   it('un cobro mayor al saldo, o de 0, responde 400 con el saldo', async () => {
     const { business, sale } = await setup({ payments: [{ method: 'cash', amount: '100.00' }] });
 
-    for (const amount of ['200.01', '0']) {
+    for (const amount of ['201', '0']) {
       const res = await pay(business.admin, sale.id, amount);
       assertError(res, 400, 'INVALID_PAYMENT_AMOUNT');
       assert.deepEqual(res.body.error.details, { balance: '200.00' });

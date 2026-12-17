@@ -158,9 +158,9 @@ describe('anulación y recuperación de movimientos', () => {
     const res = await voidMovement(business.admin, movement.id);
 
     assertError(res, 409, 'INSUFFICIENT_STOCK');
-    assert.deepEqual(res.body.error.details.insufficientStock, [
-      { variantId: first.id, available: 3, requested: 5 },
-      { variantId: second.id, available: 1, requested: 5 },
+    assert.deepEqual(res.body.error.details, [
+      { variantId: first.id, name: 'Remera · S', available: 3, requested: 5 },
+      { variantId: second.id, name: 'Remera · M', available: 1, requested: 5 },
     ]);
     assert.deepEqual(stocks(await getProduct(business, product.id)), [3, 1]);
     const current = await getMovement(business, movement.id);

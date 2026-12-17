@@ -42,7 +42,14 @@ export async function ping() {
   }
 }
 
-export async function withTransaction(fn, { readCommitted = false } = {}) {
+const DEADLOCK_MAX_ATTEMPTS = 3;
+const DEADLOCK_MIN_DELAY_MS = 10;
+const DEADLOCK_MAX_DELAY_MS = 50;
+
+const isDeadlock = (error) => error?.code === 'ER_LOCK_DEADLOCK' || error?.errno === 1213;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function runTransaction(fn, readCommitted) {
   const conn = await pool.getConnection();
   try {
     // Sin SESSION, vale solo para la transacción que empieza a continuación.
@@ -52,10 +59,31 @@ export async function withTransaction(fn, { readCommitted = false } = {}) {
     await conn.commit();
     return result;
   } catch (error) {
-    await conn.rollback();
+    try {
+      await conn.rollback();
+    } catch {
+      // Si el rollback falla, el error que importa es el original.
+    }
     throw error;
   } finally {
     conn.release();
+  }
+}
+
+// Ejecuta `fn(conn)` en una transacción. Solo ante un deadlock de MySQL reintenta, hasta
+// DEADLOCK_MAX_ATTEMPTS intentos en total, con una espera corta y aleatoria. Cada intento usa una
+// conexión nueva y termina con rollback antes del siguiente, así que `fn` se puede volver a correr
+// entera: NO tiene que guardar estado fuera de ella (variables externas, objetos recibidos mutados).
+// Ningún otro error se reintenta (stock insuficiente, validaciones, lock wait timeout, etc.).
+export async function withTransaction(fn, { readCommitted = false } = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await runTransaction(fn, readCommitted);
+    } catch (error) {
+      if (!isDeadlock(error) || attempt >= DEADLOCK_MAX_ATTEMPTS) throw error;
+      const span = DEADLOCK_MAX_DELAY_MS - DEADLOCK_MIN_DELAY_MS;
+      await sleep(DEADLOCK_MIN_DELAY_MS + Math.floor(Math.random() * (span + 1)));
+    }
   }
 }
 

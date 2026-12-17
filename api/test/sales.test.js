@@ -80,7 +80,7 @@ describe('ventas', () => {
       categoryId: business.categoryIds[1],
       variants: [
         { valueIds: [business.valueIds[0]], price: '12500.00', initialStock: 5 },
-        { valueIds: [business.valueIds[1]], price: '9999.99', initialStock: 5 },
+        { valueIds: [business.valueIds[1]], price: '9999', initialStock: 5 },
       ],
     });
     assert.equal(created.status, 201, JSON.stringify(created.body));
@@ -93,7 +93,7 @@ describe('ventas', () => {
         { variantId: b.id, quantity: 1 },
       ],
       {
-        discount: '1999.99',
+        discount: '2000',
         payments: [
           { method: 'cash', amount: '20000' },
           { method: 'debit', amount: 5000 },
@@ -101,16 +101,16 @@ describe('ventas', () => {
       },
     );
 
-    // 2 × 12500.00 − 1000.00 = 24000.00; 1 × 9999.99 = 9999.99; − 1999.99 global.
+    // 2 × 12500.00 − 1000.00 = 24000.00; 1 × 9999.00 = 9999.00; − 2000.00 global.
     assert.deepEqual(
       sale.items.map((item) => item.lineTotal),
-      ['24000.00', '9999.99'],
+      ['24000.00', '9999.00'],
     );
-    assert.equal(sale.subtotal, '33999.99');
-    assert.equal(sale.discount, '1999.99');
-    assert.equal(sale.total, '32000.00');
+    assert.equal(sale.subtotal, '33999.00');
+    assert.equal(sale.discount, '2000.00');
+    assert.equal(sale.total, '31999.00');
     assert.equal(sale.paidAmount, '25000.00');
-    assert.equal(sale.balance, '7000.00');
+    assert.equal(sale.balance, '6999.00');
     assert.equal(sale.paymentStatus, 'partial');
     assert.deepEqual(
       sale.payments.map((p) => [p.method, p.amount, p.status]),
@@ -137,7 +137,7 @@ describe('ventas', () => {
       context,
       saleBody([{ variantId: context.first.id, quantity: 1 }], {
         discount: '100.00',
-        payments: [{ method: 'cash', amount: '0.01' }],
+        payments: [{ method: 'cash', amount: '1' }],
       }),
       400,
       'PAYMENTS_EXCEED_TOTAL',
@@ -190,7 +190,7 @@ describe('ventas', () => {
       saleBody([{ variantId: context.first.id, quantity: 1 }], {
         payments: [
           { method: 'cash', amount: '60.00' },
-          { method: 'credit', amount: '40.01' },
+          { method: 'credit', amount: '41' },
         ],
       }),
       400,
@@ -203,13 +203,13 @@ describe('ventas', () => {
     const { id } = context.first;
     await assertRejected(
       context,
-      saleBody([{ variantId: id, quantity: 1, discount: '100.01' }]),
+      saleBody([{ variantId: id, quantity: 1, discount: '101' }]),
       400,
       'INVALID_DISCOUNT',
     );
     await assertRejected(
       context,
-      saleBody([{ variantId: id, quantity: 1 }], { discount: '100.01' }),
+      saleBody([{ variantId: id, quantity: 1 }], { discount: '101' }),
       400,
       'INVALID_DISCOUNT',
     );
@@ -235,7 +235,7 @@ describe('ventas', () => {
       409,
       'INSUFFICIENT_STOCK',
     );
-    assert.deepEqual(error.details, [{ variantId: context.second.id, available: 10, requested: 11 }]);
+    assert.deepEqual(error.details, [{ variantId: context.second.id, name: 'Remera · M', available: 10, requested: 11 }]);
   });
 
   it('variante inactiva: 422', async () => {

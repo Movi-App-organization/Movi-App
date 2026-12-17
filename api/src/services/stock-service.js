@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import { AppError } from '../utils/AppError.js';
+import * as variantsRepository from '../repositories/variants-repository.js';
 
 function assertTxConn(conn) {
   if (conn === pool) {
@@ -21,6 +22,27 @@ async function lockVariants(conn, businessId, variantIds) {
   }
 
   return stockByVariant;
+}
+
+// Único formato de INSUFFICIENT_STOCK en toda la API:
+// details = [{ variantId, name, available, requested }], con name = "Producto · valores".
+// `shortages` trae { variantId, available, requested }. Se usa con `throw await`.
+export async function insufficientStockError(conn, businessId, shortages) {
+  const names = await variantsRepository.findDisplayNames(
+    shortages.map((shortage) => shortage.variantId),
+    businessId,
+    conn,
+  );
+  return AppError.conflict(
+    'Stock insuficiente',
+    'INSUFFICIENT_STOCK',
+    shortages.map(({ variantId, available, requested }) => ({
+      variantId,
+      name: names.get(variantId) ?? `Variante ${variantId}`,
+      available,
+      requested,
+    })),
+  );
 }
 
 export async function increase(conn, businessId, items) {
@@ -67,7 +89,7 @@ export async function decrease(conn, businessId, items) {
   }
 
   if (insufficient.length > 0) {
-    throw AppError.conflict('Stock insuficiente', 'INSUFFICIENT_STOCK', insufficient);
+    throw await insufficientStockError(conn, businessId, insufficient);
   }
 
   for (const { variantId, after } of planned) {

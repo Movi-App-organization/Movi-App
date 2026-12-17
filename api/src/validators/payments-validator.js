@@ -1,12 +1,10 @@
 import { z } from 'zod';
-import { isValidPrice } from '../utils/money.js';
+import { wholePesosSchema } from '../utils/money.js';
 import { PAYMENT_METHODS } from '../constants/enums.js';
 
 export { idParamSchema } from './catalog-validator.js';
 
-export const amountSchema = z
-  .union([z.string(), z.number()])
-  .refine(isValidPrice, { message: 'Debe ser un decimal >= 0 con hasta 2 decimales' });
+export const amountSchema = wholePesosSchema;
 
 const method = z.enum(Object.values(PAYMENT_METHODS));
 

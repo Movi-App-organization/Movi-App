@@ -104,27 +104,29 @@ export async function hasLaterActiveEdit(businessId, productId, movementId, conn
   return rows.length > 0;
 }
 
-export async function hasActiveReturns(businessId, saleId, conn) {
+// Ids de las devoluciones activas de una venta (vacío si no tiene).
+export async function findActiveReturnIds(businessId, saleId, conn) {
   const [rows] = await conn.query(
-    `SELECT 1 FROM movements m
+    `SELECT m.id FROM movements m
      WHERE m.business_id = ? AND m.type = 'return' AND m.status = 'active' AND m.movement_ref_id = ?
-     LIMIT 1`,
+     ORDER BY m.id`,
     [businessId, saleId],
   );
-  return rows.length > 0;
+  return rows.map((row) => row.id);
 }
 
 // Si la venta nació de un cambio: alguna devolución la nombra en details.exchangeSaleId.
 // Con `activeOnly` solo cuentan las devoluciones activas.
-export async function isExchangeSale(businessId, saleId, { activeOnly }, conn) {
+// Devuelve los ids de esas devoluciones (vacío si la venta no nació de un cambio).
+export async function findExchangeReturnIds(businessId, saleId, { activeOnly }, conn) {
   const [rows] = await conn.query(
-    `SELECT 1 FROM movements m
+    `SELECT m.id FROM movements m
      WHERE m.business_id = ? AND m.type = 'return' ${activeOnly ? "AND m.status = 'active'" : ''}
        AND ${DETAILS_EXCHANGE_SALE_ID} = ?
-     LIMIT 1`,
+     ORDER BY m.id`,
     [businessId, saleId],
   );
-  return rows.length > 0;
+  return rows.map((row) => row.id);
 }
 
 export async function isProductCreationVoided(businessId, productId, conn) {

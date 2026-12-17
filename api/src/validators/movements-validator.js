@@ -1,19 +1,12 @@
 import { z } from 'zod';
-import { PRICE_REGEX } from '../utils/money.js';
+import { wholePesosSchema } from '../utils/money.js';
 import { MOVEMENT_TYPES } from '../constants/enums.js';
 
 export { idParamSchema } from './catalog-validator.js';
 
 const MAX_QTY = 1_000_000;
 
-function isValidPrice(value) {
-  const str = typeof value === 'number' ? String(value) : String(value).trim();
-  return PRICE_REGEX.test(str);
-}
-
-const unitCostSchema = z
-  .union([z.string(), z.number()])
-  .refine(isValidPrice, { message: 'unitCost debe ser un decimal >= 0 con hasta 2 decimales' });
+const unitCostSchema = wholePesosSchema;
 
 export function checkUniqueVariantIds(items, ctx) {
   const seen = new Set();
@@ -50,11 +43,25 @@ export const stockOutSchema = z
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// Una fecha de calendario real: 2026-02-31 o 2026-13-45 no existen (Date las corre al mes siguiente).
+export function isRealDate(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+const dateParam = (name) =>
+  z
+    .string()
+    .regex(DATE_RE, `${name} tiene que tener formato AAAA-MM-DD`)
+    .refine(isRealDate, { message: `${name} no es una fecha válida` })
+    .optional();
+
 // Filtros que comparten el historial y la papelera.
 export const movementFiltersShape = {
   type: z.enum(Object.values(MOVEMENT_TYPES)).optional(),
-  from: z.string().regex(DATE_RE, 'from debe tener formato YYYY-MM-DD').optional(),
-  to: z.string().regex(DATE_RE, 'to debe tener formato YYYY-MM-DD').optional(),
+  from: dateParam('from'),
+  to: dateParam('to'),
   userId: z.coerce.number().int().positive().optional(),
   variantId: z.coerce.number().int().positive().optional(),
   page: z.coerce.number().int().positive().default(1),

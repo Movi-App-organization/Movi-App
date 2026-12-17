@@ -1,4 +1,5 @@
 import { pool } from '../config/db.js';
+import { AppError } from '../utils/AppError.js';
 
 function mapVariantRow(row) {
   return {
@@ -40,26 +41,54 @@ export async function findByIdsForUpdate(ids, businessId, conn) {
   return rows.map(mapVariantRow);
 }
 
-// Para vender: bloquea las variantes (en orden de id) y trae precio, stock y si se pueden vender.
+// Para vender o devolver: bloquea PRIMERO los productos y DESPUÉS las variantes, siempre en orden
+// de id. Es el mismo orden que usa editar un producto (producto -> variantes) y anular/recuperar,
+// y evita el deadlock entre una venta y una edición concurrentes del mismo producto.
+//
+// - Los productos se bloquean en modo compartido (FOR SHARE): dos ventas del mismo producto no se
+//   esperan entre sí ahí; solo se serializan por las variantes, como antes. Editar pide el bloqueo
+//   exclusivo, así que espera a que terminen las ventas en curso.
+// - La primera lectura (qué productos tocan estas variantes) no bloquea y solo sirve para decidir
+//   qué bloquear: precio, stock y active salen de las lecturas con bloqueo, nunca de esa.
 export async function findForSaleForUpdate(ids, businessId, conn) {
   if (ids.length === 0) return [];
 
   const placeholders = ids.map(() => '?').join(',');
-  const [rows] = await conn.query(
-    `SELECT v.id, v.price, v.stock, v.active, p.active AS product_active
-     FROM variants v
-     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
-     WHERE v.business_id = ? AND v.id IN (${placeholders})
-     ORDER BY v.id FOR UPDATE`,
+  const [refs] = await conn.query(
+    `SELECT DISTINCT product_id FROM variants WHERE business_id = ? AND id IN (${placeholders})`,
     [businessId, ...ids],
   );
+  const productIds = refs.map((row) => row.product_id).sort((a, b) => a - b);
+  if (productIds.length === 0) return [];
+
+  const productPlaceholders = productIds.map(() => '?').join(',');
+  const [products] = await conn.query(
+    `SELECT id, active FROM products
+     WHERE business_id = ? AND id IN (${productPlaceholders})
+     ORDER BY id FOR SHARE`,
+    [businessId, ...productIds],
+  );
+  const productActive = new Map(products.map((row) => [row.id, Boolean(row.active)]));
+
+  const [rows] = await conn.query(
+    `SELECT id, product_id, price, stock, active
+     FROM variants
+     WHERE business_id = ? AND id IN (${placeholders})
+     ORDER BY id FOR UPDATE`,
+    [businessId, ...ids],
+  );
+
+  // Una variante no cambia de producto, pero si lo hiciera tendríamos bloqueos en otro orden: se corta.
+  if (rows.some((row) => !productActive.has(row.product_id))) {
+    throw AppError.conflict('La operación chocó con otra en curso, reintentá', 'LOCK_CONFLICT');
+  }
 
   return rows.map((row) => ({
     id: row.id,
     price: row.price,
     stock: row.stock,
     active: Boolean(row.active),
-    productActive: Boolean(row.product_active),
+    productActive: productActive.get(row.product_id),
   }));
 }
 
@@ -81,6 +110,31 @@ export async function findValuesByVariantIds(variantIds, businessId, conn = pool
     attributeId: row.attribute_id,
     value: row.value,
   }));
+}
+
+// Nombre para mostrar de cada variante: "Producto · S · Negro" (solo "Producto" si no tiene valores).
+// Lectura sin bloqueo: no altera el orden de bloqueos de quien la llama.
+export async function findDisplayNames(variantIds, businessId, conn = pool) {
+  const names = new Map();
+  if (variantIds.length === 0) return names;
+
+  const placeholders = variantIds.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT v.id, p.name
+     FROM variants v
+     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+     WHERE v.business_id = ? AND v.id IN (${placeholders})`,
+    [businessId, ...variantIds],
+  );
+  for (const row of rows) names.set(row.id, row.name);
+
+  const values = await findValuesByVariantIds([...names.keys()], businessId, conn);
+  values.sort((a, b) => a.attributeId - b.attributeId || a.attributeValueId - b.attributeValueId);
+  for (const { variantId, value } of values) {
+    names.set(variantId, `${names.get(variantId)} · ${value}`);
+  }
+
+  return names;
 }
 
 export async function findByCode(code, businessId, conn = pool) {
