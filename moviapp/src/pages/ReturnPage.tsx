@@ -7,7 +7,7 @@ import { ButtonLink } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Reveal } from '../components/ui/Reveal'
 import { ApiError } from '../lib/api'
-import { readStockConflicts } from '../features/stock/egreso/stockOut'
+import { readInsufficientStock } from '../lib/apiErrors'
 import { ReasonCard } from '../features/returns/ReasonCard'
 import { ResolutionCard } from '../features/returns/ResolutionCard'
 import { ReturnDoneModal } from '../features/returns/ReturnDoneModal'
@@ -127,7 +127,7 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
             dispatch({ type: 'notSettled', sale: active })
             return
           }
-          const conflicts = readStockConflicts(err)
+          const conflicts = readInsufficientStock(err)
           if (conflicts.length === 0) return
           setStockChanged(true)
           dispatch({ type: 'syncReplacementStock', stock: Object.fromEntries(conflicts.map((c) => [String(c.variantId), c.available])) })

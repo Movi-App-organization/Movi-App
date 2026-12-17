@@ -2,6 +2,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { useToast } from '../../components/ui/useToast'
 import { useMarkSaleDelivered } from '../../hooks/useMovementActions'
 import { ApiError } from '../../lib/api'
+import { getErrorMessage } from '../../lib/errorMessage'
 import type { MovementDetail, SaleMovement } from '../../types/movement-detail'
 import { formatMoney } from '../../utils/format'
 
@@ -23,13 +24,13 @@ export function DeliverDialog({
       toast.show(`${detail.ref} marcada como entregada`, 'success')
       onClose()
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
+      if (err instanceof ApiError && err.status === 409 && err.code === 'ALREADY_DELIVERED') {
         await refetch()
         toast.show('Ya estaba marcada como entregada', 'info')
         onClose()
         return
       }
-      toast.show('No se pudo marcar como entregada. Intentá de nuevo.', 'error')
+      toast.show(getErrorMessage(err, 'No se pudo marcar como entregada. Intentá de nuevo.'), 'error')
     }
   }
 

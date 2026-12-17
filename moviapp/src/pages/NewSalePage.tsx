@@ -7,7 +7,7 @@ import { useAuth } from '../auth/useAuth'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Reveal } from '../components/ui/Reveal'
-import { readStockConflicts } from '../features/stock/egreso/stockOut'
+import { readInsufficientStock } from '../lib/apiErrors'
 import { ConfirmPanel } from '../features/sales/new/ConfirmPanel'
 import type { Block, Failure } from '../features/sales/new/ConfirmPanel'
 import { CustomerDelivery } from '../features/sales/new/CustomerDelivery'
@@ -35,9 +35,9 @@ import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useStockDraft } from '../hooks/useStockDraft'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
 import type { Discount, SaleReceipt, SaleVariant } from '../types/sales'
+import { formatShortDateTime } from '../utils/format'
 import { getPendingLabel } from '../utils/sales'
 
-const pad = (n: number) => String(n).padStart(2, '0')
 
 function SaleScreen({ onRestart }: { onRestart: () => void }) {
   const navigate = useNavigate()
@@ -150,7 +150,7 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
         },
         onError: (err) => {
           // 409: no alcanza el stock. Se actualiza el disponible de la fila y se vuelve al pedido.
-          const conflicts = readStockConflicts(err)
+          const conflicts = readInsufficientStock(err)
           if (conflicts.length === 0) return
           setStockChanged(true)
           setDraft((d) => ({
@@ -263,7 +263,7 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
         <div>
           <h1 className="text-[26px] font-bold tracking-[-0.02em] text-text">Nueva venta</h1>
           <p className="mt-1 text-body-sm tabular-nums text-text-muted">
-            Vendedor: {session?.user.name ?? '—'} · {pad(startedAt.getDate())}/{pad(startedAt.getMonth() + 1)} {pad(startedAt.getHours())}:{pad(startedAt.getMinutes())}
+            Vendedor: {session?.user.name ?? '—'} · {formatShortDateTime(startedAt)}
           </p>
         </div>
         <Button variant="ghost" className="text-danger-700 hover:bg-danger-50" icon={<X className="h-[18px] w-[18px]" aria-hidden />} onClick={askCancel}>

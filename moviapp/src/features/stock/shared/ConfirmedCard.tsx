@@ -1,6 +1,7 @@
 import { ButtonLink } from '../../../components/ui/Button'
 import { SuccessMark } from '../../products/form/SuccessMark'
 import type { StockMovementResult } from '../../../types/stock'
+import { formatDateTime } from '../../../utils/format'
 
 /** Confirmado: check animado, "Ingreso I-xxxx registrado", fecha, hora y unidades, y "Ver movimiento". */
 export function ConfirmedCard({
@@ -15,9 +16,7 @@ export function ConfirmedCard({
   /** Mobile: tarjeta horizontal en el pie. */
   compact?: boolean
 }) {
-  const d = new Date(result.createdAt)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const when = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  const when = formatDateTime(result.createdAt)
   const detail = `${when} · ${sign}${result.units} ${result.units === 1 ? 'unidad' : 'unidades'}`
   const link = `/movimientos/${result.id}`
 

@@ -32,7 +32,6 @@ export function ProductEditContent({ detail: d }: { detail: ProductEditMovement 
           <DataCard
             items={[
               { label: 'Producto', value: productLink(d.product.id, d.product.name) },
-              { label: 'Código base', value: <Mono>{d.baseCode}</Mono> },
               { label: 'Motivo', value: d.reason },
               userItem(d),
             ]}

@@ -7,7 +7,6 @@ export function initialValues(product: ProductDetail, categoryId: string): EditF
   return {
     name: product.name,
     categoryId,
-    baseCode: product.baseCode,
     variants: product.variants.map((v) => ({ id: String(v.id), price: formatMoney(v.price), stock: String(v.stock) })),
     reason: '',
   }
@@ -18,7 +17,6 @@ export type VariantChange = { priceChanged: boolean; stockChanged: boolean }
 export type EditChanges = {
   name: boolean
   category: boolean
-  baseCode: boolean
   variants: VariantChange[]
   count: number
 }
@@ -34,13 +32,11 @@ export function diffChanges(product: ProductDetail, categoryId: string, v: Parti
   })
   const name = (v.name ?? '').trim() !== product.name
   const category = (v.categoryId ?? '') !== categoryId
-  const baseCode = (v.baseCode ?? '').trim() !== product.baseCode
   const count =
     Number(name) +
     Number(category) +
-    Number(baseCode) +
     variants.reduce((n, x) => n + Number(x.priceChanged) + Number(x.stockChanged), 0)
-  return { name, category, baseCode, variants, count }
+  return { name, category, variants, count }
 }
 
 export function changesText(n: number) {
@@ -52,7 +48,6 @@ export function summarizeChanges(product: ProductDetail, c: EditChanges, v: Part
   const lines: string[] = []
   if (c.name) lines.push('Nombre modificado')
   if (c.category) lines.push('Categoría modificada')
-  if (c.baseCode) lines.push('Código base modificado')
   const priced = c.variants.flatMap((x, i) => (x.priceChanged ? [i] : []))
   if (priced.length > 0) {
     const pairs = new Set(priced.map((i) => `${product.variants[i].price}→${parsePrice(v.variants?.[i]?.price ?? '')}`))

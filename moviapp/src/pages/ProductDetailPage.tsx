@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { ErrorState } from '../components/ui/ErrorState'
+import { useAuth } from '../auth/useAuth'
+import { ROLES } from '../auth/types'
 import { Reveal } from '../components/ui/Reveal'
 import { Skeleton } from '../components/ui/Skeleton'
 import { LowStockAlert } from '../features/products/LowStockAlert'
@@ -33,6 +35,8 @@ export function ProductDetailPage() {
   const { id } = useParams()
   const { data, isLoading, error, notFound, refetch } = useProduct(id)
   const [tab, setTab] = useState<'variants' | 'history'>('variants')
+  const { session } = useAuth()
+  const canEdit = session?.role === ROLES.ADMIN
 
   if (isLoading) return <DetailSkeleton />
 
@@ -49,7 +53,7 @@ export function ProductDetailPage() {
   }
 
   const p = data
-  const meta = [p.baseCode, p.category, p.createdAt && `creado el ${formatDate(p.createdAt)}`].filter(Boolean)
+  const meta = [p.category, p.createdAt && `creado el ${formatDate(p.createdAt)}`].filter(Boolean)
 
   return (
     <div className="-m-4 flex flex-col md:m-0">
@@ -59,9 +63,11 @@ export function ProductDetailPage() {
           <ChevronLeft className="h-[22px] w-[22px]" aria-hidden />
         </Link>
         <p className="flex-1 truncate text-base font-bold">{p.name}</p>
-        <Link to={`/productos/${p.id}/editar`} aria-label="Editar" className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-700">
-          <Pencil className="h-5 w-5" aria-hidden />
-        </Link>
+        {canEdit && (
+          <Link to={`/productos/${p.id}/editar`} aria-label="Editar" className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-700">
+            <Pencil className="h-5 w-5" aria-hidden />
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-col gap-3.5 p-4 md:gap-5 md:p-0">
@@ -83,15 +89,17 @@ export function ProductDetailPage() {
               {meta.map((m, i) => (
                 <span key={i}>
                   {i > 0 && ' · '}
-                  {i === 0 ? <span className="font-mono text-ink-700">{m}</span> : m}
+                  {m}
                 </span>
               ))}
             </p>
           </div>
           <div className="hidden gap-2 md:flex">
-            <ButtonLink to={`/productos/${p.id}/editar`} variant="secondary" icon={<Pencil className="h-[18px] w-[18px]" aria-hidden />}>
-              Editar
-            </ButtonLink>
+            {canEdit && (
+              <ButtonLink to={`/productos/${p.id}/editar`} variant="secondary" icon={<Pencil className="h-[18px] w-[18px]" aria-hidden />}>
+                Editar
+              </ButtonLink>
+            )}
             <ButtonLink to={`/ingreso?producto=${p.id}`} variant="secondary" icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}>
               Cargar ingreso
             </ButtonLink>

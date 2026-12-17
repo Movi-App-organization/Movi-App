@@ -20,7 +20,6 @@ import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
 import {
   buildCombos,
   buildCreatePayload,
-  categoryPrefix,
   firstInvalidStep,
   INITIAL_WIZARD,
   parseQty,
@@ -90,7 +89,6 @@ function Wizard({
   const summary: WizardSummary = {
     name: state.name.trim() || '—',
     category: category?.name ?? '—',
-    code: category ? `${categoryPrefix(category.name)}-###` : '—',
     attributes: state.attributes.length ? state.attributes.map((a) => a.name.trim() || '…').join(' · ') : '—',
     variants: String(hasAttributes ? combos.length : 1),
     units: anyStock ? String(units) : '—',
@@ -118,12 +116,12 @@ function Wizard({
             )}
             {state.step === 2 && <StepAttributes attributes={state.attributes} errors={errors} dispatch={dispatch} />}
             {state.step === 3 && (
-              <StepVariants state={state} categoryName={category?.name ?? ''} errors={errors} dispatch={dispatch} />
+              <StepVariants state={state} errors={errors} dispatch={dispatch} />
             )}
             {state.step === 4 && (
               <StepPricing
                 state={state}
-                categoryName={category?.name ?? ''}
+               
                 errors={errors}
                 dispatch={dispatch}
                 withStock={withStock}

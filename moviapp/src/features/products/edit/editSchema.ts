@@ -16,12 +16,11 @@ const qty = z
 export const editSchema = z.object({
   name: z.string().trim().min(1, 'Escribí el nombre del producto.').max(150, 'Máximo 150 caracteres.'),
   categoryId: z.string().min(1, 'Elegí una categoría.'),
-  baseCode: z.string().trim().min(1, 'Escribí el código base.'),
   variants: z.array(z.object({ id: z.string(), price, stock: qty })),
   reason: z
     .string()
     .trim()
-    .min(1, 'Contanos por qué cambiás el producto para poder guardarlo.')
+    .min(3, 'Contanos por qué cambiás el producto (mínimo 3 letras) para poder guardarlo.')
     .max(255, 'Máximo 255 caracteres.'),
 })
 

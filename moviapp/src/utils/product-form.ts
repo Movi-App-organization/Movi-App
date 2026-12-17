@@ -19,27 +19,16 @@ export function newId(): string {
   return `id-${Date.now().toString(36)}-${counter}`
 }
 
-/** 3 letras de la categoría, sin tildes y en mayúsculas. */
-export function categoryPrefix(name: string): string {
-  const letters = name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^A-Za-z]/g, '')
-    .slice(0, 3)
-    .toUpperCase()
-  return letters || 'GEN'
-}
-
-/** Acepta "$ 29.900", "29900", "1.234,50", "12,5". `null` si no es un número ≥ 0. */
+/**
+ * Pesos enteros: "29900", "$ 29.900", "1.234" (= 1234, el punto separa miles), "1.234.567".
+ * `null` si no es un entero ≥ 0: con coma o decimales ("12,5", "1.5", "1.234,50", "12.50") no se
+ * adivina ni se redondea.
+ */
 export function parsePrice(text: string): number | null {
   const t = text.replace(/\$/g, '').replace(/\s/g, '')
-  if (t === '') return null
-  let normalized = t
-  if (t.includes(',')) normalized = t.replace(/\./g, '').replace(',', '.')
-  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) normalized = t.replace(/\./g, '')
-  if (!/^\d+(\.\d+)?$/.test(normalized)) return null
-  const n = Number(normalized)
-  return Number.isFinite(n) && n >= 0 ? n : null
+  if (/^\d+$/.test(t)) return Number(t)
+  if (/^\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ''))
+  return null
 }
 
 /** Entero ≥ 0. `null` si no lo es. */
@@ -127,11 +116,6 @@ export function buildCombos(attributes: WizardAttribute[]): Combo[] {
 
 export function selectedCombos(state: WizardState): Combo[] {
   return buildCombos(state.attributes).filter((c) => !state.excluded[c.key])
-}
-
-/** Código de vista previa BASE-VALOR-COL. El número del código base lo asigna el servidor. */
-export function previewCode(prefix: string, combo: Combo): string {
-  return [`${prefix || 'BASE'}-###`, ...combo.segments].join('-')
 }
 
 /* ---------- Validación ---------- */

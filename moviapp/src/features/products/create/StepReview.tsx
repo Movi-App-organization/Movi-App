@@ -3,11 +3,11 @@ import { ButtonLink } from '../../../components/ui/Button'
 import { SAVE_ERROR_MESSAGE } from '../../../lib/errors'
 import type { CreatedProduct } from '../../../types/product-form'
 import { SuccessMark } from '../form/SuccessMark'
+import { formatDateTime } from '../../../utils/format'
 
 export type WizardSummary = {
   name: string
   category: string
-  code: string
   attributes: string
   variants: string
   units: string
@@ -35,7 +35,7 @@ export function StepReview({
   created: CreatedProduct | undefined
   withStock: boolean
 }) {
-  const when = created?.createdAt ? new Date(created.createdAt) : null
+  const when = created?.createdAt ? formatDateTime(created.createdAt) : null
   return (
     <div className="step-in flex flex-col gap-3 md:gap-4">
       <div className="hidden md:block">
@@ -80,7 +80,7 @@ export function StepReview({
             <p className="font-bold text-success-800">Producto registrado</p>
             {(created.movementRef || when) && (
               <p className="text-[12.5px] tabular-nums text-success-700 md:text-[13px]">
-                {[created.movementRef && `Ingreso ${created.movementRef}`, when && when.toLocaleString('es-AR')]
+                {[created.movementRef && `Ingreso ${created.movementRef}`, when]
                   .filter(Boolean)
                   .join(' · ')}
               </p>

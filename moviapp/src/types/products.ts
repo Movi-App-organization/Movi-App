@@ -15,7 +15,6 @@ export type ProductFilters = {
 export type ProductListItem = {
   id: number | string
   name: string
-  baseCode: string
   category: string
   variantCount: number
   attributeSummary: string[]
@@ -54,7 +53,6 @@ export type ProductHistoryEntry = {
 export type ProductDetail = {
   id: number | string
   name: string
-  baseCode: string
   category: string
   /** Si la API lo manda, evita buscar la categoría por nombre al editar. */
   categoryId?: number | string

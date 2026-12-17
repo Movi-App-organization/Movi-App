@@ -8,7 +8,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> &
   onValueChange: (v: string) => void
 }
 
-/** Input de precio ($ es-AR): al salir del campo, un número válido se muestra como "$ 29.900". */
+/** Input de precio en pesos enteros ($ es-AR): al salir del campo, un número válido se muestra como "$ 29.900". */
 export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInput(
   { value, onValueChange, onBlur, ...rest },
   ref,
@@ -17,7 +17,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInpu
     <input
       ref={ref}
       type="text"
-      inputMode="decimal"
+      inputMode="numeric"
       autoComplete="off"
       placeholder="$ 0"
       value={value}

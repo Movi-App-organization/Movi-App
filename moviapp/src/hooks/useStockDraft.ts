@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { envResult } from '../config/env'
-
-const slug = envResult.ok ? envResult.env.businessSlug : 'app'
+import { draftKey } from '../auth/drafts'
+import { useAuth } from '../auth/useAuth'
 
 /**
  * Borrador en sessionStorage por pantalla: sobrevive a recargar y a ir a crear un producto y
@@ -13,7 +12,8 @@ export function useStockDraft<T>(
   parse: (raw: unknown) => T | null,
   isEmpty: (v: T) => boolean,
 ) {
-  const key = `movi:${slug}:draft:${screen}`
+  const { session } = useAuth()
+  const key = draftKey(session?.user.id ?? 'anon', screen)
   const [value, setValue] = useState<T>(() => {
     try {
       const raw = sessionStorage.getItem(key)

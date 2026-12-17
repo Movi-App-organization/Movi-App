@@ -28,6 +28,7 @@ import { useUpdateProduct } from '../hooks/useUpdateProduct'
 import { SAVE_ERROR_MESSAGE } from '../lib/errors'
 import type { Category, UpdatedProduct } from '../types/product-form'
 import type { ProductDetail } from '../types/products'
+import { formatDateTime } from '../utils/format'
 import { normalizeText, parsePrice, parseQty } from '../utils/product-form'
 
 function ReasonSheet({
@@ -129,7 +130,6 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
       const payload = {
         name: values.name.trim(),
         categoryId: values.categoryId,
-        baseCode: values.baseCode.trim(),
         reason: values.reason.trim(),
         variants: product.variants.flatMap((v, i) =>
           changes.variants[i].priceChanged || changes.variants[i].stockChanged
@@ -158,7 +158,7 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
 
   const discard = () => navigate(`/productos/${product.id}`)
   const saveDisabled = !dirty || update.isPending
-  const when = saved?.createdAt ? new Date(saved.createdAt).toLocaleString('es-AR') : null
+  const when = saved?.createdAt ? formatDateTime(saved.createdAt) : null
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col md:gap-5">
@@ -200,21 +200,6 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
               />
             )}
           />
-          {desktop && (
-            <Field label="Código base" required error={errors.baseCode?.message}>
-              {(p) => (
-                <input
-                  {...p}
-                  {...register('baseCode')}
-                  autoComplete="off"
-                  className={inputClass(
-                    Boolean(errors.baseCode),
-                    `font-mono ${changes.baseCode && !errors.baseCode ? 'border-primary-300 bg-primary-50/50' : ''}`,
-                  )}
-                />
-              )}
-            </Field>
-          )}
         </Reveal>
 
         <Reveal index={3}>

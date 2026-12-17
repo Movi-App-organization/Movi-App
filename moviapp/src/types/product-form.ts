@@ -19,7 +19,6 @@ export type CreatedProduct = {
 export type UpdateProductPayload = {
   name: string
   categoryId: string | number
-  baseCode: string
   /** Solo las variantes modificadas. */
   variants: { id: string | number; price: number; stock: number }[]
   reason: string

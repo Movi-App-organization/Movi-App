@@ -102,7 +102,6 @@ export type ProductChangeView = { field: string; before: string; after: string }
 export type ProductEditMovement = Base & {
   type: 'product_edit'
   product: EntityRef & { name: string }
-  baseCode: string
   changes: ProductChangeView[]
   reason: string
 }

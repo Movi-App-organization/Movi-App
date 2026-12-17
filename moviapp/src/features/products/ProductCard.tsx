@@ -14,9 +14,7 @@ export function ProductCard({ product: p }: { product: ProductListItem }) {
       <div className="flex justify-between gap-2.5">
         <div className="min-w-0">
           <p className="text-body font-semibold text-text">{p.name}</p>
-          <p className="mt-0.5 font-mono text-[11.5px] text-text-muted">
-            {p.baseCode} · {p.category}
-          </p>
+          <p className="mt-0.5 text-[11.5px] text-text-muted">{p.category}</p>
         </div>
         <p className="whitespace-nowrap text-body font-bold tabular-nums">{formatMoney(p.price)}</p>
       </div>

@@ -44,7 +44,6 @@ export function ProductsTable({ items }: { items: ProductListItem[] }) {
               <td className="px-4 py-3.5">
                 <Link to={`/productos/${p.id}`} className="block" onClick={(e) => e.stopPropagation()}>
                   <p className="text-body-sm font-semibold text-text">{p.name}</p>
-                  <p className="mt-0.5 font-mono text-caption text-text-muted">{p.baseCode}</p>
                 </Link>
               </td>
               <td className="px-4 py-3.5 text-body-sm text-ink-600">{p.category}</td>

@@ -6,6 +6,8 @@ import { inputClass } from '../../components/ui/fieldStyles'
 import { useToast } from '../../components/ui/useToast'
 import { useAddSalePayment } from '../../hooks/useMovementActions'
 import { ApiError } from '../../lib/api'
+import { getErrorMessage } from '../../lib/errorMessage'
+import { parseApiMoney } from '../../utils/money'
 import type { MovementDetail, SaleMovement } from '../../types/movement-detail'
 import type { PaymentMethod } from '../../types/sales'
 import { formatMoney } from '../../utils/format'
@@ -17,6 +19,17 @@ import { makePaymentSchema, paymentAfter } from './paymentRules'
 import type { PaymentFormValues } from './paymentRules'
 
 /** Registrar cobro: método + monto (de 1 hasta el saldo, prellenado con el saldo). */
+/** `details: { balance: "134.25" }` del 400 INVALID_PAYMENT_AMOUNT, en pesos. null si falta o trae centavos. */
+function balanceFromDetails(details: unknown): number | null {
+  const raw = details && typeof details === 'object' ? (details as { balance?: unknown }).balance : undefined
+  if (typeof raw !== 'string' && typeof raw !== 'number') return null
+  try {
+    return parseApiMoney(raw)
+  } catch {
+    return null
+  }
+}
+
 export function PaymentDialog({
   detail,
   refetch,
@@ -53,20 +66,20 @@ export function PaymentDialog({
         toast.show(`Cobro de ${formatMoney(values.amount)} registrado`, 'success')
         onClose()
       } catch (err) {
-        if (err instanceof ApiError && err.status === 409) {
-          const fresh = await refetch()
-          const now = fresh && fresh.type === 'sale' ? fresh.balance : balance
-          if (now === 0) {
-            toast.show('La venta ya está pagada', 'info')
-            onClose()
-            return
-          }
-          if (now !== balance) {
-            setNote(`El saldo cambió: ahora es ${formatMoney(now)}`)
-            return
-          }
+        if (err instanceof ApiError && err.status === 409 && err.code === 'SALE_ALREADY_PAID') {
+          await refetch()
+          toast.show('La venta ya está pagada', 'info')
+          onClose()
+          return
         }
-        toast.show('No se pudo registrar el cobro. Intentá de nuevo.', 'error')
+        if (err instanceof ApiError && err.status === 400 && err.code === 'INVALID_PAYMENT_AMOUNT') {
+          // El saldo cambió desde que se abrió el cobro: details.balance trae el actual.
+          const fresh = await refetch()
+          const now = balanceFromDetails(err.details) ?? (fresh && fresh.type === 'sale' ? fresh.balance : balance)
+          setNote(`El saldo cambió: ahora es ${formatMoney(now)}`)
+          return
+        }
+        toast.show(getErrorMessage(err, 'No se pudo registrar el cobro. Intentá de nuevo.'), 'error')
       }
     },
     () => setAttempt((a) => a + 1),

@@ -9,6 +9,8 @@ import { inputClass } from '../../components/ui/fieldStyles'
 import { useToast } from '../../components/ui/useToast'
 import { useVoidMovement } from '../../hooks/useMovementActions'
 import { ApiError } from '../../lib/api'
+import { readInsufficientStock } from '../../lib/apiErrors'
+import { getErrorMessage } from '../../lib/errorMessage'
 import type { EntityRef, MovementDetail } from '../../types/movement-detail'
 import { useShake } from '../stock/shared/useShake'
 import type { VoidBlock } from './detailState'
@@ -16,7 +18,7 @@ import { DialogShell } from '../../components/ui/DialogShell'
 import { voidEffectText, voidLabels } from './voidEffect'
 
 const schema = z.object({
-  reason: z.string().trim().min(1, 'Escribí el motivo para poder anular.').max(255, 'Máximo 255 caracteres.'),
+  reason: z.string().trim().min(3, 'Escribí el motivo (mínimo 3 letras) para poder anular.').max(255, 'Máximo 255 caracteres.'),
 })
 type Values = z.infer<typeof schema>
 
@@ -28,7 +30,7 @@ function readRefs(details: unknown): EntityRef[] {
 
 const CONFLICT_CODES: Record<string, VoidBlock['kind']> = {
   SALE_HAS_RETURNS: 'returns',
-  SALE_IS_EXCHANGE_REPLACEMENT: 'exchange',
+  EXCHANGE_SALE: 'exchange',
 }
 
 export function VoidDialog({
@@ -66,7 +68,17 @@ export function VoidDialog({
           onClose()
           return
         }
-        toast.show('No se pudo anular. Intentá de nuevo.', 'error')
+        const shortages = readInsufficientStock(err)
+        if (shortages.length > 0) {
+          const first = shortages[0]
+          const more = shortages.length > 1 ? ` y ${shortages.length - 1} más` : ''
+          toast.show(
+            `No se puede anular: ${first.name}${more} no tiene stock suficiente (hay ${first.available} u. y hacen falta ${first.requested}).`,
+            'error',
+          )
+          return
+        }
+        toast.show(getErrorMessage(err, 'No se pudo anular. Intentá de nuevo.'), 'error')
       }
     },
     () => setAttempt((a) => a + 1),

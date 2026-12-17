@@ -1,24 +1,21 @@
-import { buildCombos, previewCode, categoryPrefix } from '../../../utils/product-form'
+import { buildCombos } from '../../../utils/product-form'
 import type { FieldErrors, WizardState } from '../../../utils/product-form'
 import type { WizardAction } from './wizardReducer'
 
 export function StepVariants({
   state,
-  categoryName,
   errors,
   dispatch,
 }: {
   state: WizardState
-  categoryName: string
   errors: FieldErrors
   dispatch: (a: WizardAction) => void
 }) {
   const combos = buildCombos(state.attributes)
-  const prefix = categoryName ? categoryPrefix(categoryName) : ''
   const usable = state.attributes.filter((a) => a.values.length > 0)
   const hint =
     usable.length === 0
-      ? 'Sin atributos, el producto tiene una sola variante con el código base.'
+      ? 'Sin atributos, el producto tiene una sola variante.'
       : `${usable.map((a) => `${a.name.trim()} (${a.values.length})`).join(' × ')} = ${combos.length} ${
           combos.length === 1 ? 'variante' : 'variantes'
         }. Desmarcá las que no vas a tener.`
@@ -48,9 +45,6 @@ export function StepVariants({
                 />
                 <span className="min-w-0">
                   <span className="block text-[15px] font-semibold text-text md:text-sm">{c.label}</span>
-                  <span className="mt-1 block break-all font-mono text-[11.5px] text-ink-600 md:text-[12.5px]">
-                    {previewCode(prefix, c)}
-                  </span>
                 </span>
               </label>
             </li>

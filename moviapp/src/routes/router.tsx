@@ -31,7 +31,6 @@ export const router = createBrowserRouter([
           { path: 'ventas/nueva', element: <NewSalePage /> },
           { path: 'productos/nuevo', element: <ProductCreatePage /> },
           { path: 'productos/:id', element: <ProductDetailPage /> },
-          { path: 'productos/:id/editar', element: <ProductEditPage /> },
           { path: 'movimientos', element: <MovementsPage /> },
           { path: 'movimientos/:id', element: <MovementDetailPage /> },
           { path: 'ingreso', element: <StockInPage /> },
@@ -39,6 +38,7 @@ export const router = createBrowserRouter([
           {
             element: <RequireRole roles={[ROLES.ADMIN]} />,
             children: [
+              { path: 'productos/:id/editar', element: <ProductEditPage /> },
               { path: 'egreso', element: <StockOutPage /> },
               { path: 'papelera', element: <TrashPage /> },
             ],

@@ -85,7 +85,7 @@ export function StockInPage() {
           })
           setLastAdded(null)
         } else {
-          setPrefill(p.baseCode)
+          setPrefill(p.name)
         }
       })
       .catch(() => setNotice('No pudimos traer el producto. Buscalo con el buscador.'))

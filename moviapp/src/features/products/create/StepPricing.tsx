@@ -4,7 +4,7 @@ import { inputClass } from '../../../components/ui/fieldStyles'
 import { MoneyInput } from '../../../components/ui/MoneyInput'
 import { formatMoney } from '../../../utils/format'
 import { useIsDesktop } from '../../../hooks/useMediaQuery'
-import { categoryPrefix, parsePrice, parseQty, previewCode, selectedCombos } from '../../../utils/product-form'
+import { parsePrice, parseQty, selectedCombos } from '../../../utils/product-form'
 import type { Combo, FieldErrors, WizardState } from '../../../utils/product-form'
 import type { WizardAction } from './wizardReducer'
 
@@ -87,20 +87,17 @@ function ApplyAll({ dispatch, withStock }: { dispatch: (a: WizardAction) => void
 
 export function StepPricing({
   state,
-  categoryName,
   errors,
   dispatch,
   withStock,
 }: {
   state: WizardState
-  categoryName: string
   errors: FieldErrors
   dispatch: (a: WizardAction) => void
   withStock: boolean
 }) {
   const desktop = useIsDesktop()
   const combos = selectedCombos(state)
-  const prefix = categoryName ? categoryPrefix(categoryName) : ''
 
   const priceInput = (c: Combo, cls: string) => (
     <>
@@ -148,11 +145,11 @@ export function StepPricing({
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                {(withStock ? ['Variante', 'Código', 'Precio', 'Cantidad'] : ['Variante', 'Código', 'Precio']).map((h, i) => (
+                {(withStock ? ['Variante', 'Precio', 'Cantidad'] : ['Variante', 'Precio']).map((h, i) => (
                   <th
                     key={h}
                     scope="col"
-                    className={`border-b border-border bg-ink-50 px-3.5 py-[11px] text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${i === 2 ? 'w-[170px]' : i === 3 ? 'w-[150px]' : ''}`}
+                    className={`border-b border-border bg-ink-50 px-3.5 py-[11px] text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${i === 1 ? 'w-[170px]' : i === 2 ? 'w-[150px]' : ''}`}
                   >
                     {h}
                   </th>
@@ -163,7 +160,6 @@ export function StepPricing({
               {combos.map((c) => (
                 <tr key={c.key} className="border-b border-ink-100 last:border-b-0">
                   <td className="px-3.5 py-2.5 text-body-sm font-semibold">{c.label}</td>
-                  <td className="px-3.5 py-2.5 font-mono text-[12.5px]">{previewCode(prefix, c)}</td>
                   <td className="px-3.5 py-2.5 align-top">{priceInput(c, inputClass(Boolean(errors[`price:${c.key}`]), 'tabular-nums md:h-9'))}</td>
                   {withStock && (
                     <td className="px-3.5 py-2.5 align-top">{stockInput(c, inputClass(Boolean(errors[`stock:${c.key}`]), 'tabular-nums md:h-9'))}</td>
@@ -180,7 +176,6 @@ export function StepPricing({
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{c.label}</p>
-                  <p className="break-all font-mono text-[11.5px] text-text-muted">{previewCode(prefix, c)}</p>
                 </div>
                 <div className="w-[104px]">{priceInput(c, inputClass(Boolean(errors[`price:${c.key}`]), '!h-[38px] !px-2.5 !text-sm tabular-nums'))}</div>
                 {withStock && <div className="w-[52px]">{stockInput(c, inputClass(Boolean(errors[`stock:${c.key}`]), '!h-[38px] !px-0 text-center !text-sm tabular-nums'))}</div>}

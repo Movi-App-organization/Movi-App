@@ -12,12 +12,12 @@ import {
   EMPTY_OUT,
   isOutEmpty,
   parseOutDraft,
-  readStockConflicts,
 } from '../features/stock/egreso/stockOut'
 import type { OutDraft } from '../features/stock/egreso/stockOut'
 import { addOrIncrement, removeLine, setQuantity, sameVariant, totalUnits } from '../features/stock/shared/stockLines'
 import { VariantSearch } from '../features/stock/shared/VariantSearch'
 import { useIsDesktop } from '../hooks/useMediaQuery'
+import { readInsufficientStock } from '../lib/apiErrors'
 import { useStockDraft } from '../hooks/useStockDraft'
 import { useStockOut } from '../hooks/useStockIn'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
@@ -56,7 +56,7 @@ export function StockOutPage() {
         onSuccess: () => discard(),
         onError: (err) => {
           // 409: no alcanza el stock. Se marca la fila afectada con el disponible actualizado.
-          const conflicts = readStockConflicts(err)
+          const conflicts = readInsufficientStock(err)
           if (conflicts.length === 0) return
           setStockChanged(true)
           setLines((cur) =>

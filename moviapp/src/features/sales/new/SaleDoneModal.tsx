@@ -1,12 +1,8 @@
 import { DoneModal } from '../../../components/ui/DoneModal'
 import type { SaleReceipt } from '../../../types/sales'
-import { formatMoney } from '../../../utils/format'
+import { formatDateTime, formatMoney } from '../../../utils/format'
 
-function when(iso: string) {
-  const d = new Date(iso)
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`
-}
+const when = formatDateTime
 
 /** "Venta confirmada": número, cliente, etiqueta de estado, ítems, cobrado y total. */
 export function SaleDoneModal({ receipt, onNew }: { receipt: SaleReceipt; onNew: () => void }) {

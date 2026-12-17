@@ -5,8 +5,10 @@ import { DialogShell } from '../../components/ui/DialogShell'
 import { useToast } from '../../components/ui/useToast'
 import { useRestoreMovement } from '../../hooks/useRestoreMovement'
 import { ApiError } from '../../lib/api'
+import { readInsufficientStock } from '../../lib/apiErrors'
+import { getErrorMessage } from '../../lib/errorMessage'
 import type { StockShortage, VoidedMovement } from '../../types/trash'
-import { pronounSuffix, readShortages, restoreEffectText, shortageMessage } from './restoreEffect'
+import { pronounSuffix, restoreEffectText, shortageMessage } from './restoreEffect'
 
 /** Confirmación de "Recuperar": explica el efecto en el stock. Sin stock suficiente no se recupera. */
 export function RestoreDialog({
@@ -33,7 +35,7 @@ export function RestoreDialog({
       onRestored(item)
       onClose()
     } catch (err) {
-      const found = readShortages(err)
+      const found = readInsufficientStock(err)
       if (found.length > 0) {
         setShortages(found)
         // Cada intento fallido vuelve a sacudir el aviso.
@@ -45,13 +47,13 @@ export function RestoreDialog({
         }
         return
       }
-      if (err instanceof ApiError && err.status === 409 && err.code === 'MOVEMENT_NOT_VOIDED') {
+      if (err instanceof ApiError && err.status === 409 && err.code === 'NOT_VOIDED') {
         await refetch()
         toast.show('Ya estaba recuperado', 'info')
         onClose()
         return
       }
-      toast.show('No se pudo recuperar. Intentá de nuevo.', 'error')
+      toast.show(getErrorMessage(err, 'No se pudo recuperar. Intentá de nuevo.'), 'error')
     }
   }
 

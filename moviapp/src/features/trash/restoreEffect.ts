@@ -1,4 +1,3 @@
-import { ApiError } from '../../lib/api'
 import type { MovementType } from '../../types/dashboard'
 import type { StockShortage, VoidedMovement } from '../../types/trash'
 
@@ -37,18 +36,7 @@ export function restoreEffectText(m: VoidedMovement): string {
   return `${head} y ${list(parts)}.`
 }
 
-/** 409 INSUFFICIENT_STOCK → los productos que no alcanzan. [] si es otro error. */
-export function readShortages(err: unknown): StockShortage[] {
-  if (!(err instanceof ApiError) || err.status !== 409 || err.code !== 'INSUFFICIENT_STOCK' || !Array.isArray(err.details)) return []
-  return err.details.flatMap((d): StockShortage[] => {
-    const o = d as Partial<StockShortage> | null
-    return o && typeof o.name === 'string' && typeof o.available === 'number' && typeof o.required === 'number'
-      ? [{ variantId: o.variantId ?? o.name, name: o.name, available: o.available, required: o.required }]
-      : []
-  })
-}
-
 /** "Bolso tote lona Crudo tiene 0 u. en stock y la venta necesita 1." */
 export function shortageMessage(type: MovementType, shortages: StockShortage[]): string {
-  return shortages.map((s) => `${s.name} tiene ${s.available} u. en stock y ${nounFor(type)} necesita ${s.required}.`).join(' ')
+  return shortages.map((s) => `${s.name} tiene ${s.available} u. en stock y ${nounFor(type)} necesita ${s.requested}.`).join(' ')
 }

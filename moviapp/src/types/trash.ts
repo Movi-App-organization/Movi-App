@@ -36,4 +36,4 @@ export type VoidedPage = {
 }
 
 /** Un producto sin stock suficiente para recuperar el movimiento. */
-export type StockShortage = { variantId: string | number; name: string; available: number; required: number }
+export type { StockShortage } from '../lib/apiErrors'
