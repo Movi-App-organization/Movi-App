@@ -5,6 +5,7 @@ import { withTransaction, pool } from '../config/db.js';
 import * as movementsRepository from '../repositories/movements-repository.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
 import * as stockService from './stock-service.js';
+import { movementRef } from '../utils/refs.js';
 
 function invalidReference(message, details) {
   return new AppError(message, 422, 'INVALID_REFERENCE', details);
@@ -60,6 +61,17 @@ export async function hydrateMovement(businessId, movementId, conn = pool) {
   };
 }
 
+// Lo que devuelven ingreso y egreso: el movimiento completo más `ref` (I-0058 / E-0013) y `units`
+// (total de unidades, siempre positivo; el signo + o − lo pone quien lo muestra).
+async function stockMovementResponse(businessId, movementId, conn) {
+  const movement = await hydrateMovement(businessId, movementId, conn);
+  return {
+    ...movement,
+    ref: movementRef(movement.type, movement.id),
+    units: movement.items.reduce((sum, item) => sum + item.quantity, 0),
+  };
+}
+
 export async function stockIn(businessId, userId, { reason, items }) {
   return withTransaction(async (conn) => {
     const variantsById = await loadVariantsForItems(businessId, items, conn);
@@ -91,7 +103,7 @@ export async function stockIn(businessId, userId, { reason, items }) {
       conn,
     );
 
-    return hydrateMovement(businessId, movementId, conn);
+    return stockMovementResponse(businessId, movementId, conn);
   });
 }
 
@@ -120,7 +132,7 @@ export async function stockOut(businessId, userId, { reason, items }) {
       conn,
     );
 
-    return hydrateMovement(businessId, movementId, conn);
+    return stockMovementResponse(businessId, movementId, conn);
   });
 }
 
