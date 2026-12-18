@@ -151,6 +151,8 @@ type RawReturn = {
   refundAmount: Money
   difference: Money
   exchangeSale: { id: number; number: string; total: Money } | null
+  replacementItems: (RawItem & { unitPrice: Money; total: Money })[]
+  originalDiscount: Money
 }
 
 export type RawMovementDetail = {
@@ -339,18 +341,30 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
         type: 'return',
         sale: { id: ret.sale.id, ref: ret.sale.number, customerName: ret.sale.customerName ?? '' },
         returned,
-        // Detalle básico: la venta del cambio sin sus líneas (las completa la Fase 5).
-        replacement: ret.exchangeSale ? { sale: { id: ret.exchangeSale.id, ref: ret.exchangeSale.number }, lines: [] } : null,
+        replacement: ret.exchangeSale
+          ? {
+              sale: { id: ret.exchangeSale.id, ref: ret.exchangeSale.number },
+              lines: ret.replacementItems.map((i) => ({
+                name: labelOf(i),
+                code: i.code,
+                quantity: i.quantity,
+                unitPrice: parseApiMoney(i.unitPrice),
+                total: parseApiMoney(i.total),
+              })),
+            }
+          : null,
         credit: parseApiMoney(ret.credit),
-        replacementTotal: ret.exchangeSale ? parseApiMoney(ret.exchangeSale.total) : 0,
-        originalDiscount: 0,
+        // Reemplazo a precio de lista (antes del descuento de la venta original y del crédito).
+        replacementTotal: ret.replacementItems.reduce((sum, i) => sum + parseApiMoney(i.total), 0),
+        originalDiscount: parseApiMoney(ret.originalDiscount),
         difference: parseApiMoney(ret.difference),
         reason: raw.reason ?? '',
         resolution: ret.resolution,
-        stockAffected: ret.items
-          .filter((i) => !i.damaged)
-          .map((i) => `${signedUnits(i.quantity)} ${labelOf(i)}`)
-          .join(' · '),
+        // Entra lo devuelto en buen estado (lo dañado no vuelve) y sale lo del reemplazo.
+        stockAffected: [
+          ...ret.items.filter((i) => !i.damaged).map((i) => `${signedUnits(i.quantity)} ${labelOf(i)}`),
+          ...ret.replacementItems.map((i) => `${signedUnits(-i.quantity)} ${labelOf(i)}`),
+        ].join(' · '),
       }
     }
     case 'stock_in':

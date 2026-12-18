@@ -1,13 +1,13 @@
 import { Check } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
-import { SAVE_ERROR_MESSAGE } from '../../lib/errors'
 import { formatMoney } from '../../utils/format'
 import type { PaymentMethod, PaymentRow } from '../../types/sales'
 import { PaymentsPanel } from '../sales/new/PaymentsPanel'
 import { computePayment, METHODS } from '../sales/new/saleMath'
 import type { ReturnTotals } from './returnMath'
 
-export type ReturnFailure = 'none' | 'generic' | 'stock'
+/** `message` = texto del error a mostrar (null si no hubo error). */
+export type ReturnFailure = string | null
 export type ReturnBlock = { text: string; danger: boolean } | null
 
 /** Crédito, reemplazo, descuento y diferencia; método de reintegro o cobro de la diferencia. */
@@ -122,9 +122,9 @@ export function ReturnConfirm({
 }) {
   return (
     <div className="flex flex-col gap-2.5">
-      {failure !== 'none' && (
+      {failure !== null && (
         <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-[13px] font-medium text-danger-700">
-          {failure === 'stock' ? 'El stock del reemplazo cambió y no alcanza. Revisá las filas marcadas en rojo.' : SAVE_ERROR_MESSAGE}
+          {failure}
         </p>
       )}
       <Button

@@ -142,12 +142,17 @@ describe('mapMovementDetail', () => {
           { variantId: 2, code: 'C2', productName: 'Buzo', values: [], quantity: 1, unitCredit: '10.00', damaged: true },
         ],
         exchangeSale: { id: 10, number: 'V-0010', total: '80.00' },
+        replacementItems: [{ variantId: 3, code: 'C3', productName: 'Campera', values: [{ attributeId: 1, value: 'L' }], quantity: 1, unitPrice: '100.00', total: '100.00' }],
+        originalDiscount: '10.00',
       },
     } as unknown as RawMovementDetail)
     if (d.type !== 'return') throw new Error('tipo')
-    expect(d).toMatchObject({ credit: 100, difference: -20, replacementTotal: 80, resolution: 'exchange', reason: 'Talle', stockAffected: '+2 Remera' })
+    expect(d).toMatchObject({ credit: 100, difference: -20, replacementTotal: 100, originalDiscount: 10, resolution: 'exchange', reason: 'Talle', stockAffected: '+2 Remera · −1 Campera · L' })
     expect(d.returned.map((l) => [l.condition, l.credit])).toEqual([['good', 100], ['damaged', 10]])
-    expect(d.replacement).toEqual({ sale: { id: 10, ref: 'V-0010' }, lines: [] })
+    expect(d.replacement).toEqual({
+      sale: { id: 10, ref: 'V-0010' },
+      lines: [{ name: 'Campera · L', code: 'C3', quantity: 1, unitPrice: 100, total: 100 }],
+    })
     expect(d.sale).toEqual({ id: 7, ref: 'V-0007', customerName: 'Juana' })
   })
 

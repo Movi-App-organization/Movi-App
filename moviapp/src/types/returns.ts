@@ -62,7 +62,12 @@ export type ReturnResult = {
   /** "V-0251", si fue un cambio. */
   replacementSaleNumber?: string
   /** Montos finales calculados por el servidor (mandan sobre la previsualización). */
+  /** Crédito por lo devuelto. */
+  credit?: number
   replacementNet?: number
+  /** A cobrar por la diferencia (= total de la venta de reemplazo). */
   charged?: number
+  /** Lo realmente cobrado en el momento (puede ser menos que `charged`). */
+  collected?: number
   refunded?: number
 }

@@ -7,6 +7,9 @@ import { ButtonLink } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Reveal } from '../components/ui/Reveal'
 import { ApiError } from '../lib/api'
+import { getErrorMessage } from '../lib/errorMessage'
+import { isUnconfirmed } from '../lib/saveFeedback'
+import { isReturnExceeded } from '../services/returns-service'
 import { readInsufficientStock } from '../lib/apiErrors'
 import { ReasonCard } from '../features/returns/ReasonCard'
 import { ResolutionCard } from '../features/returns/ResolutionCard'
@@ -48,6 +51,9 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
   const [receipt, setReceipt] = useState<ReturnReceipt | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [stockChanged, setStockChanged] = useState(false)
+  const [exceeded, setExceeded] = useState<string | null>(null)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [askRepeat, setAskRepeat] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [exitAsk, setExitAsk] = useState(false)
 
@@ -83,6 +89,7 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
   const doConfirm = (values: ReasonForm) => {
     if (!active) return
     setStockChanged(false)
+    setExceeded(null)
     const items = Object.entries(s.qty)
       .filter(([, q]) => q > 0)
       .map(([key, quantity]) => ({
@@ -110,19 +117,33 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
       },
       {
         onSuccess: (result) => {
-          // Si el servidor trae los montos finales, mandan sobre la previsualización.
+          // Los montos finales son los que calculó la API; la previsualización solo sirvió hasta confirmar.
+          setUnconfirmed(false)
+          const credit = result.credit ?? preview.credit
           const net = result.replacementNet ?? preview.replacementNet
-          const discount = exchange ? preview.replacementSubtotal - net : 0
-          const charged = result.charged ?? preview.paid
+          const discount = exchange ? Math.max(0, preview.replacementSubtotal - net) : 0
+          const charged = result.collected ?? result.charged ?? preview.paid
           const refunded = result.refunded ?? preview.refund
-          const lines = [{ label: `${preview.units} u. devueltas`, value: formatMoney(preview.credit) }]
+          const lines = [{ label: `${preview.units} u. devueltas`, value: formatMoney(credit) }]
           if (exchange) lines.push({ label: 'Reemplazo', value: formatMoney(preview.replacementSubtotal) })
           if (discount > 0) lines.push({ label: 'Descuento de la venta original', value: `−${formatMoney(discount)}` })
-          if (exchange && preview.charge > 0) lines.push({ label: 'Cobrado de la diferencia', value: formatMoney(charged) })
+          if (exchange && (result.charged ?? preview.charge) > 0) lines.push({ label: 'Cobrado de la diferencia', value: formatMoney(charged) })
           if (refunded > 0) lines.push({ label: `Devuelto en ${methodLabel(s.refundMethod).toLowerCase()}`, value: formatMoney(refunded) })
           setReceipt({ result, saleNumber: active.number, exchange, lines })
         },
         onError: (err) => {
+          // Sin respuesta (red/timeout): pudo guardarse. La devolución queda armada; el próximo intento pregunta.
+          if (isUnconfirmed(err)) {
+            setUnconfirmed(true)
+            return
+          }
+          // Otra persona ya devolvió parte de la venta: se vuelve a pedir la venta y se rearma la selección.
+          if (isReturnExceeded(err)) {
+            setExceeded(getErrorMessage(err))
+            dispatch({ type: 'pickSale', id: active.id })
+            void saleQuery.refetch()
+            return
+          }
           if (err instanceof ApiError && err.status === 409 && err.code === 'SALE_NOT_SETTLED') {
             dispatch({ type: 'notSettled', sale: active })
             return
@@ -141,12 +162,20 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
     if (createReturn.isPending || receipt) return
     setAttempt((a) => a + 1)
     void form.handleSubmit((values) => {
-      if (!blockFor(true)) doConfirm(values)
+      if (blockFor(true)) return
+      if (unconfirmed) setAskRepeat(true)
+      else doConfirm(values)
     })()
   }
 
   const exit = () => (dirty ? setExitAsk(true) : setLeaving(true))
-  const failure: ReturnFailure = createReturn.isError ? (stockChanged ? 'stock' : 'generic') : 'none'
+  const failure: ReturnFailure = exceeded
+    ? exceeded
+    : createReturn.isError
+      ? stockChanged
+        ? 'El stock del reemplazo cambió y no alcanza. Revisá las filas marcadas en rojo.'
+        : getErrorMessage(createReturn.error)
+      : null
   const pending = createReturn.isPending
 
   const pickSale = (row: SaleSummary) => {
@@ -293,6 +322,20 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
       </div>
       {!desktop && (
         <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3">{confirm}</footer>
+      )}
+
+      {askRepeat && (
+        <ConfirmDialog
+          title="¿Registrar de nuevo?"
+          description="Es posible que la devolución anterior ya se haya registrado. Si la registrás otra vez, el stock se mueve dos veces."
+          confirmLabel="Registrar igual"
+          cancelLabel="Revisar primero"
+          onConfirm={() => {
+            setAskRepeat(false)
+            void form.handleSubmit((values) => doConfirm(values))()
+          }}
+          onCancel={() => setAskRepeat(false)}
+        />
       )}
 
       {receipt && <ReturnDoneModal receipt={receipt} onNew={onRestart} />}

@@ -1,31 +1,31 @@
-import { ApiNotConnectedError } from '../lib/errors'
+import { ApiError, apiFetch } from '../lib/api'
+import { buildReturnBody, mapReturnResult, mapSaleDetail, mapSaleRow } from './returns-mappers'
+import type { RawReturnResult, RawSaleDetail, RawSaleRow } from './returns-mappers'
 import type { CreateReturnPayload, ReturnResult, SaleDetail, SaleSummary } from '../types/returns'
 
-/** Ventas recientes (activas, de la más nueva a la más vieja) o búsqueda por número / cliente. */
+/** Ventas activas, de la más nueva a la más vieja, o búsqueda por número / cliente (la API ignora tildes). */
 export async function searchSales(params: { q: string; limit: number }): Promise<SaleSummary[]> {
-  // TODO(api): GET /sales?status=active&q=<número o cliente, sin importar tildes>&limit=<n>&order=createdAt:desc
-  void params
-  return []
+  const query = new URLSearchParams({ status: 'active', limit: String(params.limit) })
+  if (params.q) query.set('q', params.q)
+  const res = await apiFetch<{ items: RawSaleRow[] }>(`/sales?${query.toString()}`)
+  return res.items.map(mapSaleRow)
 }
 
+/** Detalle con líneas, lo ya devuelto de cada una y estados de pago y entrega. */
 export async function getSale(id: string | number): Promise<SaleDetail> {
-  // TODO(api): GET /sales/:id → incluye subtotal, líneas con `returned` y estados de pago/entrega.
-  void id
-  throw new ApiNotConnectedError('GET /sales/:id')
+  return mapSaleDetail(await apiFetch<RawSaleDetail>(`/sales/${id}`))
 }
 
+/**
+ * 201: devolución registrada, con los montos finales de la API. Errores: 409 SALE_NOT_SETTLED,
+ * 409 INSUFFICIENT_STOCK (stock del reemplazo), 400 RETURN_EXCEEDS_SOLD (ya se devolvió antes).
+ */
 export async function createReturn(payload: CreateReturnPayload): Promise<ReturnResult> {
-  // TODO(api): POST /returns
-  //   409 SALE_NOT_SETTLED: la venta no está activa, pagada y entregada.
-  //   409 INSUFFICIENT_STOCK: details = [{ variantId, available }] (stock del reemplazo).
-  //
-  // TODO(api) CAMBIO PENDIENTE: agregar `exchange.applyOriginalDiscount`.
-  //   Hoy la venta de reemplazo descuenta solo el crédito y cobra el resto. Con
-  //   applyOriginalDiscount = true, el backend debe aplicar a la venta de reemplazo la misma
-  //   proporción total/subtotal de la venta original (floor al peso) ANTES de descontar el crédito:
-  //     replacementNet = floor(replacementSubtotal × total / subtotal)
-  //   El front solo previsualiza; el monto final lo devuelve la API (replacementNet, charged,
-  //   refunded), y si vienen en la respuesta mandan sobre la previsualización.
-  void payload
-  throw new ApiNotConnectedError('POST /returns')
+  const raw = await apiFetch<RawReturnResult>(`/sales/${payload.saleId}/returns`, {
+    method: 'POST',
+    body: buildReturnBody(payload),
+  })
+  return mapReturnResult(raw)
 }
+
+export const isReturnExceeded = (err: unknown) => err instanceof ApiError && err.status === 400 && err.code === 'RETURN_EXCEEDS_SOLD'
