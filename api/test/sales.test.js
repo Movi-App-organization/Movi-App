@@ -471,6 +471,7 @@ describe('ventas', () => {
       user: { id: business.admin.id, name: 'admin' },
       customerName: 'Carlos Gómez',
       itemsCount: 2,
+      units: 3,
       total: '300.00',
       paidAmount: '0.00',
       balance: '300.00',

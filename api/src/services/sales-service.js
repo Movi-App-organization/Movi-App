@@ -223,7 +223,9 @@ export async function search(businessId, { from, to, ...filters }) {
       createdAt: row.createdAt,
       user: row.user,
       customerName: row.customerName,
+      // itemsCount = líneas (variantes distintas); units = unidades totales.
       itemsCount: aggregates.get(row.id)?.itemsCount ?? 0,
+      units: Number(aggregates.get(row.id)?.totalQuantity ?? 0),
       total: row.total,
       paidAmount: row.paidAmount,
       balance: balanceOf(row),

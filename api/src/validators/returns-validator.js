@@ -22,6 +22,8 @@ const exchangeSchema = z
   .object({
     items: z.array(exchangeItemSchema).min(1).max(200),
     payments: z.array(paymentSchema).max(20).default([]),
+    // Aplicar al reemplazo el descuento general de la venta original (misma proporción total / subtotal).
+    applyOriginalDiscount: z.boolean().default(false),
   })
   .superRefine((data, ctx) => checkUniqueVariantIds(data.items, ctx));
 

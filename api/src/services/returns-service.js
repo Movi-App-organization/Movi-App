@@ -24,6 +24,19 @@ export function creditPerUnit({ lineTotalCents, quantity, subtotalCents, totalCe
   return Number(wholePesos * 100n);
 }
 
+// Reemplazo con el descuento general de la venta original: piso AL PESO de
+// replacementSubtotal × total / subtotal (BigInt, igual que el crédito). Con subtotal 0 no hay proporción.
+export function replacementNetCents({ replacementSubtotalCents, subtotalCents, totalCents }) {
+  if (subtotalCents === 0) return replacementSubtotalCents;
+  const wholePesos = (BigInt(replacementSubtotalCents) * BigInt(totalCents)) / (BigInt(subtotalCents) * 100n);
+  return Number(wholePesos * 100n);
+}
+
+// Suma de las líneas de la venta con su descuento por ítem (la base del descuento general).
+export function itemsSubtotalCents(saleItems) {
+  return saleItems.reduce((sum, item) => sum + toCents(item.unitPrice) * item.quantity - toCents(item.discount), 0);
+}
+
 function assertSettled(sale) {
   if (sale.paymentStatus !== PAYMENT_STATUS.PAID || sale.deliveryStatus !== DELIVERY_STATUS.DELIVERED) {
     throw AppError.conflict('Completá el cobro y la entrega, o anulá la venta', 'SALE_NOT_SETTLED', {
@@ -151,8 +164,14 @@ export async function createReturn(businessId, userId, saleId, body) {
 
       let refundCents = credit;
       let exchangeSaleId = null;
+      let exchangeAmounts = null;
 
       if (resolution === RETURN_RESOLUTION.EXCHANGE) {
+        const applyOriginalDiscount = exchange.applyOriginalDiscount === true;
+        const originalSubtotal = itemsSubtotalCents(saleItems);
+        // neto = reemplazo (con el descuento de la venta original, si se pidió).
+        // a cobrar = max(0, neto − crédito); a reintegrar = max(0, crédito − neto).
+        // La venta de reemplazo queda con total = a cobrar: su descuento es todo lo que no se cobra.
         const replacement = await salesService.createSaleWithConn(
           conn,
           businessId,
@@ -165,11 +184,23 @@ export async function createReturn(businessId, userId, saleId, body) {
             customerPhone: sale.customerPhone,
             notes: `Cambio — devolución ${returnNumber(returnId)} de la venta ${saleNumber(saleId)}`,
           },
-          { discountFromSubtotal: (subtotalCents) => Math.min(credit, subtotalCents) },
+          {
+            discountFromSubtotal: (subtotalCents) => {
+              const net = applyOriginalDiscount
+                ? replacementNetCents({
+                    replacementSubtotalCents: subtotalCents,
+                    subtotalCents: originalSubtotal,
+                    totalCents: toCents(sale.total),
+                  })
+                : subtotalCents;
+              const charged = Math.max(0, net - credit);
+              exchangeAmounts = { net, charged, refunded: Math.max(0, credit - net), applyOriginalDiscount };
+              return subtotalCents - charged;
+            },
+          },
         );
         exchangeSaleId = replacement.id;
-        // Lo que no se usó como descuento se le devuelve al cliente.
-        refundCents = credit - toCents(replacement.discount);
+        refundCents = exchangeAmounts.refunded;
       }
 
       let refundMethod = null;
@@ -187,6 +218,11 @@ export async function createReturn(businessId, userId, saleId, body) {
           refundAmount: fromCents(refundCents),
           refundMethod,
           exchangeSaleId,
+          ...(exchangeAmounts && {
+            applyOriginalDiscount: exchangeAmounts.applyOriginalDiscount,
+            replacementNet: fromCents(exchangeAmounts.net),
+            charged: fromCents(exchangeAmounts.charged),
+          }),
         },
         conn,
       );
@@ -205,13 +241,27 @@ export async function hydrateReturn(businessId, id, conn = pool) {
   const { details } = movement;
 
   let exchangeSale = null;
+  let replacementItems = [];
+  let replacementSubtotal = 0;
   if (details?.exchangeSaleId) {
     const exchangeRow = await salesRepository.findById(details.exchangeSaleId, businessId, conn);
     if (exchangeRow) {
+      const replacement = await movementsService.hydrateMovement(businessId, details.exchangeSaleId, conn);
+      replacementItems = replacement.items.map((item) => ({
+        variantId: item.variantId,
+        code: item.code,
+        productName: item.productName,
+        values: item.values,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        total: fromCents(toCents(item.unitPrice) * item.quantity),
+      }));
+      replacementSubtotal = replacement.items.reduce((sum, item) => sum + toCents(item.unitPrice) * item.quantity, 0);
       exchangeSale = {
         id: exchangeRow.id,
         number: saleNumber(exchangeRow.id),
         total: exchangeRow.total,
+        paidAmount: exchangeRow.paidAmount,
       };
     }
   }
@@ -237,6 +287,12 @@ export async function hydrateReturn(businessId, id, conn = pool) {
     refundAmount: details?.refundAmount ?? '0.00',
     refundMethod: details?.refundMethod ?? null,
     exchangeSale,
+    replacementItems,
+    // Montos finales del cambio. Las devoluciones anteriores a estos campos: reemplazo sin descuento original.
+    replacementNet: details?.replacementNet ?? (exchangeSale ? fromCents(replacementSubtotal) : '0.00'),
+    charged: details?.charged ?? (exchangeSale ? exchangeSale.total : '0.00'),
+    refunded: details?.refundAmount ?? '0.00',
+    applyOriginalDiscount: details?.applyOriginalDiscount ?? false,
   };
 }
 

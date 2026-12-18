@@ -137,9 +137,13 @@ async function returnBlock(businessId, id, details, conn) {
   const refund = toCents(ret.refundAmount);
   const charged = ret.exchangeSale ? toCents(ret.exchangeSale.total) : 0;
   const diff = charged - refund;
+  // Descuento de la venta original aplicado al reemplazo: lo que se restó antes de descontar el crédito.
+  const replacementSubtotal = ret.replacementItems.reduce((sum, item) => sum + toCents(item.total), 0);
+  const originalDiscount = Math.max(0, replacementSubtotal - toCents(ret.replacementNet));
 
   return {
     ...ret,
+    originalDiscount: fromCents(originalDiscount),
     resolution: details?.resolution ?? (ret.exchangeSale ? 'exchange' : 'refund'),
     sale: { ...refOf(ret.sale.id), customerName: original?.customerName ?? null },
     // Con signo: positivo si se cobró, negativo si se reintegró.
