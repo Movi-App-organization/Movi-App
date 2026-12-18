@@ -24,17 +24,14 @@ export function creditPerUnit({ lineTotalCents, quantity, subtotalCents, totalCe
   return Number(wholePesos * 100n);
 }
 
-// Reemplazo con el descuento general de la venta original: piso AL PESO de
-// replacementSubtotal × total / subtotal (BigInt, igual que el crédito). Con subtotal 0 no hay proporción.
-export function replacementNetCents({ replacementSubtotalCents, subtotalCents, totalCents }) {
-  if (subtotalCents === 0) return replacementSubtotalCents;
-  const wholePesos = (BigInt(replacementSubtotalCents) * BigInt(totalCents)) / (BigInt(subtotalCents) * 100n);
+// Reemplazo con el descuento heredado de lo devuelto: la proporción es crédito ÷ precio de lista de lo
+// devuelto (precio × cantidad, antes de cualquier descuento), así que cuenta el descuento de producto y
+// el general. neto = piso AL PESO de replacementSubtotal × crédito / lista (BigInt, igual que el crédito).
+// Si lo devuelto no tiene precio de lista (0), no hay proporción y el neto es el subtotal del reemplazo.
+export function replacementNetCents({ replacementSubtotalCents, creditCents, listReturnedCents }) {
+  if (listReturnedCents === 0) return replacementSubtotalCents;
+  const wholePesos = (BigInt(replacementSubtotalCents) * BigInt(creditCents)) / (BigInt(listReturnedCents) * 100n);
   return Number(wholePesos * 100n);
-}
-
-// Suma de las líneas de la venta con su descuento por ítem (la base del descuento general).
-export function itemsSubtotalCents(saleItems) {
-  return saleItems.reduce((sum, item) => sum + toCents(item.unitPrice) * item.quantity - toCents(item.discount), 0);
 }
 
 function assertSettled(sale) {
@@ -46,7 +43,7 @@ function assertSettled(sale) {
   }
 }
 
-// Por variante: cuánto se vendió, cuánto se acredita por unidad y cuánto ya se devolvió.
+// Por variante: cuánto se vendió, su precio de lista y cuánto se acredita por unidad.
 export function buildSoldLines(saleItems, totalCents) {
   const lineTotals = saleItems.map((item) => toCents(item.unitPrice) * item.quantity - toCents(item.discount));
   const subtotalCents = lineTotals.reduce((sum, cents) => sum + cents, 0);
@@ -56,6 +53,7 @@ export function buildSoldLines(saleItems, totalCents) {
       item.variantId,
       {
         sold: item.quantity,
+        listUnitCents: toCents(item.unitPrice),
         unitCreditCents: creditPerUnit({
           lineTotalCents: lineTotals[index],
           quantity: item.quantity,
@@ -168,8 +166,9 @@ export async function createReturn(businessId, userId, saleId, body) {
 
       if (resolution === RETURN_RESOLUTION.EXCHANGE) {
         const applyOriginalDiscount = exchange.applyOriginalDiscount === true;
-        const originalSubtotal = itemsSubtotalCents(saleItems);
-        // neto = reemplazo (con el descuento de la venta original, si se pidió).
+        // Precio de lista de lo devuelto (dañadas incluidas, como el crédito).
+        const listReturned = creditLines.reduce((sum, line) => sum + soldLines.get(line.variantId).listUnitCents * line.quantity, 0);
+        // neto = reemplazo (con el descuento heredado de lo devuelto, si se pidió).
         // a cobrar = max(0, neto − crédito); a reintegrar = max(0, crédito − neto).
         // La venta de reemplazo queda con total = a cobrar: su descuento es todo lo que no se cobra.
         const replacement = await salesService.createSaleWithConn(
@@ -189,8 +188,8 @@ export async function createReturn(businessId, userId, saleId, body) {
               const net = applyOriginalDiscount
                 ? replacementNetCents({
                     replacementSubtotalCents: subtotalCents,
-                    subtotalCents: originalSubtotal,
-                    totalCents: toCents(sale.total),
+                    creditCents: credit,
+                    listReturnedCents: listReturned,
                   })
                 : subtotalCents;
               const charged = Math.max(0, net - credit);

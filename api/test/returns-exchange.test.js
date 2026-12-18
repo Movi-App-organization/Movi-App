@@ -15,8 +15,9 @@ import {
 } from './helpers.js';
 
 // Venta original de $333 (subtotal 370: A = first ×3 con descuento de línea $30, B = second ×1; descuento
-// general $37). Crédito por unidad de A = floor(270 × 333 / (3 × 370)) = $81. El reemplazo es `second`,
-// al precio que cada caso fije.
+// general $37). Crédito por unidad de A = floor(270 × 333 / (3 × 370)) = $81 sobre $100 de lista (0,81);
+// el de B es $90 sobre $100 (0,90). El reemplazo es `second`, al precio que cada caso fije.
+// Con "aplicar descuento", el neto del reemplazo = piso(subtotal × crédito de lo devuelto / lista de lo devuelto).
 async function setup() {
   const business = await createBusiness();
   const product = await createProduct(business);
@@ -32,13 +33,14 @@ async function setup() {
   return { business, product, first, second, sale };
 }
 
+const cash = (amount) => [{ method: 'cash', amount }];
 const doReturn = (user, saleId, body) => request(user, 'POST', `/sales/${saleId}/returns`, body);
 const stocks = async (business, product) => (await getProduct(business, product.id)).variants.map((v) => v.stock);
 
-function exchangeBody(first, second, { qty = 1, keep, payments = [], damaged = false, extra } = {}) {
+function exchangeBody(first, second, { qty = 1, keep, payments = [], damaged = false, extra, items } = {}) {
   return {
     reason: 'Prefiere otro modelo',
-    items: [{ variantId: first.id, quantity: 1, damaged }],
+    items: items ?? [{ variantId: first.id, quantity: 1, damaged }],
     resolution: 'exchange',
     refundMethod: 'cash',
     exchange: {
@@ -54,12 +56,13 @@ function exchangeBody(first, second, { qty = 1, keep, payments = [], damaged = f
 //   precio del reemplazo, conservar descuento → neto, a cobrar, a reintegrar
 const CASES = [
   { price: 250, keep: false, net: 250, charged: 169, refunded: 0 },
-  { price: 250, keep: true, net: 225, charged: 144, refunded: 0 },
+  { price: 250, keep: true, net: 202, charged: 121, refunded: 0 },
   { price: 60, keep: false, net: 60, charged: 0, refunded: 21 },
-  { price: 60, keep: true, net: 54, charged: 0, refunded: 27 },
+  { price: 60, keep: true, net: 48, charged: 0, refunded: 33 },
   { price: 81, keep: false, net: 81, charged: 0, refunded: 0 },
-  { price: 90, keep: true, net: 81, charged: 0, refunded: 0 },
-  { price: 101, keep: true, net: 90, charged: 9, refunded: 0 },
+  { price: 81, keep: true, net: 65, charged: 0, refunded: 16 },
+  { price: 90, keep: true, net: 72, charged: 0, refunded: 9 },
+  { price: 101, keep: true, net: 81, charged: 0, refunded: 0 },
 ];
 
 describe('cambios: applyOriginalDiscount (Fase 5)', () => {
@@ -95,6 +98,54 @@ describe('cambios: applyOriginalDiscount (Fase 5)', () => {
       assert.deepEqual(await stocks(business, product), [8, 8]);
     });
   }
+
+  // Devuelve otra combinación de líneas: la proporción es la de lo devuelto, no la de toda la venta.
+  const COMBOS = [
+    { name: '1 B (solo descuento general, 0,90)', items: (f, s) => [{ variantId: s.id, quantity: 1, damaged: false }], credit: 90, net: 225, charged: 135 },
+    { name: '2 A (crédito 162 sobre 200 de lista)', items: (f) => [{ variantId: f.id, quantity: 2, damaged: false }], credit: 162, net: 202, charged: 40 },
+    { name: '1 A + 1 B (crédito 171 sobre 200 de lista)', items: (f, s) => [{ variantId: f.id, quantity: 1, damaged: false }, { variantId: s.id, quantity: 1, damaged: false }], credit: 171, net: 213, charged: 42 },
+  ];
+  for (const c of COMBOS) {
+    it(`devuelve ${c.name}: reemplazo de $250 conservando el descuento → neto ${c.net}, cobrar ${c.charged}`, async () => {
+      const { business, first, second, sale } = await setup();
+      const other = await createProduct(business);
+      const replacement = other.variants[0];
+      await pool.query('UPDATE variants SET price = 250 WHERE id = ?', [replacement.id]);
+      const res = await doReturn(
+        business.admin,
+        sale.id,
+        exchangeBody(first, replacement, { keep: true, items: c.items(first, second), payments: [{ method: 'cash', amount: String(c.charged) }] }),
+      );
+      assert.equal(res.status, 201, JSON.stringify(res.body));
+      assert.deepEqual([res.body.credit, res.body.replacementNet, res.body.charged], [`${c.credit}.00`, `${c.net}.00`, `${c.charged}.00`]);
+    });
+  }
+
+  it('hereda también el descuento de producto: una venta con solo descuento de línea (sin descuento general)', async () => {
+    const business = await createBusiness();
+    const product = await createProduct(business);
+    const [first, second] = product.variants;
+    // 2 × $100 con $50 de descuento de línea: total $150, crédito por unidad $75 sobre $100 de lista.
+    const sale = await createSale(business, [{ variantId: first.id, quantity: 2, discount: '50.00' }], { payments: cash('150.00') });
+    await pool.query('UPDATE variants SET price = 200 WHERE id = ?', [second.id]);
+    const res = await doReturn(business.admin, sale.id, exchangeBody(first, second, { keep: true, payments: cash('50.00') }));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    // neto = piso(200 × 75 / 100) = 150; a cobrar = 150 − 75 = 75.
+    assert.deepEqual([res.body.credit, res.body.replacementNet, res.body.charged], ['75.00', '150.00', '75.00']);
+  });
+
+  it('ejemplo: devuelve $16.990 con $15.343 de crédito, reemplazo de $15.000 → neto $13.545, reintegra $1.798', async () => {
+    const business = await createBusiness();
+    const product = await createProduct(business);
+    const [first, second] = product.variants;
+    await pool.query('UPDATE variants SET price = 16990 WHERE id = ?', [first.id]);
+    await pool.query('UPDATE variants SET price = 15000 WHERE id = ?', [second.id]);
+    // $16.990 con descuento general de $1.647: total $15.343.
+    const sale = await createSale(business, [{ variantId: first.id, quantity: 1 }], { discount: '1647.00', payments: cash('15343.00') });
+    const res = await doReturn(business.admin, sale.id, exchangeBody(first, second, { keep: true }));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.deepEqual([res.body.credit, res.body.replacementNet, res.body.charged, res.body.refunded], ['15343.00', '13545.00', '0.00', '1798.00']);
+  });
 
   it('sin applyOriginalDiscount se comporta como antes (equivale a false)', async () => {
     const { business, first, second, sale } = await setup();
@@ -141,9 +192,9 @@ describe('cambios: applyOriginalDiscount (Fase 5)', () => {
   it('con una unidad dañada no vuelve al stock, pero el cálculo es el mismo', async () => {
     const { business, product, first, second, sale } = await setup();
     await pool.query('UPDATE variants SET price = 250 WHERE id = ?', [second.id]);
-    const res = await doReturn(business.admin, sale.id, exchangeBody(first, second, { keep: true, damaged: true, payments: [{ method: 'cash', amount: '144.00' }] }));
+    const res = await doReturn(business.admin, sale.id, exchangeBody(first, second, { keep: true, damaged: true, payments: [{ method: 'cash', amount: '121.00' }] }));
     assert.equal(res.status, 201, JSON.stringify(res.body));
-    assert.equal(res.body.charged, '144.00');
+    assert.equal(res.body.charged, '121.00');
     // first: 10 − 3 (sin reponer la dañada) = 7. second: 8.
     assert.deepEqual(await stocks(business, product), [7, 8]);
     assert.equal(res.body.items[0].damaged, true);
@@ -178,26 +229,26 @@ describe('cambios: applyOriginalDiscount (Fase 5)', () => {
     assert.equal((await getSale(business, sale.id)).returns.length, 0);
   });
 
-  it('el detalle del movimiento trae líneas de reemplazo, neto y descuento de la venta original', async () => {
+  it('el detalle del movimiento trae líneas de reemplazo, neto y descuento de la venta original (lo heredado de lo devuelto)', async () => {
     const { business, first, second, sale } = await setup();
     await pool.query('UPDATE variants SET price = 250 WHERE id = ?', [second.id]);
-    const res = await doReturn(business.admin, sale.id, exchangeBody(first, second, { keep: true, payments: [{ method: 'cash', amount: '144.00' }] }));
+    const res = await doReturn(business.admin, sale.id, exchangeBody(first, second, { keep: true, payments: [{ method: 'cash', amount: '121.00' }] }));
     assert.equal(res.status, 201, JSON.stringify(res.body));
 
     const detail = await request(business.seller, 'GET', `/movements/${res.body.id}`);
     assert.equal(detail.status, 200, JSON.stringify(detail.body));
     const ret = detail.body.return;
     assert.equal(ret.resolution, 'exchange');
-    assert.equal(ret.replacementNet, '225.00');
-    assert.equal(ret.originalDiscount, '25.00');
+    assert.equal(ret.replacementNet, '202.00');
+    assert.equal(ret.originalDiscount, '48.00');
     assert.equal(ret.applyOriginalDiscount, true);
-    assert.equal(ret.difference, '144.00');
+    assert.equal(ret.difference, '121.00');
     assert.equal(ret.replacementItems.length, 1);
     assert.deepEqual(
       { quantity: ret.replacementItems[0].quantity, unitPrice: ret.replacementItems[0].unitPrice, total: ret.replacementItems[0].total },
       { quantity: 1, unitPrice: '250.00', total: '250.00' },
     );
-    assert.equal(ret.exchangeSale.paidAmount, '144.00');
+    assert.equal(ret.exchangeSale.paidAmount, '121.00');
   });
 
   it('una devolución anterior a estos campos cae a neto = reemplazo y descuento original 0', async () => {
@@ -216,7 +267,7 @@ describe('cambios: applyOriginalDiscount (Fase 5)', () => {
   it('anular y recuperar un cambio con descuento deja el stock como estaba', async () => {
     const { business, product, first, second, sale } = await setup();
     await pool.query('UPDATE variants SET price = 250 WHERE id = ?', [second.id]);
-    const res = await doReturn(business.admin, sale.id, exchangeBody(first, second, { keep: true, payments: [{ method: 'cash', amount: '144.00' }] }));
+    const res = await doReturn(business.admin, sale.id, exchangeBody(first, second, { keep: true, payments: [{ method: 'cash', amount: '121.00' }] }));
     assert.deepEqual(await stocks(business, product), [8, 8]);
 
     const voided = await voidMovement(business.admin, res.body.id);
