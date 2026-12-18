@@ -32,7 +32,7 @@ export function ProductStats({ product: p }: { product: ProductDetail }) {
     <section aria-label="Resumen del producto" className="grid grid-cols-3 gap-2 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] md:gap-4">
       <Stat label="Stock total" shortLabel="Stock" value={`${p.totalStock} u.`} />
       <Stat label="Variantes" value={String(p.variantCount)} />
-      <Stat label="Precio" value={formatMoney(p.price)} small />
+      <Stat label={p.maxPrice > p.price ? 'Precio desde' : 'Precio'} value={formatMoney(p.price)} small />
       <Stat label="Vendidas este mes" value={String(p.soldThisMonth)} className="hidden md:block" />
     </section>
   )

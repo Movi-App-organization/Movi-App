@@ -2,15 +2,15 @@ import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { PlusButton } from '../../components/ui/PlusButton'
 import { Skeleton } from '../../components/ui/Skeleton'
-import type { ProductList } from '../../types/products'
+import type { ProductTotals } from '../../types/products'
 
-function summaryText(totals: ProductList['totals'] | undefined) {
+function summaryText(totals: ProductTotals | undefined) {
   if (!totals) return null
   if (totals.products === 0) return 'Todavía no hay productos cargados'
   return `${totals.products} productos · ${totals.variants} variantes · ${totals.units} unidades en stock`
 }
 
-export function ProductsHeader({ totals }: { totals: ProductList['totals'] | undefined }) {
+export function ProductsHeader({ totals }: { totals: ProductTotals | undefined }) {
   const summary = summaryText(totals)
   return (
     <header className="flex items-end justify-between gap-4">

@@ -1,4 +1,4 @@
-/** Tipos de los formularios de Registrar y Editar producto. Ajustables cuando existan los endpoints. */
+/** Tipos de los formularios de Registrar y Editar producto. Montos en pesos enteros. */
 
 export type Category = { id: string | number; name: string }
 
@@ -6,25 +6,35 @@ export type CreateProductPayload = {
   name: string
   categoryId: string | number
   attributes: { name: string; values: string[] }[]
+  /** `stock` son las unidades iniciales de la variante. */
   variants: { values: Record<string, string>; price: number; stock: number }[]
 }
 
 export type CreatedProduct = {
   id: string | number
-  /** Ingreso inicial generado, p. ej. "I-0058". */
+  /** Movimiento de alta, p. ej. "P-0030". */
   movementRef?: string
   createdAt?: string
 }
 
+/** Solo lo que cambió. `stockAdjustment` es la diferencia contra el valor al abrir el formulario. */
 export type UpdateProductPayload = {
-  name: string
-  categoryId: string | number
-  /** Solo las variantes modificadas. */
-  variants: { id: string | number; price: number; stock: number }[]
   reason: string
+  name?: string
+  categoryId?: string | number
+  variants: { id: string | number; price?: number; stockAdjustment?: number }[]
 }
 
 export type UpdatedProduct = {
+  movementId?: number | string
+  /** Movimiento de edición, p. ej. "P-0031". */
   movementRef?: string
   createdAt?: string
+  /** Cómo quedó el producto: sirve para que el formulario parta de ahí sin pedirlo otra vez. */
+  product: {
+    name: string
+    category: string
+    categoryId: string | number
+    variants: { id: string | number; price: number; stock: number }[]
+  }
 }

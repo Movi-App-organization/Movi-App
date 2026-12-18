@@ -1,11 +1,22 @@
+import { apiFetch } from '../lib/api'
 import { ApiNotConnectedError } from '../lib/errors'
+import { parseApiMoney } from '../utils/money'
 import type { CreateSalePayload, SaleResult, SaleVariant } from '../types/sales'
 
 /** Variantes vendibles con stock y precio (en pesos). */
 export async function searchSellableVariants(q: string): Promise<SaleVariant[]> {
-  // TODO(api): GET /variants?q=  → { variantId, productName, label, code, stock, price }
-  void q
-  return []
+  const params = new URLSearchParams({ q, limit: '20' })
+  const rows = await apiFetch<
+    { variantId: number; productName: string; label: string; code: string; stock: number; price: string }[]
+  >(`/variants?${params.toString()}`)
+  return rows.map((r) => ({
+    variantId: r.variantId,
+    productName: r.productName,
+    label: r.label,
+    code: r.code,
+    stock: r.stock,
+    price: parseApiMoney(r.price),
+  }))
 }
 
 export async function createSale(payload: CreateSalePayload): Promise<SaleResult> {

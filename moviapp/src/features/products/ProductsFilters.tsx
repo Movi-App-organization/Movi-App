@@ -2,24 +2,28 @@ import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Chip } from '../../components/ui/Chip'
 import { Skeleton } from '../../components/ui/Skeleton'
+import type { Category } from '../../types/product-form'
 import type { ProductFilters } from '../../types/products'
 
 const SEARCH_DEBOUNCE_MS = 300
 
 const STOCK_CHIPS: { value: ProductFilters['stock']; label: string; dot?: string }[] = [
   { value: null, label: 'Todos', dot: 'text-text-muted' },
-  { value: 'bajo', label: 'Stock bajo', dot: 'text-warning-700' },
-  { value: 'agotado', label: 'Agotado', dot: 'text-danger-700' },
+  { value: 'out', label: 'Sin stock', dot: 'text-danger-700' },
 ]
 
 export function ProductsFilters({
   filters,
   categories,
+  categoriesError = false,
+  onRetryCategories,
   onChange,
 }: {
   filters: ProductFilters
   /** null mientras carga */
-  categories: string[] | null
+  categories: Category[] | null
+  categoriesError?: boolean
+  onRetryCategories?: () => void
   onChange: (next: Partial<ProductFilters>) => void
 }) {
   // El texto se edita en local y se escribe en ?q= con debounce. Si la URL cambia por otro
@@ -77,14 +81,22 @@ export function ProductsFilters({
         </div>
         <span className="hidden h-6 w-px bg-border md:order-2 md:block" aria-hidden />
         <div role="group" aria-label="Categoría" className="flex shrink-0 gap-2 md:order-1 md:flex-wrap">
-          {categories ? (
+          {categoriesError ? (
+            <button type="button" onClick={onRetryCategories} className="text-body-sm font-semibold text-danger-700 underline">
+              No pudimos cargar las categorías. Reintentar
+            </button>
+          ) : categories ? (
             <>
-              <Chip pressed={filters.category === null} onClick={() => onChange({ category: null })}>
+              <Chip pressed={filters.categoryId === null} onClick={() => onChange({ categoryId: null })}>
                 Todas
               </Chip>
               {categories.map((c) => (
-                <Chip key={c} pressed={filters.category === c} onClick={() => onChange({ category: c })}>
-                  {c}
+                <Chip
+                  key={c.id}
+                  pressed={filters.categoryId === String(c.id)}
+                  onClick={() => onChange({ categoryId: String(c.id) })}
+                >
+                  {c.name}
                 </Chip>
               ))}
             </>

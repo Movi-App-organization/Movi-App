@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { StockBadge } from '../../components/ui/Badge'
 import type { ProductListItem } from '../../types/products'
-import { formatMoney } from '../../utils/format'
+import { formatPriceFrom } from '../../utils/format'
 import { AttributeChip } from './ProductsTable'
 
 /** Tarjeta mobile (< md). */
@@ -14,9 +14,11 @@ export function ProductCard({ product: p }: { product: ProductListItem }) {
       <div className="flex justify-between gap-2.5">
         <div className="min-w-0">
           <p className="text-body font-semibold text-text">{p.name}</p>
-          <p className="mt-0.5 text-[11.5px] text-text-muted">{p.category}</p>
+          <p className="mt-0.5 text-[11.5px] text-text-muted">
+            <span className="font-mono">#{p.id}</span> · {p.category}
+          </p>
         </div>
-        <p className="whitespace-nowrap text-body font-bold tabular-nums">{formatMoney(p.price)}</p>
+        <p className="whitespace-nowrap text-body font-bold tabular-nums">{formatPriceFrom(p.price, p.maxPrice)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[12.5px] font-semibold text-ink-600 tabular-nums">{p.variantCount} var.</span>

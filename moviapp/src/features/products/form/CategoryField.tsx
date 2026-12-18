@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/Button'
 import { Field } from '../../../components/ui/Field'
 import { inputClass } from '../../../components/ui/fieldStyles'
 import { useCreateCategory } from '../../../hooks/useCategories'
-import { SAVE_ERROR_MESSAGE } from '../../../lib/errors'
+import { getErrorMessage } from '../../../lib/errorMessage'
 import type { Category } from '../../../types/product-form'
 import { normalizeText } from '../../../utils/product-form'
 
@@ -55,7 +55,7 @@ export function CategoryField({
         onChange(String(created.id))
         cancel()
       },
-      onError: () => setAddError(SAVE_ERROR_MESSAGE),
+      onError: (err) => setAddError(getErrorMessage(err)),
     })
   }
 

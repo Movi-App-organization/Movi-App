@@ -84,3 +84,8 @@ export function formatWhen(iso: string, now: Date = new Date()): string {
   const dm = `${p.day}/${p.month}`
   return p.year === toYmd(now).slice(0, 4) ? `${dm} ${time}` : `${dm}/${p.year} ${time}`
 }
+
+/** "$ 100" o, si las variantes tienen precios distintos, "desde $ 100". */
+export function formatPriceFrom(min: number, max: number): string {
+  return max > min ? `desde ${formatMoney(min)}` : formatMoney(min)
+}

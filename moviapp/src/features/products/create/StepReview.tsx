@@ -1,6 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
+import { Link } from 'react-router'
 import { ButtonLink } from '../../../components/ui/Button'
-import { SAVE_ERROR_MESSAGE } from '../../../lib/errors'
 import type { CreatedProduct } from '../../../types/product-form'
 import { SuccessMark } from '../form/SuccessMark'
 import { formatDateTime } from '../../../utils/format'
@@ -22,16 +22,19 @@ function Item({ label, children, mobileOnly = false }: { label: string; children
   )
 }
 
+/** Aviso de un guardado fallido o sin confirmar. `link` apunta a un producto que puede ser el recién creado. */
+export type CreateNotice = { text: string; link?: { to: string; label: string } }
+
 export function StepReview({
   summary,
   missing,
-  saveFailed,
+  notice,
   created,
   withStock,
 }: {
   summary: WizardSummary
   missing: boolean
-  saveFailed: boolean
+  notice: CreateNotice | null
   created: CreatedProduct | undefined
   withStock: boolean
 }) {
@@ -64,12 +67,20 @@ export function StepReview({
         </div>
       )}
 
-      {saveFailed && !created && (
+      {notice && !created && (
         <div
           role="alert"
           className="rounded-xl border border-danger-200 bg-danger-50 px-3.5 py-3 text-[13.5px] font-medium text-danger-700"
         >
-          {SAVE_ERROR_MESSAGE}
+          {notice.text}
+          {notice.link && (
+            <>
+              {' '}
+              <Link to={notice.link.to} className="font-semibold underline">
+                {notice.link.label}
+              </Link>
+            </>
+          )}
         </div>
       )}
 
@@ -80,7 +91,7 @@ export function StepReview({
             <p className="font-bold text-success-800">Producto registrado</p>
             {(created.movementRef || when) && (
               <p className="text-[12.5px] tabular-nums text-success-700 md:text-[13px]">
-                {[created.movementRef && `Ingreso ${created.movementRef}`, when]
+                {[created.movementRef && `Movimiento ${created.movementRef}`, when]
                   .filter(Boolean)
                   .join(' · ')}
               </p>

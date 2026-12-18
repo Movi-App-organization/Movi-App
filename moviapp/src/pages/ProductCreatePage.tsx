@@ -1,4 +1,5 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Card } from '../components/ui/Card'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
@@ -7,7 +8,7 @@ import { StepAttributes } from '../features/products/create/StepAttributes'
 import { StepBasics } from '../features/products/create/StepBasics'
 import { StepPricing } from '../features/products/create/StepPricing'
 import { StepReview } from '../features/products/create/StepReview'
-import type { WizardSummary } from '../features/products/create/StepReview'
+import type { CreateNotice, WizardSummary } from '../features/products/create/StepReview'
 import { StepVariants } from '../features/products/create/StepVariants'
 import { SummaryAside } from '../features/products/create/SummaryAside'
 import { WizardFooter } from '../features/products/create/WizardFooter'
@@ -17,6 +18,10 @@ import { FormSkeleton } from '../features/products/form/FormSkeleton'
 import { useCategories } from '../hooks/useCategories'
 import { useCreateProduct } from '../hooks/useCreateProduct'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
+import { nowMs } from '../lib/clock'
+import { getErrorMessage, NOT_CONFIRMED_MESSAGE } from '../lib/errorMessage'
+import { findRecentlyCreated, isUnconfirmed, refreshAfterUnconfirmed } from '../lib/saveFeedback'
+import { getProduct, getProducts } from '../services/products-service'
 import {
   buildCombos,
   buildCreatePayload,
@@ -27,6 +32,12 @@ import {
   validateStep,
   wizardHasData,
 } from '../utils/product-form'
+
+/** Solo la fecha de alta: alcanza para reconocer un producto creado hace poco. */
+async function getProductSummary(id: number | string) {
+  const product = await getProduct(String(id))
+  return product ? { createdAt: product.createdAt } : null
+}
 
 function Wizard({
   categories,
@@ -42,7 +53,14 @@ function Wizard({
   const [showErrors, setShowErrors] = useState(false)
   const [focusTick, setFocusTick] = useState(0)
   const create = useCreateProduct()
+  const qc = useQueryClient()
   const created = create.data
+
+  // Alta sin confirmar (se cortó la red): puede que el producto ya exista. Se lo busca en el listado.
+  const attemptedAt = useRef(0)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [maybeCreated, setMaybeCreated] = useState<{ id: number | string } | 'checking' | null>(null)
+  const [askRepeat, setAskRepeat] = useState(false)
 
   const guard = useUnsavedGuard(wizardHasData(state) && !created)
 
@@ -77,10 +95,56 @@ function Wizard({
   }
 
   const invalidStep = firstInvalidStep(state, withStock)
+  const send = () => {
+    const payload = buildCreatePayload(state, withStock)
+    attemptedAt.current = nowMs()
+    setMaybeCreated(null)
+    create.mutate(payload, {
+      onSuccess: () => setUnconfirmed(false),
+      onError: (err) => {
+        if (!isUnconfirmed(err)) return
+        setUnconfirmed(true)
+        void checkCreated(payload.name)
+      },
+    })
+  }
+
+  const checkCreated = async (name: string) => {
+    setMaybeCreated('checking')
+    const id = await refreshAfterUnconfirmed(
+      qc,
+      [['products']],
+      () =>
+        findRecentlyCreated(name, attemptedAt.current, {
+          search: async (q) => (await getProducts({ q, categoryId: null, stock: null })).items,
+          detail: getProductSummary,
+        }),
+    )
+    setMaybeCreated(id === null ? null : { id })
+  }
+
   const confirm = () => {
     if (invalidStep !== null || create.isPending) return
-    create.mutate(buildCreatePayload(state, withStock))
+    // Después de un alta sin confirmar, otro intento puede dejar el producto duplicado: se pide confirmación.
+    if (unconfirmed) {
+      setAskRepeat(true)
+      return
+    }
+    send()
   }
+
+  const notice: CreateNotice | null = unconfirmed
+    ? maybeCreated === 'checking'
+      ? { text: 'No pudimos confirmar si se guardó. Comprobando…' }
+      : maybeCreated
+        ? {
+            text: 'Puede que ya se haya creado.',
+            link: { to: `/productos/${maybeCreated.id}`, label: 'Ver producto' },
+          }
+        : { text: NOT_CONFIRMED_MESSAGE }
+    : create.isError
+      ? { text: getErrorMessage(create.error) }
+      : null
 
   const combos = selectedCombos(state)
   const hasAttributes = buildCombos(state.attributes).length > 0 && state.attributes.some((a) => a.values.length > 0)
@@ -131,7 +195,7 @@ function Wizard({
               <StepReview
                 summary={summary}
                 missing={invalidStep !== null}
-                saveFailed={create.isError}
+                notice={notice}
                 created={created}
                 withStock={withStock}
               />
@@ -152,6 +216,21 @@ function Wizard({
 
         <SummaryAside summary={summary} withStock={withStock} />
       </div>
+
+      {askRepeat && (
+        <ConfirmDialog
+          title="¿Guardar de nuevo?"
+          description="Es posible que el producto ya se haya creado. Si guardás otra vez, puede quedar duplicado."
+          confirmLabel="Guardar igual"
+          cancelLabel="Revisar primero"
+          confirmVariant="confirm"
+          onConfirm={() => {
+            setAskRepeat(false)
+            send()
+          }}
+          onCancel={() => setAskRepeat(false)}
+        />
+      )}
 
       {guard.blocked && (
         <ConfirmDialog
@@ -182,7 +261,7 @@ export function ProductCreatePage() {
     return (
       <div className="p-4 md:p-0">
         <Card>
-          <ErrorState onRetry={refetch} />
+          <ErrorState description={getErrorMessage(error, 'Revisá tu conexión e intentá de nuevo.')} onRetry={refetch} />
         </Card>
       </div>
     )

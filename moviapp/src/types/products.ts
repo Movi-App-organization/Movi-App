@@ -1,15 +1,16 @@
-/** View-models de Productos. Ajustables cuando existan los endpoints. */
+/** View-models de Productos. Montos en PESOS ENTEROS (sin centavos). */
 import type { MovementStatus, MovementType } from './dashboard'
 
-export type StockStatus = 'ok' | 'low' | 'out'
+/** Un producto está "sin stock" cuando todas sus variantes activas tienen 0. No hay "stock bajo". */
+export type StockStatus = 'ok' | 'out'
 
 export type ProductFilters = {
-  /** Código o referencia */
+  /** Nombre, valor de atributo, código o id */
   q: string
-  /** null = todas */
-  category: string | null
+  /** Id de la categoría; null = todas */
+  categoryId: string | null
   /** null = todos */
-  stock: 'bajo' | 'agotado' | null
+  stock: 'out' | null
 }
 
 export type ProductListItem = {
@@ -17,17 +18,25 @@ export type ProductListItem = {
   name: string
   category: string
   variantCount: number
+  /** "Talle (4)": un texto por atributo, con la cantidad de valores. */
   attributeSummary: string[]
+  /** Precio más bajo de las variantes. Si `maxPrice` es mayor, se muestra "desde". */
   price: number
+  maxPrice: number
   totalStock: number
   stockStatus: StockStatus
 }
 
-export type ProductList = {
-  categories: string[]
-  /** Totales del negocio, sin filtrar. */
-  totals: { products: number; variants: number; units: number }
+export type ProductTotals = { products: number; variants: number; units: number }
+
+/** Una página del listado. `totals` es del negocio entero, sin filtrar (solo productos activos). */
+export type ProductsPage = {
   items: ProductListItem[]
+  /** Productos que cumplen los filtros, en todas las páginas. */
+  total: number
+  page: number
+  limit: number
+  totals: ProductTotals
 }
 
 export type ProductAttribute = { name: string; values: string[] }
@@ -45,23 +54,32 @@ export type ProductHistoryEntry = {
   ref: string
   type: MovementType
   status: MovementStatus
+  /** Texto de la fila, armado en el front a partir de los cambios y las unidades. */
   detail: string
+  userId: number | string
   userName: string
+  reason: string | null
+  /** Unidades con signo que movió este movimiento en el producto. */
+  units: number
   createdAt: string
 }
 
 export type ProductDetail = {
+  /** Es también el código del producto (solo lectura). */
   id: number | string
   name: string
+  active: boolean
   category: string
-  /** Si la API lo manda, evita buscar la categoría por nombre al editar. */
-  categoryId?: number | string
+  categoryId: number | string
   createdAt: string
   totalStock: number
   variantCount: number
+  /** Precio más bajo; ver `maxPrice`. */
   price: number
+  maxPrice: number
   soldThisMonth: number
   attributes: ProductAttribute[]
+  /** Solo variantes activas. */
   variants: ProductVariant[]
   history: ProductHistoryEntry[]
 }

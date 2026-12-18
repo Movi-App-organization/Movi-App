@@ -8,9 +8,7 @@ const th = 'bg-ink-50 px-4 py-[11px] text-left text-caption font-semibold upperc
 function stockBadge(stock: number) {
   const status = getVariantStockStatus(stock)
   return (
-    <Badge tone={status === 'ok' ? 'success' : status === 'low' ? 'warning' : 'danger'}>
-      {status === 'out' ? 'Agotado' : `${stock} u.`}
-    </Badge>
+    <Badge tone={status === 'ok' ? 'success' : 'danger'}>{status === 'out' ? 'Sin stock' : `${stock} u.`}</Badge>
   )
 }
 

@@ -8,12 +8,14 @@ import { useAuth } from '../auth/useAuth'
 import { ROLES } from '../auth/types'
 import { Reveal } from '../components/ui/Reveal'
 import { Skeleton } from '../components/ui/Skeleton'
-import { LowStockAlert } from '../features/products/LowStockAlert'
+import { StockBadge } from '../components/ui/Badge'
 import { ProductNotFound } from '../features/products/ProductNotFound'
+import { ProductUnavailable } from '../features/products/ProductUnavailable'
 import { ProductHistory } from '../features/products/ProductHistory'
 import { ProductStats } from '../features/products/ProductStats'
 import { VariantsTable } from '../features/products/VariantsTable'
 import { useProduct } from '../hooks/useProduct'
+import { getErrorMessage } from '../lib/errorMessage'
 import { formatDate } from '../utils/format'
 
 function DetailSkeleton() {
@@ -36,14 +38,15 @@ export function ProductDetailPage() {
   const { data, isLoading, error, notFound, refetch } = useProduct(id)
   const [tab, setTab] = useState<'variants' | 'history'>('variants')
   const { session } = useAuth()
-  const canEdit = session?.role === ROLES.ADMIN
+  // Editar: solo admin, y nunca un producto dado de baja.
+  const canEdit = session?.role === ROLES.ADMIN && data?.active === true
 
   if (isLoading) return <DetailSkeleton />
 
   if (error) {
     return (
       <Card>
-        <ErrorState onRetry={refetch} />
+        <ErrorState description={getErrorMessage(error, 'Revisá tu conexión e intentá de nuevo.')} onRetry={refetch} />
       </Card>
     )
   }
@@ -53,7 +56,7 @@ export function ProductDetailPage() {
   }
 
   const p = data
-  const meta = [p.category, p.createdAt && `creado el ${formatDate(p.createdAt)}`].filter(Boolean)
+  const meta = [`Código #${p.id}`, p.category, p.createdAt && `creado el ${formatDate(p.createdAt)}`].filter(Boolean)
 
   return (
     <div className="-m-4 flex flex-col md:m-0">
@@ -83,7 +86,7 @@ export function ProductDetailPage() {
           <div className="flex flex-col gap-1.5 md:gap-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <h1 className="hidden text-[26px] font-bold tracking-[-0.02em] text-text md:block">{p.name}</h1>
-              <LowStockAlert variants={p.variants} />
+              {p.active && p.totalStock === 0 && <StockBadge status="out" />}
             </div>
             <p className="text-[12.5px] text-text-muted md:text-body-sm">
               {meta.map((m, i) => (
@@ -105,6 +108,12 @@ export function ProductDetailPage() {
             </ButtonLink>
           </div>
         </Reveal>
+
+        {!p.active && (
+          <Reveal index={1}>
+            <ProductUnavailable />
+          </Reveal>
+        )}
 
         <Reveal index={2}>
           <ProductStats product={p} />

@@ -9,6 +9,9 @@ export function useUpdateProduct(id: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['product', id] })
       void qc.invalidateQueries({ queryKey: ['products'] })
+      void qc.invalidateQueries({ queryKey: ['variants'] })
+      void qc.invalidateQueries({ queryKey: ['sale-variants'] })
+      void qc.invalidateQueries({ queryKey: ['movements'] })
     },
   })
 }

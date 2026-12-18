@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:verda": "vite --mode verda",
     "dev:demo": "vite --mode demo",
+    "dev:qa": "vite --mode qa",
     "build": "tsc -b && vite build",
     "build:verda": "tsc -b && vite build --mode verda",
     "build:demo": "tsc -b && vite build --mode demo",

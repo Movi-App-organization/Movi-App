@@ -30,8 +30,8 @@ export function Badge({
   )
 }
 
-const statusTone: Record<StockStatus, Tone> = { ok: 'success', low: 'warning', out: 'danger' }
-const statusLabel: Record<StockStatus, string> = { ok: 'Stock OK', low: 'Stock bajo', out: 'Agotado' }
+const statusTone: Record<StockStatus, Tone> = { ok: 'success', out: 'danger' }
+const statusLabel: Record<StockStatus, string> = { ok: 'Con stock', out: 'Sin stock' }
 
 export function StockBadge({
   status,

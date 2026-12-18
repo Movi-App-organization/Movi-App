@@ -1,7 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
-import { useNavigate, useParams } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useAuth } from '../auth/useAuth'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
@@ -13,30 +15,57 @@ import { Reveal } from '../components/ui/Reveal'
 import { EditHeader } from '../features/products/edit/EditHeader'
 import { EditVariants } from '../features/products/edit/EditVariants'
 import { ReasonField } from '../features/products/edit/ReasonField'
-import { diffChanges, initialValues, summarizeChanges } from '../features/products/edit/changes'
+import {
+  buildUpdatePayload,
+  diffChanges,
+  initialValues,
+  openBase,
+  rebase,
+  summarizeChanges,
+} from '../features/products/edit/changes'
 import { editSchema } from '../features/products/edit/editSchema'
 import type { EditFormValues } from '../features/products/edit/editSchema'
 import { CategoryField } from '../features/products/form/CategoryField'
 import { FormSkeleton } from '../features/products/form/FormSkeleton'
 import { SuccessMark } from '../features/products/form/SuccessMark'
 import { ProductNotFound } from '../features/products/ProductNotFound'
+import { ProductUnavailable } from '../features/products/ProductUnavailable'
 import { useCategories } from '../hooks/useCategories'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useProduct } from '../hooks/useProduct'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
 import { useUpdateProduct } from '../hooks/useUpdateProduct'
-import { SAVE_ERROR_MESSAGE } from '../lib/errors'
+import { getErrorMessage, NOT_CONFIRMED_MESSAGE } from '../lib/errorMessage'
+import { findSavedEdit, isUnconfirmed, refreshAfterUnconfirmed } from '../lib/saveFeedback'
+import { getProduct } from '../services/products-service'
 import type { Category, UpdatedProduct } from '../types/product-form'
 import type { ProductDetail } from '../types/products'
 import { formatDateTime } from '../utils/format'
-import { normalizeText, parsePrice, parseQty } from '../utils/product-form'
+
+type Notice = { text: string; link?: { to: string; label: string } }
+
+function SaveNotice({ notice, className = '' }: { notice: Notice; className?: string }) {
+  return (
+    <p role="alert" className={`text-[13px] font-medium text-danger-700 ${className}`}>
+      {notice.text}
+      {notice.link && (
+        <>
+          {' '}
+          <Link to={notice.link.to} className="font-semibold underline">
+            {notice.link.label}
+          </Link>
+        </>
+      )}
+    </p>
+  )
+}
 
 function ReasonSheet({
   summary,
   error,
   shakeKey,
   saving,
-  saveFailed,
+  notice,
   reasonProps,
   onSave,
   onClose,
@@ -45,7 +74,7 @@ function ReasonSheet({
   error?: string
   shakeKey: number
   saving: boolean
-  saveFailed: boolean
+  notice: Notice | null
   reasonProps: ReturnType<ReturnType<typeof useForm<EditFormValues>>['register']>
   onSave: () => void
   onClose: () => void
@@ -62,11 +91,7 @@ function ReasonSheet({
         ))}
       </ul>
       <ReasonField {...reasonProps} error={error} shakeKey={shakeKey} placeholder="Ej.: aumento de proveedor" />
-      {saveFailed && (
-        <p role="alert" className="text-[13px] font-medium text-danger-700">
-          {SAVE_ERROR_MESSAGE}
-        </p>
-      )}
+      {notice && <SaveNotice notice={notice} />}
       <Button size="lg" onClick={onSave} loading={saving}>
         Guardar
       </Button>
@@ -80,18 +105,24 @@ function ReasonSheet({
 function EditForm({ product, categories }: { product: ProductDetail; categories: Category[] }) {
   const navigate = useNavigate()
   const desktop = useIsDesktop()
-  const update = useUpdateProduct(String(product.id))
+  const qc = useQueryClient()
+  const { session } = useAuth()
+  const id = String(product.id)
+  const update = useUpdateProduct(id)
   const [sheet, setSheet] = useState(false)
   const [saved, setSaved] = useState<UpdatedProduct | null>(null)
 
-  // La categoría llega por id si la API lo manda; si no, se busca por nombre.
-  const categoryId = useMemo(() => {
-    if (product.categoryId !== undefined) return String(product.categoryId)
-    const hit = categories.find((c) => normalizeText(c.name) === normalizeText(product.category))
-    return hit ? String(hit.id) : ''
-  }, [product, categories])
+  // Foto fija del producto al abrir: la diferencia de stock se calcula contra ella, no contra el
+  // producto "vivo". Un refresco de fondo no la toca ni borra lo que el usuario escribió.
+  const [base, setBase] = useState(() => openBase(product))
+  const defaults = useMemo(() => initialValues(base), [base])
 
-  const defaults = useMemo(() => initialValues(product, categoryId), [product, categoryId])
+  // Guardado sin confirmar (red cortada): qué pasó al comprobarlo, y si el próximo guardado debe avisar.
+  type Check = 'checking' | 'not-seen' | 'unreachable'
+  const [check, setCheck] = useState<Check | null>(null)
+  const [foundSaved, setFoundSaved] = useState(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [askRepeat, setAskRepeat] = useState(false)
 
   const {
     register,
@@ -107,65 +138,109 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
     reValidateMode: 'onChange',
   })
 
-  // Si el producto se refresca (después de guardar), el formulario parte de los datos nuevos.
-  useEffect(() => reset(defaults), [defaults, reset])
-
   const watched = useWatch({ control })
-  const changes = useMemo(
-    () => diffChanges(product, categoryId, watched as Partial<EditFormValues>),
-    [product, categoryId, watched],
-  )
+  const changes = useMemo(() => diffChanges(base.product, watched as Partial<EditFormValues>), [base, watched])
   const dirty = changes.count > 0
-  const guard = useUnsavedGuard(dirty && !saved)
+  const guard = useUnsavedGuard(dirty)
 
   const reasonErr = errors.reason?.message
   const variantErrors = (errors.variants ?? []) as { price?: { message?: string }; stock?: { message?: string } }[]
-  const flatVariantErrors = product.variants.map((_, i) => ({
+  const flatVariantErrors = base.product.variants.map((_, i) => ({
     price: variantErrors[i]?.price?.message,
     stock: variantErrors[i]?.stock?.message,
   }))
 
+  // Vuelve a pedir el producto y mira su historial: si hay una edición posterior a la última conocida,
+  // del mismo usuario y con el mismo motivo, el guardado llegó. Nunca se afirma que NO se guardó.
+  const checkSaved = async (reason: string) => {
+    setCheck('checking')
+    const fresh = await refreshAfterUnconfirmed(qc, [['product', id], ['products']], () => getProduct(id))
+    if (!fresh) {
+      setCheck('unreachable')
+      return
+    }
+    if (findSavedEdit(fresh.history, { lastKnownId: base.lastHistoryId, userId: session?.user.id ?? -1, reason })) {
+      const next = openBase(fresh)
+      setBase(next)
+      reset(initialValues(next))
+      setCheck(null)
+      setUnconfirmed(false)
+      setFoundSaved(true)
+      setSheet(false)
+    } else {
+      setCheck('not-seen')
+    }
+  }
+
+  const send = (values: EditFormValues) => {
+    const payload = buildUpdatePayload(base.product, values)
+    setCheck(null)
+    setFoundSaved(false)
+    setSaved(null)
+    update.mutate(payload, {
+      onSuccess: (res) => {
+        const next = rebase(base, res)
+        setSaved(res)
+        setBase(next)
+        reset(initialValues(next))
+        setUnconfirmed(false)
+        setSheet(false)
+      },
+      onError: (err) => {
+        if (!isUnconfirmed(err)) return
+        setUnconfirmed(true)
+        void checkSaved(payload.reason)
+      },
+    })
+  }
+
+  // Tras un guardado sin confirmar, el próximo intento pide confirmación: puede quedar duplicado.
   const submit = handleSubmit(
     (values) => {
-      const payload = {
-        name: values.name.trim(),
-        categoryId: values.categoryId,
-        reason: values.reason.trim(),
-        variants: product.variants.flatMap((v, i) =>
-          changes.variants[i].priceChanged || changes.variants[i].stockChanged
-            ? [
-                {
-                  id: v.id,
-                  price: parsePrice(values.variants[i].price) ?? v.price,
-                  stock: parseQty(values.variants[i].stock) ?? v.stock,
-                },
-              ]
-            : [],
-        ),
+      if (unconfirmed) {
+        setSheet(false)
+        setAskRepeat(true)
+        return
       }
-      update.mutate(payload, {
-        onSuccess: (res) => {
-          setSaved(res)
-          setSheet(false)
-        },
-      })
+      send(values)
     },
     (errs) => {
       // Si lo que falla no es el motivo, se cierra la hoja para llegar al campo con error.
       if (Object.keys(errs).some((k) => k !== 'reason')) setSheet(false)
     },
   )
+  const confirmRepeat = handleSubmit(send)
 
-  const discard = () => navigate(`/productos/${product.id}`)
-  const saveDisabled = !dirty || update.isPending
+  const notice: Notice | null =
+    check === 'checking'
+      ? { text: 'No pudimos confirmar si se guardó. Comprobando…' }
+      : check === 'not-seen'
+        ? {
+            text: 'Todavía no vemos el cambio. Revisá el producto antes de repetirlo',
+            link: { to: `/productos/${id}`, label: 'Ver producto' },
+          }
+        : check === 'unreachable'
+          ? { text: NOT_CONFIRMED_MESSAGE }
+          : update.isError && !isUnconfirmed(update.error)
+            ? { text: getErrorMessage(update.error) }
+            : null
+
+  const discard = () => navigate(`/productos/${id}`)
+  const saveDisabled = !dirty || update.isPending || check === 'checking'
   const when = saved?.createdAt ? formatDateTime(saved.createdAt) : null
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col md:gap-5">
-      <EditHeader id={String(product.id)} name={product.name} count={changes.count} />
+      <EditHeader id={id} name={base.product.name} count={changes.count} />
 
       <div className="flex flex-col gap-3.5 p-4 pb-32 md:gap-5 md:p-0">
-        {saved && (
+        {foundSaved && (
+          <div role="status" className="flex items-center gap-2.5 text-[13.5px] font-semibold text-success-700">
+            <SuccessMark size={24} />
+            Se guardó
+          </div>
+        )}
+        {saved && !foundSaved && (
           <div role="status" className="flex items-center gap-2.5 text-[13.5px] font-semibold text-success-700">
             <SuccessMark size={24} />
             Guardado{saved.movementRef ? ` · movimiento ${saved.movementRef}` : ''}
@@ -204,8 +279,8 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
 
         <Reveal index={3}>
           <EditVariants
-            attributes={product.attributes}
-            variants={product.variants}
+            attributes={base.product.attributes}
+            variants={base.product.variants}
             changes={changes.variants}
             control={control}
             register={register}
@@ -234,11 +309,7 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
                 Guardar cambios
               </Button>
             </div>
-            {update.isError && (
-              <p role="alert" className="basis-full text-[13px] font-medium text-danger-700">
-                {SAVE_ERROR_MESSAGE}
-              </p>
-            )}
+            {notice && <SaveNotice notice={notice} className="basis-full" />}
             {!dirty && <p className="basis-full text-[12.5px] text-text-muted">Hacé un cambio para poder guardar.</p>}
           </Reveal>
         )}
@@ -247,7 +318,7 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
       {/* Mobile: footer fijo; Guardar abre la hoja con el motivo */}
       {!desktop && (
         <footer className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t border-border bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3">
-          <Button size="lg" onClick={() => setSheet(true)} disabled={!dirty || update.isPending} className="w-full">
+          <Button size="lg" onClick={() => setSheet(true)} disabled={saveDisabled} className="w-full">
             Guardar cambios
           </Button>
           {!dirty ? (
@@ -262,14 +333,29 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
 
       {!desktop && sheet && (
         <ReasonSheet
-          summary={summarizeChanges(product, changes, watched as Partial<EditFormValues>)}
+          summary={summarizeChanges(base.product, changes, watched as Partial<EditFormValues>)}
           error={reasonErr}
           shakeKey={submitCount}
           saving={update.isPending}
-          saveFailed={update.isError}
+          notice={notice}
           reasonProps={register('reason')}
           onSave={() => void submit()}
           onClose={() => setSheet(false)}
+        />
+      )}
+
+      {askRepeat && (
+        <ConfirmDialog
+          title="¿Guardar de nuevo?"
+          description="Es posible que el cambio anterior ya se haya guardado. Si guardás otra vez, puede quedar duplicado."
+          confirmLabel="Guardar igual"
+          cancelLabel="Revisar primero"
+          confirmVariant="confirm"
+          onConfirm={() => {
+            setAskRepeat(false)
+            void confirmRepeat()
+          }}
+          onCancel={() => setAskRepeat(false)}
         />
       )}
 
@@ -305,6 +391,7 @@ export function ProductEditPage() {
       <div className="p-4 md:p-0">
         <Card>
           <ErrorState
+            description={getErrorMessage(product.error ?? cats.error, 'Revisá tu conexión e intentá de nuevo.')}
             onRetry={() => {
               void product.refetch()
               void cats.refetch()
@@ -315,5 +402,12 @@ export function ProductEditPage() {
     )
   }
   if (product.notFound || !product.data) return <ProductNotFound />
+  if (!product.data.active) {
+    return (
+      <div className="p-4 md:p-0">
+        <ProductUnavailable backTo={`/productos/${product.data.id}`} backLabel="Ver producto" />
+      </div>
+    )
+  }
   return <EditForm product={product.data} categories={cats.categories} />
 }

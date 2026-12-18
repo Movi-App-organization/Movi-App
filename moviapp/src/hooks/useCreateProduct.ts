@@ -5,6 +5,12 @@ export function useCreateProduct() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: createProduct,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['products'] })
+      // Las variantes nuevas tienen que aparecer en los buscadores de Ingreso, Egreso y Venta.
+      void qc.invalidateQueries({ queryKey: ['variants'] })
+      void qc.invalidateQueries({ queryKey: ['sale-variants'] })
+      void qc.invalidateQueries({ queryKey: ['movements'] })
+    },
   })
 }

@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { StockBadge } from '../../components/ui/Badge'
 import type { ProductListItem } from '../../types/products'
-import { formatMoney } from '../../utils/format'
+import { formatPriceFrom } from '../../utils/format'
 
 const th = 'bg-ink-50 px-4 py-3 text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted whitespace-nowrap'
 
@@ -44,6 +44,7 @@ export function ProductsTable({ items }: { items: ProductListItem[] }) {
               <td className="px-4 py-3.5">
                 <Link to={`/productos/${p.id}`} className="block" onClick={(e) => e.stopPropagation()}>
                   <p className="text-body-sm font-semibold text-text">{p.name}</p>
+                  <p className="font-mono text-[11.5px] text-text-muted">#{p.id}</p>
                 </Link>
               </td>
               <td className="px-4 py-3.5 text-body-sm text-ink-600">{p.category}</td>
@@ -55,7 +56,7 @@ export function ProductsTable({ items }: { items: ProductListItem[] }) {
                   ))}
                 </div>
               </td>
-              <td className="px-4 py-3.5 text-right text-body-sm font-semibold tabular-nums">{formatMoney(p.price)}</td>
+              <td className="whitespace-nowrap px-4 py-3.5 text-right text-body-sm font-semibold tabular-nums">{formatPriceFrom(p.price, p.maxPrice)}</td>
               <td className="px-4 py-3.5 text-right text-body-sm font-bold tabular-nums">{p.totalStock} u.</td>
               <td className="px-4 py-3.5">
                 <StockBadge status={p.stockStatus} />
