@@ -31,6 +31,8 @@ function readRefs(details: unknown): EntityRef[] {
 const CONFLICT_CODES: Record<string, VoidBlock['kind']> = {
   SALE_HAS_RETURNS: 'returns',
   EXCHANGE_SALE: 'exchange',
+  PRODUCT_IN_USE: 'productInUse',
+  NOT_LATEST_EDIT: 'notLatestEdit',
 }
 
 export function VoidDialog({
@@ -64,7 +66,7 @@ export function VoidDialog({
       } catch (err) {
         const kind = err instanceof ApiError && err.status === 409 ? CONFLICT_CODES[err.code] : undefined
         if (kind) {
-          onBlocked({ kind, refs: readRefs((err as ApiError).details) })
+          onBlocked({ kind, refs: readRefs((err as ApiError).details), message: (err as ApiError).message })
           onClose()
           return
         }

@@ -26,7 +26,8 @@ type Base = {
   status: MovementStatus
   createdAt: string
   userName: string
-  userRole: Role
+  /** null si el usuario ya no pertenece al negocio. */
+  userRole: Role | null
   timeline: TimelineEntry[]
   /** Solo si status = 'voided'. */
   voidInfo: VoidInfo | null
@@ -92,7 +93,8 @@ export type ReturnMovement = Base & {
   stockAffected: string
 }
 
-export type StockLineView = { name: string; code: string; quantity: number; stockBefore: number; stockAfter: number }
+/** `null` si el movimiento no guardó el stock de esa línea (movimientos viejos). */
+export type StockLineView = { name: string; code: string; quantity: number; stockBefore: number | null; stockAfter: number | null }
 
 export type StockInMovement = Base & { type: 'stock_in'; lines: StockLineView[] }
 export type StockOutMovement = Base & { type: 'stock_out'; lines: StockLineView[]; reason: string }
@@ -101,7 +103,7 @@ export type ProductChangeView = { field: string; before: string; after: string }
 
 export type ProductEditMovement = Base & {
   type: 'product_edit'
-  product: EntityRef & { name: string }
+  product: { id: string | number; name: string }
   changes: ProductChangeView[]
   reason: string
 }
@@ -110,7 +112,7 @@ export type CreatedVariantView = { name: string; code: string; price: number; in
 
 export type ProductCreateMovement = Base & {
   type: 'product_create'
-  product: EntityRef & { name: string }
+  product: { id: string | number; name: string }
   variants: CreatedVariantView[]
   category: string
   /** "Talle (S, M, L, XL) · Color (Negro)" */

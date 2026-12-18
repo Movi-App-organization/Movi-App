@@ -4,9 +4,8 @@ import { formatDateTime, formatMoney } from '../../../utils/format'
 
 const when = formatDateTime
 
-// El detalle de movimientos no está conectado hasta la Fase 4: ahí se pone en true (junto con
-// SHOW_MOVEMENT_LINK de stock/shared/ConfirmedCard.tsx).
-const SHOW_HISTORY_LINK = false
+// Conectado a la API desde la Fase 4: el enlace lleva al detalle del movimiento.
+const SHOW_HISTORY_LINK = true
 
 /** "Venta confirmada": número, cliente, etiqueta de estado, ítems, cobrado y total. */
 export function SaleDoneModal({ receipt, onNew }: { receipt: SaleReceipt; onNew: () => void }) {

@@ -6,7 +6,7 @@ export type TrashTypeFilter = 'all' | 'sale' | 'stock_in' | 'stock_out' | 'retur
 
 export type TrashFilters = { q: string; type: TrashTypeFilter }
 
-export type ListVoidedParams = TrashFilters & { cursor: string | null }
+export type ListVoidedParams = TrashFilters & { page: number }
 
 export type VoidedMovement = {
   id: string | number
@@ -30,9 +30,9 @@ export type VoidedMovement = {
 
 export type VoidedPage = {
   items: VoidedMovement[]
-  nextCursor: string | null
-  /** Total que cumple los filtros. Opcional. */
-  total?: number
+  page: number
+  /** Total que cumple los filtros. */
+  total: number
 }
 
 /** Un producto sin stock suficiente para recuperar el movimiento. */

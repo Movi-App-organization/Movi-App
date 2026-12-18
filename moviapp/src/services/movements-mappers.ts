@@ -1,0 +1,395 @@
+import type { Role } from '../auth/types'
+import type { DeliveryStatus, MovementStatus, MovementType, PaymentStatus } from '../types/dashboard'
+import type {
+  CreatedVariantView,
+  EntityRef,
+  MovementDetail,
+  ProductChangeView,
+  ReturnedLineView,
+  SaleLineView,
+  SalePaymentView,
+  TimelineEntry,
+  VoidInfo,
+} from '../types/movement-detail'
+import type { HistoryMovement, MovementsPage, MovementUser } from '../types/movements'
+import type { PaymentMethod } from '../types/sales'
+import type { VoidedMovement, VoidedPage } from '../types/trash'
+import { formatMoney } from '../utils/format'
+import { parseApiMoney } from '../utils/money'
+
+/* Formas reales de la API (movements, trash, users). Solo este archivo las conoce. */
+
+type Money = string
+type RawVoided = { at: string | null; by: { id: number; name: string } | null; reason: string | null }
+
+export type RawMovementRow = {
+  id: number
+  ref: string
+  type: MovementType
+  status: MovementStatus
+  detail: string
+  amount: Money | null
+  units: number
+  userName: string
+  createdAt: string
+  customerName: string | null
+  paymentStatus: PaymentStatus | null
+  deliveryStatus: DeliveryStatus | null
+  balance: Money | null
+  voided?: RawVoided
+}
+
+export type RawTrashRow = RawMovementRow & {
+  voidReason: string | null
+  voidedBy: string | null
+  voidedAt: string | null
+  stockDelta: { variantId: number; name: string; delta: number }[]
+}
+
+export type RawPage<T> = { items: T[]; page: number; limit: number; total: number }
+
+const money = (value: Money | null): number | null => (value === null ? null : parseApiMoney(value))
+
+/** Texto de la fila: en las ventas, el cliente primero. */
+function rowDetail(raw: RawMovementRow): string {
+  return raw.type === 'sale' && raw.customerName ? `${raw.customerName} · ${raw.detail}` : raw.detail
+}
+
+export function mapHistoryRow(raw: RawMovementRow): HistoryMovement {
+  return {
+    id: raw.id,
+    ref: raw.ref,
+    type: raw.type,
+    status: raw.status,
+    detail: rowDetail(raw),
+    amount: money(raw.amount),
+    // Una edición sin cambios de stock no muestra unidades.
+    units: raw.type === 'product_edit' && raw.units === 0 ? null : raw.units,
+    userName: raw.userName,
+    createdAt: raw.createdAt,
+    paymentStatus: raw.paymentStatus,
+    deliveryStatus: raw.deliveryStatus,
+    balance: money(raw.balance),
+  }
+}
+
+export function mapMovementsPage(raw: RawPage<RawMovementRow>): MovementsPage {
+  return { items: raw.items.map(mapHistoryRow), page: raw.page, total: raw.total }
+}
+
+export function mapVoidedRow(raw: RawTrashRow): VoidedMovement {
+  return {
+    id: raw.id,
+    ref: raw.ref,
+    type: raw.type,
+    detail: rowDetail(raw),
+    amount: money(raw.amount),
+    units: raw.type === 'product_edit' && raw.units === 0 ? null : raw.units,
+    createdAt: raw.createdAt,
+    userName: raw.userName,
+    voidReason: raw.voidReason ?? '',
+    voidedBy: raw.voidedBy ?? '',
+    voidedAt: raw.voidedAt ?? raw.createdAt,
+    stockDelta: raw.stockDelta.map(({ name, delta }) => ({ name, delta })),
+  }
+}
+
+export function mapVoidedPage(raw: RawPage<RawTrashRow>): VoidedPage {
+  return { items: raw.items.map(mapVoidedRow), page: raw.page, total: raw.total }
+}
+
+export const mapUsers = (raw: { id: number; name: string }[]): MovementUser[] =>
+  raw.map((u) => ({ id: String(u.id), name: u.name }))
+
+/** ¿Hay otra página? Con el total que informa la API. */
+export const hasMorePages = (page: number, limit: number, total: number) => page * limit < total
+
+/** Descarta los ids que ya se cargaron (si alguien creó un movimiento entre dos páginas, las filas se corren). */
+export function dedupeById<T extends { id: string | number }>(pages: T[][]): T[] {
+  const seen = new Set<string | number>()
+  const out: T[] = []
+  for (const item of pages.flat()) {
+    if (seen.has(item.id)) continue
+    seen.add(item.id)
+    out.push(item)
+  }
+  return out
+}
+
+/* ---------- Detalle ---------- */
+
+type RawUser = { id: number; name: string; role?: Role | null }
+type RawValue = { attributeId: number; value: string }
+type RawItem = { variantId: number; code: string; productName: string; values: RawValue[]; quantity: number }
+
+type RawEvent = {
+  kind: TimelineEntry['kind']
+  user: { id: number; name: string } | null
+  at: string
+  data: { reason?: string | null; amount?: Money; status?: string }
+}
+
+type RawSale = {
+  customerName: string
+  customerPhone: string | null
+  items: (RawItem & { unitPrice: Money; discount: Money; lineTotal: Money })[]
+  subtotal: Money
+  discount: Money
+  total: Money
+  balance: Money
+  paymentStatus: PaymentStatus
+  payments: { id: number; method: PaymentMethod; amount: Money; user: { name: string }; createdAt: string; status: string }[]
+  delivery: { status: DeliveryStatus; at: string | null }
+}
+
+type RawReturn = {
+  reason: string | null
+  resolution: 'exchange' | 'refund'
+  sale: { id: number; number: string; customerName: string | null }
+  items: (RawItem & { unitCredit: Money; damaged: boolean })[]
+  credit: Money
+  refundAmount: Money
+  difference: Money
+  exchangeSale: { id: number; number: string; total: Money } | null
+}
+
+export type RawMovementDetail = {
+  id: number
+  ref: string
+  type: MovementType
+  status: MovementStatus
+  reason: string | null
+  createdAt: string
+  user: RawUser
+  voided?: RawVoided
+  events: RawEvent[]
+  items: RawItem[]
+  // venta
+  sale?: RawSale
+  activeReturns?: EntityRef[]
+  originReturn?: EntityRef | null
+  // devolución
+  return?: RawReturn
+  // ingreso y egreso
+  lines?: (RawItem & { stockBefore: number | null; stockAfter: number | null; name: string })[]
+  // producto
+  product?: { id: number; name: string | null }
+  category?: string | null
+  attributes?: string
+  variants?: { name: string | null; label: string; code: string; price: Money; initialStock: number }[]
+  changes?: { field: string; variantLabel?: string; before: unknown; after: unknown }[]
+}
+
+const labelOf = (item: RawItem) => {
+  const values = item.values.map((v) => v.value).join(' · ')
+  return values ? `${item.productName} · ${values}` : item.productName
+}
+
+const CREATED_TITLE: Record<MovementType, string> = {
+  sale: 'Venta registrada',
+  return: 'Devolución registrada',
+  stock_in: 'Ingreso registrado',
+  stock_out: 'Egreso registrado',
+  product_create: 'Producto creado',
+  product_edit: 'Producto editado',
+}
+
+/** Títulos del historial del movimiento: los textos los arma el front, la API manda tipo y datos. */
+export function mapTimeline(type: MovementType, events: RawEvent[]): TimelineEntry[] {
+  return events.map((e, i) => {
+    const userName = e.user?.name ?? '—'
+    const reason = e.data.reason ? ` · «${e.data.reason}»` : ''
+    let title: string
+    switch (e.kind) {
+      case 'created':
+        title = CREATED_TITLE[type]
+        break
+      case 'payment':
+        title = `${e.data.status === 'voided' ? 'Cobro anulado' : 'Cobro registrado'} · ${formatMoney(parseApiMoney(e.data.amount ?? '0'))}`
+        break
+      case 'delivered':
+        title = 'Entregada'
+        break
+      case 'voided':
+        title = `Anulado${reason}`
+        break
+      default:
+        title = `Recuperado${reason}`
+    }
+    return { id: `${e.kind}-${i}`, kind: e.kind, title, userName, at: e.at }
+  })
+}
+
+const FIELD_LABELS: Record<string, string> = { name: 'Nombre', category: 'Categoría', active: 'Estado' }
+
+const textOf = (value: unknown): string => (value === null || value === undefined ? '—' : String(value))
+const moneyText = (value: unknown): string => {
+  try {
+    return formatMoney(parseApiMoney(value as string | number))
+  } catch {
+    return textOf(value)
+  }
+}
+
+/** Cambios de una edición ya con rótulo y texto (los montos en pesos). */
+export function mapProductChanges(changes: NonNullable<RawMovementDetail['changes']>): ProductChangeView[] {
+  return changes.map((c) => {
+    const on = c.variantLabel ? ` · ${c.variantLabel}` : ''
+    switch (c.field) {
+      case 'active':
+        return { field: FIELD_LABELS.active, before: c.before ? 'Activo' : 'Inactivo', after: c.after ? 'Activo' : 'Inactivo' }
+      case 'variantActive':
+        return { field: `Variante${on}`, before: c.before ? 'Activa' : 'Inactiva', after: c.after ? 'Activa' : 'Inactiva' }
+      case 'variantAdded':
+        return { field: `Variante nueva${on}`, before: '—', after: `Precio ${moneyText(c.after)}` }
+      case 'price':
+        return { field: `Precio${on}`, before: moneyText(c.before), after: moneyText(c.after) }
+      case 'stock':
+        return { field: `Stock${on}`, before: textOf(c.before), after: textOf(c.after) }
+      case 'code':
+        return { field: `Código${on}`, before: textOf(c.before), after: textOf(c.after) }
+      default:
+        return { field: FIELD_LABELS[c.field] ?? `${c.field}${on}`, before: textOf(c.before), after: textOf(c.after) }
+    }
+  })
+}
+
+function mapSaleLines(sale: RawSale): { lines: SaleLineView[]; subtotal: number; itemDiscounts: number } {
+  let subtotal = 0
+  let itemDiscounts = 0
+  const lines = sale.items.map((item) => {
+    const unitPrice = parseApiMoney(item.unitPrice)
+    const discountAmount = parseApiMoney(item.discount)
+    subtotal += unitPrice * item.quantity
+    itemDiscounts += discountAmount
+    return {
+      name: labelOf(item),
+      code: item.code,
+      quantity: item.quantity,
+      unitPrice,
+      discountAmount,
+      // La API guarda el descuento en pesos, no el porcentaje con el que se cargó.
+      discountPercent: null,
+      total: parseApiMoney(item.lineTotal),
+    }
+  })
+  return { lines, subtotal, itemDiscounts }
+}
+
+function mapPayments(raw: RawSale, saleVoided: boolean): SalePaymentView[] {
+  return raw.payments
+    .filter((p) => saleVoided || p.status !== 'voided')
+    .map((p) => ({ id: p.id, method: p.method, amount: parseApiMoney(p.amount), at: p.createdAt, userName: p.user.name }))
+}
+
+const signedUnits = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`
+
+/** GET /movements/:id → el view-model del detalle de cada tipo. */
+export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
+  const voidInfo: VoidInfo | null =
+    raw.status === 'voided' && raw.voided
+      ? { reason: raw.voided.reason ?? '', userName: raw.voided.by?.name ?? '—', at: raw.voided.at ?? raw.createdAt }
+      : null
+  const base = {
+    id: raw.id,
+    ref: raw.ref,
+    status: raw.status,
+    createdAt: raw.createdAt,
+    userName: raw.user.name,
+    userRole: raw.user.role ?? null,
+    timeline: mapTimeline(raw.type, raw.events),
+    voidInfo,
+  }
+
+  switch (raw.type) {
+    case 'sale': {
+      const sale = raw.sale as RawSale
+      const { lines, subtotal, itemDiscounts } = mapSaleLines(sale)
+      return {
+        ...base,
+        type: 'sale',
+        customerName: sale.customerName,
+        customerPhone: sale.customerPhone,
+        lines,
+        subtotal,
+        itemDiscounts,
+        generalDiscount: parseApiMoney(sale.discount),
+        total: parseApiMoney(sale.total),
+        payments: mapPayments(sale, raw.status === 'voided'),
+        paymentStatus: sale.paymentStatus,
+        deliveryStatus: sale.delivery.status,
+        deliveredAt: sale.delivery.status === 'delivered' ? sale.delivery.at : null,
+        balance: parseApiMoney(sale.balance),
+        unitsAffected: lines.reduce((sum, l) => sum + l.quantity, 0),
+        activeReturns: raw.activeReturns ?? [],
+        ...(raw.originReturn ? { originReturn: raw.originReturn } : {}),
+      }
+    }
+    case 'return': {
+      const ret = raw.return as RawReturn
+      const returned: ReturnedLineView[] = ret.items.map((i) => ({
+        name: labelOf(i),
+        code: i.code,
+        quantity: i.quantity,
+        condition: i.damaged ? 'damaged' : 'good',
+        credit: parseApiMoney(i.unitCredit) * i.quantity,
+      }))
+      return {
+        ...base,
+        type: 'return',
+        sale: { id: ret.sale.id, ref: ret.sale.number, customerName: ret.sale.customerName ?? '' },
+        returned,
+        // Detalle básico: la venta del cambio sin sus líneas (las completa la Fase 5).
+        replacement: ret.exchangeSale ? { sale: { id: ret.exchangeSale.id, ref: ret.exchangeSale.number }, lines: [] } : null,
+        credit: parseApiMoney(ret.credit),
+        replacementTotal: ret.exchangeSale ? parseApiMoney(ret.exchangeSale.total) : 0,
+        originalDiscount: 0,
+        difference: parseApiMoney(ret.difference),
+        reason: raw.reason ?? '',
+        resolution: ret.resolution,
+        stockAffected: ret.items
+          .filter((i) => !i.damaged)
+          .map((i) => `${signedUnits(i.quantity)} ${labelOf(i)}`)
+          .join(' · '),
+      }
+    }
+    case 'stock_in':
+    case 'stock_out': {
+      const lines = (raw.lines ?? []).map((l) => ({
+        name: labelOf(l),
+        code: l.code,
+        quantity: l.quantity,
+        stockBefore: l.stockBefore,
+        stockAfter: l.stockAfter,
+      }))
+      return raw.type === 'stock_in'
+        ? { ...base, type: 'stock_in', lines }
+        : { ...base, type: 'stock_out', lines, reason: raw.reason ?? '' }
+    }
+    case 'product_edit':
+      return {
+        ...base,
+        type: 'product_edit',
+        product: { id: (raw.product as { id: number }).id, name: raw.product?.name ?? '—' },
+        changes: mapProductChanges(raw.changes ?? []),
+        reason: raw.reason ?? '',
+      }
+    case 'product_create': {
+      const name = raw.product?.name ?? '—'
+      const variants: CreatedVariantView[] = (raw.variants ?? []).map((v) => ({
+        name: v.label ? `${name} · ${v.label}` : name,
+        code: v.code,
+        price: parseApiMoney(v.price),
+        initialStock: v.initialStock,
+      }))
+      return {
+        ...base,
+        type: 'product_create',
+        product: { id: (raw.product as { id: number }).id, name },
+        variants,
+        category: raw.category ?? '—',
+        attributes: raw.attributes || '—',
+      }
+    }
+  }
+}

@@ -19,6 +19,7 @@ import { useInfiniteScroll } from '../hooks/useInfiniteScroll'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useMovements } from '../hooks/useMovements'
 import { useMovementUsers } from '../hooks/useMovementUsers'
+import { useProduct } from '../hooks/useProduct'
 import type { MovementFilters } from '../types/movements'
 import { groupByDay } from '../utils/dateRange'
 
@@ -33,6 +34,7 @@ export function MovementsPage() {
   const { data, total, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useMovements(filters)
   // El filtro de usuario es solo del admin; sin usuarios que elegir no se muestra.
   const { data: users } = useMovementUsers(isAdmin)
+  const { data: filteredProduct } = useProduct(filters.productId ?? undefined)
   const showUser = isAdmin && users.length > 0
 
   // Los filtros viven en la URL. Siempre se parte de la URL actual (no del render) para no pisar cambios.
@@ -68,6 +70,17 @@ export function MovementsPage() {
       <Reveal index={1}>
         <MovementsFilters filters={filters} users={users} showUser={showUser} onChange={update} onDates={onDates} />
       </Reveal>
+
+      {filters.productId && (
+        <div className="flex items-center gap-2 text-body-sm text-ink-600">
+          <span>
+            Movimientos del producto <strong className="text-text">{filteredProduct?.name ?? `#${filters.productId}`}</strong>
+          </span>
+          <button type="button" className="font-semibold text-primary-700 hover:underline" onClick={() => update({ productId: null })}>
+            Quitar filtro
+          </button>
+        </div>
+      )}
 
       <Reveal index={2}>
         {error ? (

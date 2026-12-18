@@ -4,6 +4,9 @@ import type { LineRow } from '../DetailPieces'
 import type { Tone } from '../tone'
 import { signedUnits, userItem } from './shared'
 
+const stockRange = (l: { stockBefore: number | null; stockAfter: number | null }) =>
+  l.stockBefore === null || l.stockAfter === null ? '—' : `${l.stockBefore} → ${l.stockAfter}`
+
 type StockDetail = StockInMovement | StockOutMovement
 
 function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetail; sign: 1 | -1; tone: Tone; heroLabel: string }) {
@@ -17,10 +20,10 @@ function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetai
         <span key="n" className="font-semibold">{l.name}</span>,
         <Mono key="c">{l.code}</Mono>,
         <span key="q" className={`font-bold ${color}`}>{qty}</span>,
-        `${l.stockBefore} → ${l.stockAfter}`,
+        stockRange(l),
       ],
       title: l.name,
-      meta: `${l.code} · stock ${l.stockBefore} → ${l.stockAfter}`,
+      meta: `${l.code} · stock ${stockRange(l)}`,
       right: <span className={color}>{qty}</span>,
     }
   })

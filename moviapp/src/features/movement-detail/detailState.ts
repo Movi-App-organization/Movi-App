@@ -1,8 +1,9 @@
 import type { EntityRef, MovementDetail, SaleMovement } from '../../types/movement-detail'
 import { getPendingLabel } from '../../utils/sales'
 
-export type BlockKind = 'returns' | 'exchange'
-export type VoidBlock = { kind: BlockKind; refs: EntityRef[] }
+export type BlockKind = 'returns' | 'exchange' | 'productInUse' | 'notLatestEdit'
+/** `message`: el motivo que informó la API (alta de producto en uso, edición que no es la última). */
+export type VoidBlock = { kind: BlockKind; refs: EntityRef[]; message?: string }
 
 /** Anular está bloqueado: la venta tiene devoluciones activas o es el reemplazo de un cambio. */
 export function getVoidBlock(d: MovementDetail): VoidBlock | null {

@@ -171,6 +171,9 @@ describe('historial', () => {
 
     // El vendedor ve todo el historial, anulados incluidos (decisión 8).
     assert.equal((await list(business.seller, '?status=all')).total, 8);
+    const sellerVoided = await list(business.seller, '?status=voided');
+    assert.deepEqual(sellerVoided.items.map((m) => m.id).sort(), [stockOut.id, pending.id].sort());
+    assert.equal(sellerVoided.items[0].voided.reason, 'Cargado por error');
   });
 
   it('paginación estable: sin repetidos ni faltantes, y la misma cantidad de consultas por página', async () => {

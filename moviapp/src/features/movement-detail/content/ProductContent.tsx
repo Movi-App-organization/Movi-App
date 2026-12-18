@@ -45,6 +45,8 @@ export function ProductEditContent({ detail: d }: { detail: ProductEditMovement 
 
 export function ProductCreateContent({ detail: d }: { detail: ProductCreateMovement }) {
   const n = d.variants.length
+  // El stock inicial se carga dentro del mismo movimiento de alta (no hay un ingreso aparte).
+  const initialUnits = d.variants.reduce((sum, v) => sum + v.initialStock, 0)
   return (
     <DetailLayout
       hero={<HeroCard label={d.product.name} value={n === 1 ? '1 variante' : `${n} variantes`} />}
@@ -78,6 +80,8 @@ export function ProductCreateContent({ detail: d }: { detail: ProductCreateMovem
                       {d.stockEntry.ref}
                     </Link>
                   </>
+                ) : initialUnits > 0 ? (
+                  `Entró con el alta · ${initialUnits} u.`
                 ) : (
                   'Sin stock inicial'
                 ),

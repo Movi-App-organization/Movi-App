@@ -18,7 +18,7 @@ export const RANGE_OPTIONS: { value: DateRange; label: string }[] = [
   { value: 'custom', label: 'Elegir fechas…' },
 ]
 
-export const DEFAULT_FILTERS: MovementFilters = { q: '', type: 'all', range: '7d', from: '', to: '', userId: null }
+export const DEFAULT_FILTERS: MovementFilters = { q: '', type: 'all', range: '7d', from: '', to: '', userId: null, productId: null }
 
 const TYPE_VALUES = TYPE_CHIPS.map((c) => c.value)
 const RANGE_VALUES = RANGE_OPTIONS.map((o) => o.value)
@@ -39,6 +39,7 @@ export function readFilters(params: URLSearchParams, canFilterUser: boolean): Mo
     from: validFrom,
     to: validFrom && validTo && validFrom > validTo ? '' : validTo,
     userId: canFilterUser ? params.get('usuario') || null : null,
+    productId: /^\d+$/.test(params.get('producto') ?? '') ? params.get('producto') : null,
   }
 }
 
@@ -51,12 +52,13 @@ export function writeFilters(prev: URLSearchParams, f: MovementFilters): URLSear
   set('desde', f.range === 'custom' ? f.from : null)
   set('hasta', f.range === 'custom' ? f.to : null)
   set('usuario', f.userId)
+  set('producto', f.productId)
   return p
 }
 
 /** Cuenta la búsqueda, el tipo, la fecha (distinta de "Últimos 7 días") y el usuario. */
 export function countActive(f: MovementFilters): number {
-  return (f.q.trim() ? 1 : 0) + (f.type !== 'all' ? 1 : 0) + (f.range !== '7d' ? 1 : 0) + (f.userId ? 1 : 0)
+  return (f.q.trim() ? 1 : 0) + (f.type !== 'all' ? 1 : 0) + (f.range !== '7d' ? 1 : 0) + (f.userId ? 1 : 0) + (f.productId ? 1 : 0)
 }
 
 /** Aplica un cambio de fechas manteniendo Desde <= Hasta. */

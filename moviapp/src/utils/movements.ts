@@ -53,7 +53,8 @@ export function formatMovementAmount(
   }
   if (m.amount !== null) return formatMoney(m.amount)
   if (m.units !== null) {
-    const sign = m.type === 'stock_in' ? '+' : m.type === 'stock_out' ? '−' : ''
+    // Una edición suma o resta según el ajuste de stock; el resto, según el tipo.
+    const sign = m.type === 'stock_in' ? '+' : m.type === 'stock_out' ? '−' : m.type === 'product_edit' ? (m.units > 0 ? '+' : '−') : ''
     return `${sign}${Math.abs(m.units)} u.`
   }
   return '—'

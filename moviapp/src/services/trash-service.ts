@@ -1,25 +1,17 @@
-import { ApiNotConnectedError } from '../lib/errors'
+import { apiFetch } from '../lib/api'
 import type { ListVoidedParams, VoidedPage } from '../types/trash'
+import { mapVoidedPage } from './movements-mappers'
+import type { RawPage, RawTrashRow } from './movements-mappers'
+import { MOVEMENTS_PAGE_SIZE } from './movements-service'
 
+/** Solo admin. "Todos" = todos los tipos; "Productos" = alta y edición. */
 export async function listVoided(params: ListVoidedParams): Promise<VoidedPage> {
-  // TODO(api): GET /movements?status=voided&q=&type=&cursor=   (solo admin; más reciente primero)
-  //   · q: busca por número, producto o motivo de anulación IGNORANDO TILDES y mayúsculas
-  //     (el front manda el texto tal cual).
-  //   · type: all | sale | stock_in | stock_out | return | product (edición + alta).
-  //   · Responde { items, nextCursor, total }. Cada item: { id, ref, type, detail, amount, units,
-  //     createdAt, userName, voidReason, voidedBy, voidedAt, stockDelta: [{ name, delta }] }.
-  //     `stockDelta` son los cambios de stock que se aplican al recuperar (negativo descuenta).
-  void params
-  return { items: [], nextCursor: null, total: 0 }
+  const query = new URLSearchParams({ page: String(params.page), limit: String(MOVEMENTS_PAGE_SIZE) })
+  if (params.type !== 'all') query.set('type', params.type)
+  if (params.q) query.set('q', params.q)
+  return mapVoidedPage(await apiFetch<RawPage<RawTrashRow>>(`/movements/trash?${query.toString()}`))
 }
 
 export async function restoreMovement(id: string | number): Promise<void> {
-  // TODO(api): POST /movements/:id/restore   (solo admin)
-  //   409 INSUFFICIENT_STOCK: no alcanza el stock para volver a aplicar el movimiento
-  //       → details: [{ variantId, name, available, required }]. No se recupera nada.
-  //   409 MOVEMENT_NOT_VOIDED (o el código que defina): ya lo habían recuperado; el front
-  //       refetchea y avisa "Ya estaba recuperado".
-  //   El servidor vuelve a aplicar el efecto en el stock; el front solo lo describe.
-  void id
-  throw new ApiNotConnectedError('POST /movements/:id/restore')
+  await apiFetch(`/movements/${encodeURIComponent(String(id))}/restore`, { method: 'POST', body: {} })
 }

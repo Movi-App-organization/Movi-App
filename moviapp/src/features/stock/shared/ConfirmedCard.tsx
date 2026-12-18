@@ -3,9 +3,8 @@ import { SuccessMark } from '../../products/form/SuccessMark'
 import type { StockMovementResult } from '../../../types/stock'
 import { formatDateTime } from '../../../utils/format'
 
-// "Ver movimiento" lleva a /movimientos/:id, que no está conectado hasta la Fase 4.
-// En la Fase 4 B se vuelve a mostrar: poner en true (ver progreso.md).
-const SHOW_MOVEMENT_LINK = false
+// "Ver movimiento" lleva a /movimientos/:id (conectado a la API desde la Fase 4).
+const SHOW_MOVEMENT_LINK = true
 
 /** Confirmado: check animado, "Ingreso I-xxxx registrado", fecha, hora y unidades (y "Ver movimiento" desde la Fase 4). */
 export function ConfirmedCard({

@@ -24,6 +24,8 @@ export type MovementFilters = {
   to: string
   /** null = todos los usuarios */
   userId: string | null
+  /** null = todos los productos (URL: ?producto=<id>) */
+  productId: string | null
 }
 
 /** Lo que recibe el service: fechas ya resueltas, inclusivas, en zona America/Argentina/Mendoza. */
@@ -34,7 +36,9 @@ export type SearchMovementsParams = {
   from: string | null
   to: string | null
   userId: string | null
-  cursor: string | null
+  productId: string | null
+  /** Página que se pide (desde 1). */
+  page: number
 }
 
 export type HistoryMovement = RecentMovement & {
@@ -46,9 +50,9 @@ export type HistoryMovement = RecentMovement & {
 
 export type MovementsPage = {
   items: HistoryMovement[]
-  nextCursor: string | null
-  /** Total que cumple los filtros (para "Ver N movimientos"). Opcional. */
-  total?: number
+  page: number
+  /** Total que cumple los filtros (para "Ver N movimientos"). */
+  total: number
 }
 
 export type MovementUser = { id: string; name: string }

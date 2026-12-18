@@ -17,7 +17,9 @@ const refLinks = (refs: VoidBlock['refs']): ReactNode =>
 /** Aviso con candado: por qué no se puede anular. */
 export function VoidNotice({ block, locked, className = '' }: { block: VoidBlock | null; locked: boolean; className?: string }) {
   let text: ReactNode = null
-  if (block?.kind === 'exchange') {
+  if (block && (block.kind === 'productInUse' || block.kind === 'notLatestEdit')) {
+    text = block.message
+  } else if (block?.kind === 'exchange') {
     text = (
       <>
         Es el reemplazo de la devolución {refLinks(block.refs)}. Para anularla, anulá la devolución.

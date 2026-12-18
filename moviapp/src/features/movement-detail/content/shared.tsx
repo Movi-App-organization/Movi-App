@@ -6,7 +6,7 @@ import { formatMoney } from '../../../utils/format'
 import { RefLink } from '../DetailPieces'
 import type { DataItem } from '../DetailPieces'
 
-export const userItem = (d: MovementDetail): DataItem => ({ label: 'Usuario', value: `${d.userName} · ${roleLabel(d.userRole)}` })
+export const userItem = (d: MovementDetail): DataItem => ({ label: 'Usuario', value: d.userRole ? `${d.userName} · ${roleLabel(d.userRole)}` : d.userName })
 
 /** "+24 u." / "−2 u." */
 export const signedUnits = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} u.`
