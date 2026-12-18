@@ -1,6 +1,5 @@
 import { Button } from '../../../components/ui/Button'
 import { Reveal } from '../../../components/ui/Reveal'
-import { SAVE_ERROR_MESSAGE } from '../../../lib/errors'
 import type { StockMovementResult } from '../../../types/stock'
 import { ConfirmedCard } from '../shared/ConfirmedCard'
 
@@ -10,7 +9,9 @@ type Props = {
   block: { text: string; danger: boolean } | null
   confirmed: StockMovementResult | undefined
   saving: boolean
-  failure: 'none' | 'generic' | 'stock'
+  failure: 'none' | 'error' | 'stock'
+  /** Texto de `getErrorMessage` cuando `failure` es 'error'. */
+  errorMessage: string
   onConfirm: () => void
   onCancel: () => void
 }
@@ -18,12 +19,12 @@ type Props = {
 const confirmClass =
   'cta-up w-full bg-success-700 hover:bg-success-800 disabled:!bg-ink-200 disabled:!text-text-muted disabled:opacity-100 md:h-12 md:text-body'
 
-const failureBox = (f: Props['failure']) =>
+const failureBox = (f: Props['failure'], errorMessage: string) =>
   f === 'none' ? null : (
     <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-[13px] font-medium text-danger-700">
       {f === 'stock'
         ? 'El stock cambió y no alcanza. Revisá las filas marcadas en rojo.'
-        : SAVE_ERROR_MESSAGE}
+        : errorMessage}
     </p>
   )
 
@@ -61,7 +62,7 @@ export function EgresoAside(p: Props) {
         <ConfirmedCard noun="Egreso" sign="−" result={p.confirmed} />
       ) : (
         <>
-          {failureBox(p.failure)}
+          {failureBox(p.failure, p.errorMessage)}
           <ConfirmButton block={p.block} saving={p.saving} onConfirm={p.onConfirm} />
           {hint(p.block)}
           <Button variant="ghost" onClick={p.onCancel} disabled={p.saving} className="w-full text-ink-700 hover:bg-ink-100">
@@ -84,7 +85,7 @@ export function EgresoFooter(p: Props) {
             <span className="text-sm text-ink-600">{p.reasonLabel}</span>
             <span className="text-[22px] font-extrabold tabular-nums">−{p.units} u.</span>
           </div>
-          {failureBox(p.failure)}
+          {failureBox(p.failure, p.errorMessage)}
           <ConfirmButton block={p.block} saving={p.saving} onConfirm={p.onConfirm} />
           {hint(p.block)}
         </>

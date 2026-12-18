@@ -1,3 +1,4 @@
+import type { StockShortage } from '../../../lib/apiErrors'
 import type { StockLine, VariantResult } from '../../../types/stock'
 
 export const MAX_QTY = 999_999
@@ -19,6 +20,17 @@ export const setQuantity = (lines: StockLine[], id: string | number, quantity: n
 
 export const removeLine = (lines: StockLine[], id: string | number): StockLine[] =>
   lines.filter((l) => !sameVariant(l.variantId, id))
+
+/**
+ * Después de un 409 INSUFFICIENT_STOCK: corrige el disponible (`stock`) de las filas en conflicto con
+ * lo que informó la API. No toca la cantidad pedida ni borra filas: la persona baja la cantidad.
+ */
+export function applyAvailable(lines: StockLine[], shortages: StockShortage[]): StockLine[] {
+  return lines.map((l) => {
+    const c = shortages.find((x) => sameVariant(x.variantId, l.variantId))
+    return c ? { ...l, stock: c.available } : l
+  })
+}
 
 export const totalUnits = (lines: StockLine[]) => lines.reduce((n, l) => n + l.quantity, 0)
 

@@ -1,7 +1,6 @@
 import { Check } from 'lucide-react'
 import { Button } from '../../../components/ui/Button'
 import { Reveal } from '../../../components/ui/Reveal'
-import { SAVE_ERROR_MESSAGE } from '../../../lib/errors'
 import type { StockMovementResult } from '../../../types/stock'
 import { ConfirmedCard } from '../shared/ConfirmedCard'
 
@@ -11,7 +10,8 @@ type Props = {
   units: number
   confirmed: StockMovementResult | undefined
   saving: boolean
-  saveFailed: boolean
+  /** Mensaje del último intento fallido (de `getErrorMessage`), o null. */
+  error: string | null
   onFinish: () => void
   onCancel: () => void
 }
@@ -35,9 +35,9 @@ function FinishButton({ count, saving, onFinish }: Pick<Props, 'count' | 'saving
   )
 }
 
-const failBox = (
+const failBox = (message: string) => (
   <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-[13px] font-medium text-danger-700">
-    {SAVE_ERROR_MESSAGE}
+    {message}
   </p>
 )
 
@@ -69,7 +69,7 @@ export function IngresoAside(p: Props) {
         <ConfirmedCard noun="Ingreso" sign="+" result={p.confirmed} />
       ) : (
         <>
-          {p.saveFailed && failBox}
+          {p.error && failBox(p.error)}
           <FinishButton count={p.count} saving={p.saving} onFinish={p.onFinish} />
           {p.count === 0 && <p className="text-center text-[12.5px] text-text-muted">Agregá al menos un producto.</p>}
           <Button variant="ghost" onClick={p.onCancel} disabled={p.saving} className="w-full text-ink-700 hover:bg-ink-100">
@@ -98,7 +98,7 @@ export function IngresoFooter(p: Props) {
               +{p.units} u.
             </span>
           </div>
-          {p.saveFailed && failBox}
+          {p.error && failBox(p.error)}
           <FinishButton count={p.count} saving={p.saving} onFinish={p.onFinish} />
           {p.count === 0 && <p className="text-center text-[12.5px] text-text-muted">Agregá al menos un producto.</p>}
         </>

@@ -49,7 +49,7 @@ export function StockItem({
 
   return (
     <li
-      className={`flex flex-col gap-2.5 rounded-[14px] border p-3 md:flex-row md:items-center md:gap-3.5 md:rounded-none md:border-0 md:border-b md:border-ink-100 md:px-[18px] md:py-3 md:last:border-b-0 ${
+      className={`flex flex-col gap-2.5 rounded-[14px] border p-3 md:flex-row md:flex-wrap md:items-center md:gap-3.5 md:rounded-none md:border-0 md:border-b md:border-ink-100 md:px-[18px] md:py-3 md:last:border-b-0 ${
         error ? 'border-danger-200 bg-danger-50/60' : 'border-border bg-surface'
       } ${animateIn ? `item-in ${flash ? 'item-flash' : ''}` : ''}`}
     >

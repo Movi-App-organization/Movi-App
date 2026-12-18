@@ -3,7 +3,11 @@ import { SuccessMark } from '../../products/form/SuccessMark'
 import type { StockMovementResult } from '../../../types/stock'
 import { formatDateTime } from '../../../utils/format'
 
-/** Confirmado: check animado, "Ingreso I-xxxx registrado", fecha, hora y unidades, y "Ver movimiento". */
+// "Ver movimiento" lleva a /movimientos/:id, que no está conectado hasta la Fase 4.
+// En la Fase 4 B se vuelve a mostrar: poner en true (ver progreso.md).
+const SHOW_MOVEMENT_LINK = false
+
+/** Confirmado: check animado, "Ingreso I-xxxx registrado", fecha, hora y unidades (y "Ver movimiento" desde la Fase 4). */
 export function ConfirmedCard({
   noun,
   sign,
@@ -32,9 +36,11 @@ export function ConfirmedCard({
             <p className="text-[12.5px] tabular-nums text-success-700">{detail}</p>
           </div>
         </div>
-        <ButtonLink to={link} size="lg" className="w-full">
-          Ver movimiento
-        </ButtonLink>
+        {SHOW_MOVEMENT_LINK && (
+          <ButtonLink to={link} size="lg" className="w-full">
+            Ver movimiento
+          </ButtonLink>
+        )}
       </>
     )
   }
@@ -45,9 +51,11 @@ export function ConfirmedCard({
         {noun} {result.ref} registrado
       </p>
       <p className="text-[13px] tabular-nums text-success-700">{detail}</p>
-      <ButtonLink to={link} variant="secondary" size="sm" className="h-9">
-        Ver movimiento
-      </ButtonLink>
+      {SHOW_MOVEMENT_LINK && (
+        <ButtonLink to={link} variant="secondary" size="sm" className="h-9">
+          Ver movimiento
+        </ButtonLink>
+      )}
     </div>
   )
 }

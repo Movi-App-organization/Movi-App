@@ -13,6 +13,8 @@ import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useStockDraft } from '../hooks/useStockDraft'
 import { useStockIn } from '../hooks/useStockIn'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
+import { getErrorMessage } from '../lib/errorMessage'
+import { isUnconfirmed } from '../lib/saveFeedback'
 import { getProduct } from '../services/products-service'
 import type { StockLine, VariantResult } from '../types/stock'
 
@@ -40,6 +42,9 @@ export function StockInPage() {
   const [cancelAsk, setCancelAsk] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [notice, setNotice] = useState('')
+  // Un intento se cortó sin respuesta: pudo registrarse. El próximo intento pide confirmación.
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [askRepeat, setAskRepeat] = useState(false)
   const [prefill, setPrefill] = useState('')
   const stockIn = useStockIn()
   const confirmed = stockIn.data
@@ -88,7 +93,7 @@ export function StockInPage() {
           setPrefill(p.name)
         }
       })
-      .catch(() => setNotice('No pudimos traer el producto. Buscalo con el buscador.'))
+      .catch((err) => setNotice(getErrorMessage(err, 'No pudimos traer el producto. Buscalo con el buscador.')))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nuevo, producto])
 
@@ -99,12 +104,24 @@ export function StockInPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const finish = () => {
-    if (lines.length === 0 || stockIn.isPending) return
+  const send = () => {
     stockIn.mutate(
       { items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) },
-      { onSuccess: () => discard() },
+      {
+        // El borrador se borra solo con éxito confirmado (o al cancelar).
+        onSuccess: () => {
+          discard()
+          setUnconfirmed(false)
+        },
+        onError: (err) => isUnconfirmed(err) && setUnconfirmed(true),
+      },
     )
+  }
+
+  const finish = () => {
+    if (lines.length === 0 || stockIn.isPending) return
+    if (unconfirmed) setAskRepeat(true)
+    else send()
   }
 
   const summary = {
@@ -113,7 +130,7 @@ export function StockInPage() {
     units: totalUnits(lines),
     confirmed,
     saving: stockIn.isPending,
-    saveFailed: stockIn.isError,
+    error: stockIn.isError ? getErrorMessage(stockIn.error) : null,
     onFinish: finish,
     onCancel: () => (lines.length ? setCancelAsk(true) : navigate('/')),
   }
@@ -213,6 +230,19 @@ export function StockInPage() {
             setLeaving(true)
           }}
           onCancel={() => setCancelAsk(false)}
+        />
+      )}
+      {askRepeat && (
+        <ConfirmDialog
+          title="¿Registrar de nuevo?"
+          description="Es posible que el ingreso anterior ya se haya registrado. Si lo registrás otra vez, el stock puede sumarse dos veces."
+          confirmLabel="Registrar igual"
+          cancelLabel="Revisar primero"
+          onConfirm={() => {
+            setAskRepeat(false)
+            send()
+          }}
+          onCancel={() => setAskRepeat(false)}
         />
       )}
       {guard.blocked && (

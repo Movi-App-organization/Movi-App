@@ -1,6 +1,5 @@
 import { apiFetch } from '../lib/api'
-import { ApiNotConnectedError } from '../lib/errors'
-import type { StockInPayload, StockMovementResult, StockOutPayload, VariantResult } from '../types/stock'
+import type { StockInPayload, StockItemPayload, StockMovementResult, StockOutPayload, VariantResult } from '../types/stock'
 
 export const VARIANT_SEARCH_LIMIT = 20
 
@@ -13,14 +12,31 @@ export async function searchVariants(q: string): Promise<VariantResult[]> {
   return rows.map((r) => ({ variantId: r.variantId, productName: r.productName, label: r.label, code: r.code, stock: r.stock }))
 }
 
-export async function createStockIn(payload: StockInPayload): Promise<StockMovementResult> {
-  // TODO(api): POST /movements/stock-in
-  void payload
-  throw new ApiNotConnectedError('POST /movements/stock-in')
+type RawStockMovement = { id: number; ref: string; createdAt: string; units: number }
+
+/** La API devuelve el movimiento completo; la pantalla solo usa estos cuatro datos. */
+export function mapStockMovement(raw: RawStockMovement): StockMovementResult {
+  return { id: raw.id, ref: raw.ref, createdAt: raw.createdAt, units: raw.units }
 }
 
+// variantId puede venir como string del borrador guardado; la API exige número.
+const toApiItems = (items: StockItemPayload[]) =>
+  items.map((i) => ({ variantId: Number(i.variantId), quantity: i.quantity }))
+
+/** 201: ingreso registrado. Roles: admin y vendedor. Sin `reason` (la API lo acepta, el diseño no lo pide). */
+export async function createStockIn(payload: StockInPayload): Promise<StockMovementResult> {
+  const raw = await apiFetch<RawStockMovement>('/movements/stock-in', {
+    method: 'POST',
+    body: { items: toApiItems(payload.items) },
+  })
+  return mapStockMovement(raw)
+}
+
+/** 201: egreso registrado. Solo admin. 409 INSUFFICIENT_STOCK si no alcanza (details con el disponible). */
 export async function createStockOut(payload: StockOutPayload): Promise<StockMovementResult> {
-  // TODO(api): POST /movements/stock-out (409 si no alcanza el stock)
-  void payload
-  throw new ApiNotConnectedError('POST /movements/stock-out')
+  const raw = await apiFetch<RawStockMovement>('/movements/stock-out', {
+    method: 'POST',
+    body: { reason: payload.reason, items: toApiItems(payload.items) },
+  })
+  return mapStockMovement(raw)
 }

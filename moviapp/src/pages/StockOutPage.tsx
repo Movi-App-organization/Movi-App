@@ -14,13 +14,16 @@ import {
   parseOutDraft,
 } from '../features/stock/egreso/stockOut'
 import type { OutDraft } from '../features/stock/egreso/stockOut'
-import { addOrIncrement, removeLine, setQuantity, sameVariant, totalUnits } from '../features/stock/shared/stockLines'
+import { addOrIncrement, applyAvailable, removeLine, setQuantity, totalUnits } from '../features/stock/shared/stockLines'
 import { VariantSearch } from '../features/stock/shared/VariantSearch'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { readInsufficientStock } from '../lib/apiErrors'
+import { getErrorMessage } from '../lib/errorMessage'
+import { isUnconfirmed } from '../lib/saveFeedback'
 import { useStockDraft } from '../hooks/useStockDraft'
 import { useStockOut } from '../hooks/useStockIn'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
+import type { Reason } from '../features/stock/egreso/stockOut'
 import type { StockLine, VariantResult } from '../types/stock'
 
 export function StockOutPage() {
@@ -31,6 +34,9 @@ export function StockOutPage() {
   const confirmed = stockOut.data
   const [lastAdded, setLastAdded] = useState<string | null>(null)
   const [stockChanged, setStockChanged] = useState(false)
+  // Un intento se cortó sin respuesta: pudo registrarse. El próximo intento pide confirmación.
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [askRepeat, setAskRepeat] = useState(false)
 
   const lines = draft.items
   const setLines = (fn: (l: StockLine[]) => StockLine[]) => setDraft((d) => ({ ...d, items: fn(d.items) }))
@@ -44,30 +50,35 @@ export function StockOutPage() {
   }, [])
 
   const block = blockReason(draft)
-  const confirm = () => {
-    if (block || stockOut.isPending || !draft.reason) return
+  const send = () => {
     setStockChanged(false)
     stockOut.mutate(
       {
-        reason: buildReason(draft.reason, draft.detail),
+        reason: buildReason(draft.reason as Reason, draft.detail),
         items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
       },
       {
-        onSuccess: () => discard(),
+        // El borrador se borra solo con éxito confirmado (o al cancelar).
+        onSuccess: () => {
+          discard()
+          setUnconfirmed(false)
+        },
         onError: (err) => {
-          // 409: no alcanza el stock. Se marca la fila afectada con el disponible actualizado.
+          if (isUnconfirmed(err)) setUnconfirmed(true)
+          // 409: no alcanza el stock. Se corrige el disponible de las filas afectadas; la lista queda.
           const conflicts = readInsufficientStock(err)
           if (conflicts.length === 0) return
           setStockChanged(true)
-          setLines((cur) =>
-            cur.map((l) => {
-              const c = conflicts.find((x) => sameVariant(x.variantId, l.variantId))
-              return c ? { ...l, stock: c.available } : l
-            }),
-          )
+          setLines((cur) => applyAvailable(cur, conflicts))
         },
       },
     )
+  }
+
+  const confirm = () => {
+    if (block || stockOut.isPending || !draft.reason) return
+    if (unconfirmed) setAskRepeat(true)
+    else send()
   }
 
   const summary = {
@@ -76,9 +87,14 @@ export function StockOutPage() {
     block,
     confirmed,
     saving: stockOut.isPending,
-    failure: (stockOut.isError ? (stockChanged ? 'stock' : 'generic') : 'none') as 'none' | 'generic' | 'stock',
+    failure: (stockOut.isError ? (stockChanged ? 'stock' : 'error') : 'none') as 'none' | 'error' | 'stock',
+    errorMessage: stockOut.isError ? getErrorMessage(stockOut.error) : '',
     onConfirm: confirm,
-    onCancel: () => navigate('/'),
+    onCancel: () => {
+      // Con productos en la lista, el guard de salida pregunta y borra. Sin lista, se borra acá.
+      if (lines.length === 0) discard()
+      navigate('/')
+    },
   }
 
   const search = confirmed ? null : (
@@ -145,6 +161,19 @@ export function StockOutPage() {
       </div>
       {!desktop && <EgresoFooter {...summary} />}
 
+      {askRepeat && (
+        <ConfirmDialog
+          title="¿Registrar de nuevo?"
+          description="Es posible que el egreso anterior ya se haya registrado. Si lo registrás otra vez, el stock puede descontarse dos veces."
+          confirmLabel="Registrar igual"
+          cancelLabel="Revisar primero"
+          onConfirm={() => {
+            setAskRepeat(false)
+            send()
+          }}
+          onCancel={() => setAskRepeat(false)}
+        />
+      )}
       {guard.blocked && (
         <ConfirmDialog
           title="¿Salir sin confirmar?"
