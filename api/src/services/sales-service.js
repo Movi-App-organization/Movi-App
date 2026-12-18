@@ -150,6 +150,15 @@ export async function createSaleWithConn(conn, businessId, userId, body, { disco
   assertSellable(variantIds, variantsById);
 
   const { lines, discount, total } = calculateTotals(items, variantsById, body.discount, discountFromSubtotal);
+
+  // Va antes de los cobros y de cualquier INSERT: si el precio cambió, no se guarda nada.
+  if (body.expectedTotal !== undefined && toCents(body.expectedTotal) !== total) {
+    throw AppError.conflict('El total de la venta cambió', 'TOTAL_CHANGED', {
+      total: fromCents(total),
+      items: lines.map(({ variantId, unitPrice }) => ({ variantId, unitPrice })),
+    });
+  }
+
   const paid = payments.reduce((sum, payment) => sum + toCents(payment.amount), 0);
   if (paid > total) {
     throw AppError.badRequest('Los cobros superan el total de la venta', 'PAYMENTS_EXCEED_TOTAL', {

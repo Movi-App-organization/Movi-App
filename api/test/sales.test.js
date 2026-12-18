@@ -252,6 +252,116 @@ describe('ventas', () => {
     await assertRejected(context, saleBody([{ variantId: other.first.id, quantity: 1 }]), 422, 'INVALID_REFERENCE');
   });
 
+  it('expectedTotal correcto: 201, con descuento de línea y global', async () => {
+    const { business, first, second } = await setup();
+
+    const sale = await createSale(
+      business,
+      [
+        { variantId: first.id, quantity: 3, discount: '50.00' },
+        { variantId: second.id, quantity: 1 },
+      ],
+      { discount: '25', expectedTotal: 325 },
+    );
+
+    assert.equal(sale.total, '325.00');
+  });
+
+  it('expectedTotal en total 0: 201 y queda pagada', async () => {
+    const { business, first } = await setup();
+
+    const sale = await createSale(business, [{ variantId: first.id, quantity: 1 }], {
+      discount: '100',
+      expectedTotal: '0',
+    });
+
+    assert.equal(sale.total, '0.00');
+    assert.equal(sale.paymentStatus, 'paid');
+  });
+
+  it('precio cambiado: 409 TOTAL_CHANGED con el total y los precios nuevos, sin guardar nada', async () => {
+    const context = await setup();
+    const { business, product, first, second } = context;
+    // El front armó el pedido con precio 100; mientras tanto la variante pasó a 120.
+    await editProduct(business, product.id, {
+      variants: { update: [{ id: first.id, price: '120.00' }] },
+    });
+
+    const error = await assertRejected(
+      context,
+      saleBody(
+        [
+          { variantId: first.id, quantity: 2 },
+          { variantId: second.id, quantity: 1 },
+        ],
+        { expectedTotal: 300, payments: [{ method: 'cash', amount: '300' }] },
+      ),
+      409,
+      'TOTAL_CHANGED',
+    );
+
+    assert.equal(error.details.total, '340.00');
+    assert.deepEqual(error.details.items, [
+      { variantId: first.id, unitPrice: '120.00' },
+      { variantId: second.id, unitPrice: '100.00' },
+    ]);
+  });
+
+  it('TOTAL_CHANGED se controla antes que los cobros', async () => {
+    const context = await setup();
+    const { first } = context;
+
+    // Cobro de 500 > total real 100: sin expectedTotal sería 400 PAYMENTS_EXCEED_TOTAL.
+    await assertRejected(
+      context,
+      saleBody([{ variantId: first.id, quantity: 1 }], { expectedTotal: 90, payments: [{ method: 'cash', amount: '500' }] }),
+      409,
+      'TOTAL_CHANGED',
+    );
+  });
+
+  it('sin expectedTotal la venta se comporta como antes', async () => {
+    const { business, first } = await setup();
+
+    const sale = await createSale(business, [{ variantId: first.id, quantity: 1 }]);
+
+    assert.equal(sale.total, '100.00');
+  });
+
+  it('expectedTotal con centavos o negativo: 400', async () => {
+    const context = await setup();
+    const { first } = context;
+    const items = [{ variantId: first.id, quantity: 1 }];
+
+    await assertRejected(context, saleBody(items, { expectedTotal: '100.50' }), 400, 'VALIDATION_ERROR');
+    await assertRejected(context, saleBody(items, { expectedTotal: -5 }), 400, 'VALIDATION_ERROR');
+  });
+
+  it('un seller también recibe TOTAL_CHANGED y sin token es 401', async () => {
+    const { business, first } = await setup();
+
+    const res = await sell(business.seller, saleBody([{ variantId: first.id, quantity: 1 }], { expectedTotal: 1 }));
+    const anonymous = await request({ token: 'x' }, 'POST', '/sales', saleBody([{ variantId: first.id, quantity: 1 }]));
+
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error.code, 'TOTAL_CHANGED');
+    assert.equal(anonymous.status, 401);
+  });
+
+  it('expectedTotal con una variante de otro negocio: 422 y el stock del otro no cambia', async () => {
+    const { business } = await setup();
+    const other = await setup();
+
+    const res = await sell(
+      business.admin,
+      saleBody([{ variantId: other.first.id, quantity: 1 }], { expectedTotal: 100 }),
+    );
+
+    assert.equal(res.status, 422);
+    assert.equal(res.body.error.code, 'INVALID_REFERENCE');
+    assert.deepEqual(stocks(await getProduct(other.business, other.product.id)), [10, 10]);
+  });
+
   it('un seller puede vender', async () => {
     const { business, first } = await setup();
 

@@ -19,6 +19,8 @@ export const createSaleSchema = z
   .object({
     items: z.array(saleItemSchema).min(1).max(200),
     discount: amountSchema.optional(),
+    // Total que vio la persona en pantalla; si no coincide con el calculado, 409 TOTAL_CHANGED.
+    expectedTotal: amountSchema.optional(),
     payments: z.array(paymentSchema).max(20).default([]),
     delivered: z.boolean().default(true),
     customerName: z.string().trim().min(1).max(100),
