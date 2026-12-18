@@ -27,3 +27,6 @@ export const RETURN_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);
 
 // Listar los usuarios del negocio (para el filtro del historial).
 export const USER_ROLES = Object.freeze([ROLES.ADMIN]);
+
+// Inicio: lo ven los dos roles.
+export const DASHBOARD_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);
