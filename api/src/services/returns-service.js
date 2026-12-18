@@ -43,26 +43,48 @@ function assertSettled(sale) {
   }
 }
 
-// Por variante: cuánto se vendió, su precio de lista y cuánto se acredita por unidad.
+// Por variante: cuánto se vendió y sus capas (una por línea de la venta, en orden): cantidad, precio
+// de lista y crédito por unidad. Una variante puede tener varias líneas (reemplazo partido por precio).
 export function buildSoldLines(saleItems, totalCents) {
   const lineTotals = saleItems.map((item) => toCents(item.unitPrice) * item.quantity - toCents(item.discount));
   const subtotalCents = lineTotals.reduce((sum, cents) => sum + cents, 0);
 
-  return new Map(
-    saleItems.map((item, index) => [
-      item.variantId,
-      {
-        sold: item.quantity,
-        listUnitCents: toCents(item.unitPrice),
-        unitCreditCents: creditPerUnit({
-          lineTotalCents: lineTotals[index],
-          quantity: item.quantity,
-          subtotalCents,
-          totalCents,
-        }),
-      },
-    ]),
-  );
+  const lines = new Map();
+  saleItems.forEach((item, index) => {
+    const layer = {
+      quantity: item.quantity,
+      listUnitCents: toCents(item.unitPrice),
+      unitCreditCents: creditPerUnit({
+        lineTotalCents: lineTotals[index],
+        quantity: item.quantity,
+        subtotalCents,
+        totalCents,
+      }),
+    };
+    const line = lines.get(item.variantId) ?? { sold: 0, layers: [] };
+    line.sold += item.quantity;
+    line.layers.push(layer);
+    lines.set(item.variantId, line);
+  });
+  return lines;
+}
+
+// Tramos de `quantity` unidades de una variante, saltando las `offset` ya devueltas. Las unidades se
+// consumen en el orden de las líneas de la venta; cada tramo tiene su precio de lista y su crédito.
+export function unitSegments(line, offset, quantity) {
+  let skip = offset;
+  let left = quantity;
+  const segments = [];
+  for (const layer of line.layers) {
+    const available = Math.max(0, layer.quantity - skip);
+    skip = Math.max(0, skip - layer.quantity);
+    const used = Math.min(left, available);
+    if (used > 0) {
+      segments.push({ quantity: used, listUnitCents: layer.listUnitCents, unitCreditCents: layer.unitCreditCents });
+    }
+    left -= used;
+  }
+  return segments;
 }
 
 export function validateReturnItems(items, soldLines, returnedByVariant) {
@@ -116,10 +138,23 @@ export async function createReturn(businessId, userId, saleId, body) {
       const soldLines = buildSoldLines(saleItems, toCents(sale.total));
       validateReturnItems(items, soldLines, returnedByVariant);
 
-      const creditLines = items.map((item) => ({
-        ...item,
-        unitCreditCents: soldLines.get(item.variantId).unitCreditCents,
-      }));
+      // Sanas y dañadas de la misma variante consumen unidades seguidas, después de lo ya devuelto.
+      // Una fila por tramo: si las unidades abarcan dos líneas con distinto precio, se guardan por separado.
+      const takenByVariant = new Map(returnedByVariant);
+      const creditLines = [];
+      const priceOverrides = new Map();
+      let listReturned = 0;
+      for (const item of items) {
+        const offset = takenByVariant.get(item.variantId) ?? 0;
+        takenByVariant.set(item.variantId, offset + item.quantity);
+        for (const segment of unitSegments(soldLines.get(item.variantId), offset, item.quantity)) {
+          creditLines.push({ ...item, quantity: segment.quantity, unitCreditCents: segment.unitCreditCents });
+          listReturned += segment.listUnitCents * segment.quantity;
+          const tramos = priceOverrides.get(item.variantId) ?? [];
+          tramos.push({ cents: segment.listUnitCents, quantity: segment.quantity });
+          priceOverrides.set(item.variantId, tramos);
+        }
+      }
       const credit = creditLines.reduce((sum, line) => sum + line.unitCreditCents * line.quantity, 0);
 
       // Valida antes de escribir lo que ya se puede saber; en un reintegro, el monto es todo el crédito.
@@ -166,8 +201,6 @@ export async function createReturn(businessId, userId, saleId, body) {
 
       if (resolution === RETURN_RESOLUTION.EXCHANGE) {
         const applyOriginalDiscount = exchange.applyOriginalDiscount === true;
-        // Precio de lista de lo devuelto (dañadas incluidas, como el crédito).
-        const listReturned = creditLines.reduce((sum, line) => sum + soldLines.get(line.variantId).listUnitCents * line.quantity, 0);
         // neto = reemplazo (con el descuento heredado de lo devuelto, si se pidió).
         // a cobrar = max(0, neto − crédito); a reintegrar = max(0, crédito − neto).
         // La venta de reemplazo queda con total = a cobrar: su descuento es todo lo que no se cobra.
@@ -184,6 +217,8 @@ export async function createReturn(businessId, userId, saleId, body) {
             notes: `Cambio — devolución ${returnNumber(returnId)} de la venta ${saleNumber(saleId)}`,
           },
           {
+            // Misma variante que se devuelve: hasta lo devuelto va al precio de lista de la venta original.
+            priceOverrides,
             discountFromSubtotal: (subtotalCents) => {
               const net = applyOriginalDiscount
                 ? replacementNetCents({

@@ -46,11 +46,32 @@ function assertFits(cents) {
 }
 
 // Todo en centavos enteros. subtotal = suma de las líneas ya con su descuento.
-function calculateTotals(items, variantsById, globalDiscount = '0', discountFromSubtotal) {
-  let subtotal = 0;
+// `priceOverrides` (solo lo pasa createReturn): Map variantId → tramos [{ cents, quantity }], en orden.
+// Las unidades de esa variante cubiertas por los tramos van a su precio; el resto, al precio de hoy,
+// en otra línea. Cada línea guarda un solo unitPrice.
+function splitByOverride(item, variantsById, remaining) {
+  const { price } = variantsById.get(item.variantId);
+  const tramos = remaining.get(item.variantId) ?? [];
+  const parts = [];
+  let left = item.quantity;
+  while (left > 0 && tramos.length > 0) {
+    const tramo = tramos[0];
+    const used = Math.min(left, tramo.quantity);
+    parts.push({ ...item, quantity: used, unitPrice: fromCents(tramo.cents) });
+    left -= used;
+    tramo.quantity -= used;
+    if (tramo.quantity === 0) tramos.shift();
+  }
+  if (left > 0) parts.push({ ...item, quantity: left, unitPrice: price });
+  return parts;
+}
 
-  const lines = items.map((item) => {
-    const { price } = variantsById.get(item.variantId);
+function calculateTotals(items, variantsById, globalDiscount = '0', discountFromSubtotal, priceOverrides) {
+  let subtotal = 0;
+  const remaining = new Map([...(priceOverrides ?? [])].map(([id, tramos]) => [id, tramos.map((t) => ({ ...t }))]));
+
+  const lines = items.flatMap((item) => splitByOverride(item, variantsById, remaining)).map((item) => {
+    const price = item.unitPrice;
     const gross = toCents(price) * item.quantity;
     assertFits(gross);
 
@@ -96,7 +117,11 @@ export async function hydrateSale(businessId, id, conn = pool) {
   }));
 
   let subtotal = 0;
+  // Una variante puede tener dos líneas (reemplazo partido): lo devuelto se reparte en orden, sin repetirse.
+  const pendingReturned = new Map(returnedByVariant);
   const items = movement.items.map((item) => {
+    const returnedHere = Math.min(item.quantity, pendingReturned.get(item.variantId) ?? 0);
+    pendingReturned.set(item.variantId, (pendingReturned.get(item.variantId) ?? 0) - returnedHere);
     const lineTotal = toCents(item.unitPrice) * item.quantity - toCents(item.discount);
     subtotal += lineTotal;
     return {
@@ -108,7 +133,7 @@ export async function hydrateSale(businessId, id, conn = pool) {
       unitPrice: item.unitPrice,
       discount: item.discount,
       lineTotal: fromCents(lineTotal),
-      returnedQuantity: returnedByVariant.get(item.variantId) ?? 0,
+      returnedQuantity: returnedHere,
     };
   });
 
@@ -140,7 +165,7 @@ export async function create(businessId, userId, body) {
 
 // Crea la venta dentro de una transacción ya abierta (`conn`). `discountFromSubtotal(subtotalCents)`
 // reemplaza a body.discount cuando el descuento depende del subtotal calculado (cambios).
-export async function createSaleWithConn(conn, businessId, userId, body, { discountFromSubtotal } = {}) {
+export async function createSaleWithConn(conn, businessId, userId, body, { discountFromSubtotal, priceOverrides } = {}) {
   const { items, payments, delivered, customerName, customerPhone, notes } = body;
 
   // Bloquea las variantes antes de insertar nada: el precio y el stock no cambian hasta el commit.
@@ -149,7 +174,7 @@ export async function createSaleWithConn(conn, businessId, userId, body, { disco
   const variantsById = new Map(variants.map((variant) => [variant.id, variant]));
   assertSellable(variantIds, variantsById);
 
-  const { lines, discount, total } = calculateTotals(items, variantsById, body.discount, discountFromSubtotal);
+  const { lines, discount, total } = calculateTotals(items, variantsById, body.discount, discountFromSubtotal, priceOverrides);
 
   // Va antes de los cobros y de cualquier INSERT: si el precio cambió, no se guarda nada.
   if (body.expectedTotal !== undefined && toCents(body.expectedTotal) !== total) {
