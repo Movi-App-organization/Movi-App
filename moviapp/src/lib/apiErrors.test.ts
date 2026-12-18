@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, NetworkError, TimeoutError } from './api'
-import { readInsufficientStock } from './apiErrors'
+import { readInsufficientStock, readTotalChanged } from './apiErrors'
 import {
   FORBIDDEN_MESSAGE,
   getErrorMessage,
@@ -52,5 +52,25 @@ describe('getErrorMessage', () => {
   it('login sin red nunca dice "No pudimos confirmar si se guardó"', () => {
     expect(getLoginErrorMessage(new NetworkError(true))).toBe('No hay conexión. Intentá de nuevo')
     expect(getLoginErrorMessage(err(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas'))).toBe('Credenciales inválidas')
+  })
+})
+
+describe('readTotalChanged', () => {
+  const details = { total: '340.00', items: [{ variantId: 4, unitPrice: '120.00' }, { variantId: 5, unitPrice: '100.00' }] }
+  it('lee code TOTAL_CHANGED: total y precios en pesos enteros', () => {
+    expect(readTotalChanged(err(409, 'TOTAL_CHANGED', 'x', details))).toEqual({
+      total: 340,
+      prices: [{ variantId: 4, unitPrice: 120 }, { variantId: 5, unitPrice: 100 }],
+    })
+  })
+  it('ignora otros códigos y otros status', () => {
+    expect(readTotalChanged(err(409, 'INSUFFICIENT_STOCK', 'x', details))).toBeNull()
+    expect(readTotalChanged(err(400, 'TOTAL_CHANGED', 'x', details))).toBeNull()
+    expect(readTotalChanged(new Error('x'))).toBeNull()
+  })
+  it('details mal formado o con centavos: null (no se inventan precios)', () => {
+    expect(readTotalChanged(err(409, 'TOTAL_CHANGED', 'x'))).toBeNull()
+    expect(readTotalChanged(err(409, 'TOTAL_CHANGED', 'x', { total: '10.00', items: [{ unitPrice: '1.00' }] }))).toBeNull()
+    expect(readTotalChanged(err(409, 'TOTAL_CHANGED', 'x', { total: '10.50', items: [] }))).toBeNull()
   })
 })

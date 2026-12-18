@@ -23,7 +23,8 @@ export function DoneModal({
   title: string
   subtitle: ReactNode
   badge?: ReactNode
-  historyId: string | number
+  /** Sin id no se muestra "Ver en historial". */
+  historyId?: string | number
   newLabel: string
   onNew: () => void
   children: ReactNode
@@ -45,12 +46,14 @@ export function DoneModal({
           <Button size="lg" className="md:h-10 md:flex-1" onClick={onNew} data-autofocus="">
             {newLabel}
           </Button>
-          <Link
-            to={`/movimientos/${historyId}`}
-            className="inline-flex h-12 items-center justify-center rounded-control border border-border bg-surface px-4 text-body font-medium text-text transition-colors duration-fast hover:bg-ink-50 md:h-10 md:flex-1"
-          >
-            Ver en historial
-          </Link>
+          {historyId !== undefined && (
+            <Link
+              to={`/movimientos/${historyId}`}
+              className="inline-flex h-12 items-center justify-center rounded-control border border-border bg-surface px-4 text-body font-medium text-text transition-colors duration-fast hover:bg-ink-50 md:h-10 md:flex-1"
+            >
+              Ver en historial
+            </Link>
+          )}
         </div>
       </div>
     </DialogShell>

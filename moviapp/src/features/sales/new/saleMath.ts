@@ -111,6 +111,14 @@ export function addSaleLine(lines: SaleLine[], v: SaleVariant): SaleLine[] {
   )
 }
 
+/** Pone los precios que informó la API (`TOTAL_CHANGED`). No toca cantidades ni descuentos. */
+export function applyPrices(lines: SaleLine[], prices: { variantId: string | number; unitPrice: number }[]): SaleLine[] {
+  return lines.map((l) => {
+    const p = prices.find((x) => String(x.variantId) === String(l.variantId))
+    return p ? { ...l, price: p.unitPrice } : l
+  })
+}
+
 export const isOverStock = (l: SaleLine) => l.quantity > l.stock
 
 /** "Remera básica · M · Negro" (producto + variante si la tiene). */

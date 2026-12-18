@@ -1,8 +1,7 @@
 import { Check } from 'lucide-react'
 import { Button } from '../../../components/ui/Button'
-import { SAVE_ERROR_MESSAGE } from '../../../lib/errors'
 
-export type Failure = 'none' | 'generic' | 'stock'
+export type Failure = 'none' | 'generic' | 'stock' | 'total'
 export type Block = { text: string; danger: boolean } | null
 
 /** Etiqueta naranja previa ("Queda pendiente"), Confirmar (con ayuda si falta algo) y atajos. */
@@ -10,6 +9,7 @@ export function ConfirmPanel({
   pendingLabel,
   block,
   failure,
+  message,
   saving,
   desktop,
   onConfirm,
@@ -17,6 +17,8 @@ export function ConfirmPanel({
   pendingLabel: string | null
   block: Block
   failure: Failure
+  /** Texto de los errores `generic` y `total`. */
+  message: string
   saving: boolean
   desktop: boolean
   onConfirm: () => void
@@ -31,7 +33,7 @@ export function ConfirmPanel({
       )}
       {failure !== 'none' && (
         <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-[13px] font-medium text-danger-700">
-          {failure === 'stock' ? 'El stock cambió y no alcanza. Revisá las filas marcadas en rojo.' : SAVE_ERROR_MESSAGE}
+          {failure === 'stock' ? 'El stock cambió y no alcanza. Revisá las filas marcadas en rojo.' : message}
         </p>
       )}
       <Button

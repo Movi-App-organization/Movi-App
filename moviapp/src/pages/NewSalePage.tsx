@@ -7,7 +7,9 @@ import { useAuth } from '../auth/useAuth'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Reveal } from '../components/ui/Reveal'
-import { readInsufficientStock } from '../lib/apiErrors'
+import { readInsufficientStock, readTotalChanged } from '../lib/apiErrors'
+import { getErrorMessage } from '../lib/errorMessage'
+import { isUnconfirmed } from '../lib/saveFeedback'
 import { ConfirmPanel } from '../features/sales/new/ConfirmPanel'
 import type { Block, Failure } from '../features/sales/new/ConfirmPanel'
 import { CustomerDelivery } from '../features/sales/new/CustomerDelivery'
@@ -19,13 +21,13 @@ import type { SaleDraft } from '../features/sales/new/saleDraft'
 import { SaleItems } from '../features/sales/new/SaleItems'
 import {
   addSaleLine,
+  applyPrices,
   computePayment,
   computeTotals,
   customerSchema,
   isOverStock,
   lineName,
   normalizePhone,
-  lineNet,
 } from '../features/sales/new/saleMath'
 import type { CustomerForm } from '../features/sales/new/saleMath'
 import { SaleSearch } from '../features/sales/new/SaleSearch'
@@ -35,7 +37,7 @@ import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useStockDraft } from '../hooks/useStockDraft'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
 import type { Discount, SaleReceipt, SaleVariant } from '../types/sales'
-import { formatShortDateTime } from '../utils/format'
+import { formatMoney, formatShortDateTime } from '../utils/format'
 import { getPendingLabel } from '../utils/sales'
 
 
@@ -52,6 +54,11 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
   const [lastAdded, setLastAdded] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [stockChanged, setStockChanged] = useState(false)
+  // Cambió el precio de algún producto mientras se armaba la venta (409 TOTAL_CHANGED).
+  const [priceChanged, setPriceChanged] = useState(false)
+  // Un intento se cortó sin respuesta: pudo registrarse. El próximo intento pide confirmación.
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [askRepeat, setAskRepeat] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [startedAt] = useState(() => new Date())
@@ -123,33 +130,35 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
   const doConfirm = (values: CustomerForm) => {
     const name = values.name.trim()
     setStockChanged(false)
+    setPriceChanged(false)
     createSale.mutate(
       {
-        items: lines.map((l) => ({
-          variantId: l.variantId,
-          quantity: l.quantity,
-          discountType: l.discount.type,
-          discountValue: l.discount.value,
-        })),
-        generalDiscount: general,
+        lines,
+        general,
         customer: { name, phone: normalizePhone(values.phone) },
         deliveryStatus: delivery,
         payments: payments.filter((p) => p.amount > 0).map((p) => ({ method: p.method, amount: p.amount })),
       },
       {
-        onSuccess: (result) => {
-          setReceipt({
-            result,
-            customerName: name,
-            pendingLabel,
-            lines: lines.map((l) => ({ name: lineName(l), quantity: l.quantity, total: lineNet(l) })),
-            paid: payment.paid,
-            total: totals.total,
-          })
+        // El borrador se borra solo con éxito confirmado (o al cancelar).
+        onSuccess: (done) => {
+          setUnconfirmed(false)
+          setReceipt(done)
           discard()
         },
         onError: (err) => {
-          // 409: no alcanza el stock. Se actualiza el disponible de la fila y se vuelve al pedido.
+          if (isUnconfirmed(err)) {
+            setUnconfirmed(true)
+            return
+          }
+          // 409 TOTAL_CHANGED: precios nuevos en las filas, cobros intactos; hay que confirmar otra vez.
+          const changed = readTotalChanged(err)
+          if (changed) {
+            setPriceChanged(true)
+            setDraft((d) => ({ ...d, items: applyPrices(d.items, changed.prices) }))
+            return
+          }
+          // 409 INSUFFICIENT_STOCK: se actualiza el disponible de la fila y se vuelve al pedido.
           const conflicts = readInsufficientStock(err)
           if (conflicts.length === 0) return
           setStockChanged(true)
@@ -171,7 +180,9 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
     if (createSale.isPending || receipt) return
     setAttempt((a) => a + 1)
     void handleSubmit((values) => {
-      if (!other) doConfirm(values)
+      if (other) return
+      if (unconfirmed) setAskRepeat(true)
+      else doConfirm(values)
     })()
   }
 
@@ -187,7 +198,12 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
 
   const askCancel = () => (isSaleEmpty(draft) ? setLeaving(true) : setCancelOpen(true))
 
-  const failure: Failure = createSale.isError ? (stockChanged ? 'stock' : 'generic') : 'none'
+  const failure: Failure = !createSale.isError ? 'none' : stockChanged ? 'stock' : priceChanged ? 'total' : 'generic'
+  const failureMessage =
+    priceChanged
+      ? // El total que se muestra es el de la pantalla con los precios nuevos (los % se recalculan sobre ellos).
+        `Cambió el precio de algún producto. El total nuevo es ${formatMoney(totals.total)}. Revisá los cobros y confirmá de nuevo.`
+      : getErrorMessage(createSale.error)
   const readOnly = createSale.isPending
 
   const setGeneral = (d: Discount) => patch({ general: d })
@@ -226,7 +242,7 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
     />
   )
   const confirmPanel = (
-    <ConfirmPanel pendingLabel={pendingLabel} block={block} failure={failure} saving={readOnly} desktop={desktop} onConfirm={attemptConfirm} />
+    <ConfirmPanel pendingLabel={pendingLabel} block={block} failure={failure} message={failureMessage} saving={readOnly} desktop={desktop} onConfirm={attemptConfirm} />
   )
 
   return (
@@ -352,6 +368,20 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
             setLeaving(true)
           }}
           onCancel={() => setCancelOpen(false)}
+        />
+      )}
+
+      {askRepeat && (
+        <ConfirmDialog
+          title="¿Registrar de nuevo?"
+          description="Es posible que la venta anterior ya se haya registrado. Si la registrás otra vez, el stock se descuenta dos veces."
+          confirmLabel="Registrar igual"
+          cancelLabel="Revisar primero"
+          onConfirm={() => {
+            setAskRepeat(false)
+            void handleSubmit((values) => doConfirm(values))()
+          }}
+          onCancel={() => setAskRepeat(false)}
         />
       )}
 

@@ -1,7 +1,7 @@
 import { apiFetch } from '../lib/api'
-import { ApiNotConnectedError } from '../lib/errors'
 import { parseApiMoney } from '../utils/money'
-import type { CreateSalePayload, SaleResult, SaleVariant } from '../types/sales'
+import { buildSaleBody, mapSaleReceipt } from './sales-mappers'
+import type { CreateSalePayload, SaleReceipt, SaleVariant } from '../types/sales'
 
 /** Variantes vendibles con stock y precio (en pesos). */
 export async function searchSellableVariants(q: string): Promise<SaleVariant[]> {
@@ -19,10 +19,8 @@ export async function searchSellableVariants(q: string): Promise<SaleVariant[]> 
   }))
 }
 
-export async function createSale(payload: CreateSalePayload): Promise<SaleResult> {
-  // TODO(api): POST /sales
-  //   409 INSUFFICIENT_STOCK: details = [{ variantId, available }] (misma forma que el egreso).
-  //   El servidor recalcula descuentos, total y payment_status; el front solo previsualiza.
-  void payload
-  throw new ApiNotConnectedError('POST /sales')
+/** 201: venta registrada. 409 INSUFFICIENT_STOCK (details con el disponible) o TOTAL_CHANGED (precio nuevo). */
+export async function createSale(payload: CreateSalePayload): Promise<SaleReceipt> {
+  const raw = await apiFetch<Parameters<typeof mapSaleReceipt>[0]>('/sales', { method: 'POST', body: buildSaleBody(payload) })
+  return mapSaleReceipt(raw)
 }

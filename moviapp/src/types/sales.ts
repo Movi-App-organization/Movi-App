@@ -23,9 +23,10 @@ export type PaymentRow = { id: string; method: PaymentMethod; amount: number }
 
 export type { DeliveryStatus, PaymentStatus }
 
+/** Lo que la pantalla arma; `services/sales-mappers.ts` lo convierte al formato de la API. */
 export type CreateSalePayload = {
-  items: { variantId: string | number; quantity: number; discountType: DiscountType; discountValue: number }[]
-  generalDiscount: Discount
+  lines: SaleLine[]
+  general: Discount
   customer: { name: string; phone: string }
   deliveryStatus: DeliveryStatus
   payments: { method: PaymentMethod; amount: number }[]
