@@ -59,11 +59,14 @@ const dateParam = (name) =>
 
 // Filtros que comparten el historial y la papelera.
 export const movementFiltersShape = {
-  type: z.enum(Object.values(MOVEMENT_TYPES)).optional(),
+  // `product` = alta y edición de producto; `pending` = venta activa sin cobrar completo o sin entregar.
+  type: z.enum([...Object.values(MOVEMENT_TYPES), 'product', 'pending']).optional(),
   from: dateParam('from'),
   to: dateParam('to'),
   userId: z.coerce.number().int().positive().optional(),
   variantId: z.coerce.number().int().positive().optional(),
+  productId: z.coerce.number().int().positive().optional(),
+  q: z.string().trim().min(1).max(100).optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
 };
@@ -77,6 +80,6 @@ export function checkDateRange(data, ctx) {
 export const movementsQuerySchema = z
   .object({
     ...movementFiltersShape,
-    status: z.enum(['active', 'voided']).default('active'),
+    status: z.enum(['active', 'voided', 'all']).default('active'),
   })
   .superRefine(checkDateRange);

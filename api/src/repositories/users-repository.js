@@ -48,3 +48,16 @@ export async function addMembership(userId, businessId, role, conn = pool) {
     [userId, businessId, role],
   );
 }
+
+// Usuarios del negocio (activos o no: pueden figurar en movimientos viejos), por nombre.
+export async function findByBusiness(businessId, conn = pool) {
+  const [rows] = await conn.query(
+    `SELECT u.id, u.name
+     FROM users u
+     JOIN user_businesses ub ON ub.user_id = u.id
+     WHERE ub.business_id = ?
+     ORDER BY u.name ASC, u.id ASC`,
+    [businessId],
+  );
+  return rows.map((row) => ({ id: row.id, name: row.name }));
+}

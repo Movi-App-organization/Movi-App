@@ -1,0 +1,191 @@
+import { AppError } from '../utils/AppError.js';
+import { toCents, fromCents } from '../utils/money.js';
+import { MOVEMENT_TYPES } from '../constants/enums.js';
+import { pool } from '../config/db.js';
+import * as movementsRepository from '../repositories/movements-repository.js';
+import * as variantsRepository from '../repositories/variants-repository.js';
+import * as productsRepository from '../repositories/products-repository.js';
+import * as categoriesRepository from '../repositories/categories-repository.js';
+import * as usersRepository from '../repositories/users-repository.js';
+import * as movementsService from './movements-service.js';
+import * as salesService from './sales-service.js';
+import * as returnsService from './returns-service.js';
+import { describeChanges, variantLabels } from './products-service.js';
+import { movementRef } from '../utils/refs.js';
+
+const refOf = (id) => ({ id, ref: movementRef(MOVEMENT_TYPES.SALE, id) });
+const returnRef = (id) => ({ id, ref: movementRef(MOVEMENT_TYPES.RETURN, id) });
+
+// Eventos del movimiento para que el front arme los textos: { kind, user, at, data }.
+// kind: created | payment | delivered | voided | restored. Del más viejo al más nuevo.
+// Los cobros anulados figuran como `payment` con data.status = 'voided'.
+function buildEvents(movement, sale) {
+  const events = [{ kind: 'created', user: movement.user, at: movement.createdAt, data: {} }];
+
+  for (const payment of sale?.payments ?? []) {
+    events.push({
+      kind: 'payment',
+      user: payment.user,
+      at: payment.createdAt,
+      data: { paymentId: payment.id, method: payment.method, amount: payment.amount, status: payment.status },
+    });
+  }
+  if (sale?.delivery?.status === 'delivered' && sale.delivery.at) {
+    events.push({ kind: 'delivered', user: sale.delivery.by ?? null, at: sale.delivery.at, data: {} });
+  }
+  for (const entry of movement.audit ?? []) {
+    events.push({
+      kind: entry.action === 'void' ? 'voided' : 'restored',
+      user: entry.by,
+      at: new Date(entry.at),
+      data: { reason: entry.reason ?? null },
+    });
+  }
+
+  // sort estable: a igual fecha (la base guarda segundos) se respeta el orden de armado.
+  return events.map((event, index) => ({ event, index })).sort((a, b) => a.event.at - b.event.at || a.index - b.index).map(({ event }) => event);
+}
+
+const lineName = (item) => item.productName;
+
+// Líneas de ingreso y egreso, con el stock antes y después guardado en details.stockChanges.
+function stockLines(movement) {
+  const changes = new Map((movement.details?.stockChanges ?? []).map((change) => [change.variantId, change]));
+  return movement.items.map((item) => ({
+    variantId: item.variantId,
+    name: lineName(item),
+    code: item.code,
+    values: item.values,
+    quantity: item.quantity,
+    unitCost: item.unitPrice,
+    stockBefore: changes.get(item.variantId)?.before ?? null,
+    stockAfter: changes.get(item.variantId)?.after ?? null,
+  }));
+}
+
+async function productBlock(businessId, productId, conn) {
+  const names = await productsRepository.findNamesByIds([productId], businessId, conn);
+  return { id: productId, name: names.get(productId) ?? null };
+}
+
+async function productCreateBlock(businessId, movement, conn) {
+  const details = movement.details ?? {};
+  const created = details.variants ?? [];
+  const product = await productBlock(businessId, details.productId, conn);
+
+  const categories = await categoriesRepository.findAllByBusiness(businessId, conn);
+  const category = categories.find((c) => c.id === details.categoryId)?.name ?? null;
+
+  const valueRows = await variantsRepository.findValuesByVariantIds(created.map((v) => v.variantId), businessId, conn);
+  const labels = variantLabels(valueRows);
+  const initial = new Map(movement.items.map((item) => [item.variantId, item.quantity]));
+
+  // "Talle (S, M) · Color (Negro)": atributos del producto con los valores usados.
+  const byAttribute = new Map();
+  for (const row of valueRows.sort((a, b) => a.attributeId - b.attributeId || a.attributeValueId - b.attributeValueId)) {
+    const entry = byAttribute.get(row.attributeId) ?? { name: row.attributeName, values: [] };
+    if (!entry.values.includes(row.value)) entry.values.push(row.value);
+    byAttribute.set(row.attributeId, entry);
+  }
+
+  return {
+    product,
+    category,
+    attributes: [...byAttribute.values()].map((a) => `${a.name} (${a.values.join(', ')})`).join(' · '),
+    variants: created.map((v) => ({
+      variantId: v.variantId,
+      name: product.name,
+      label: labels.get(v.variantId) ?? '',
+      code: v.code,
+      price: v.price,
+      initialStock: initial.get(v.variantId) ?? 0,
+    })),
+  };
+}
+
+async function productEditBlock(businessId, movement, conn) {
+  const details = movement.details ?? {};
+  const variantIds = [
+    ...(details.variantsUpdated ?? []).map((v) => v.variantId),
+    ...(details.stockChanges ?? []).map((v) => v.variantId),
+    ...(details.variantsAdded ?? []).map((v) => v.variantId),
+  ];
+  const labels = variantLabels(await variantsRepository.findValuesByVariantIds([...new Set(variantIds)], businessId, conn));
+  const categoryNames = new Map((await categoriesRepository.findAllByBusiness(businessId, conn)).map((c) => [c.id, c.name]));
+
+  return {
+    product: await productBlock(businessId, details.productId, conn),
+    changes: describeChanges(details, labels, categoryNames),
+  };
+}
+
+async function saleBlock(businessId, movement, conn) {
+  const sale = await salesService.hydrateSale(businessId, movement.id, conn);
+  const activeReturnIds = await movementsRepository.findActiveReturnIds(businessId, movement.id, conn);
+  const originIds = await movementsRepository.findExchangeReturnIds(businessId, movement.id, { activeOnly: true }, conn);
+
+  return {
+    sale,
+    activeReturns: activeReturnIds.map(returnRef),
+    originReturn: originIds[0] ? returnRef(originIds[0]) : null,
+  };
+}
+
+async function returnBlock(businessId, id, details, conn) {
+  const ret = await returnsService.hydrateReturn(businessId, id, conn);
+  const original = await salesService.hydrateSale(businessId, ret.sale.id, conn);
+  const refund = toCents(ret.refundAmount);
+  const charged = ret.exchangeSale ? toCents(ret.exchangeSale.total) : 0;
+  const diff = charged - refund;
+
+  return {
+    ...ret,
+    resolution: details?.resolution ?? (ret.exchangeSale ? 'exchange' : 'refund'),
+    sale: { ...refOf(ret.sale.id), customerName: original?.customerName ?? null },
+    // Con signo: positivo si se cobró, negativo si se reintegró.
+    difference: diff < 0 ? `-${fromCents(-diff)}` : fromCents(diff),
+  };
+}
+
+// GET /movements/:id. Aditivo: conserva lo que ya devolvía (details, audit, items, voided) y suma lo
+// que cada tipo necesita para la pantalla de detalle. Los textos los arma el front.
+export async function getDetail(businessId, id, conn = pool) {
+  const movement = await movementsService.hydrateMovement(businessId, id, conn);
+  if (!movement) throw AppError.notFound();
+
+  const membership = await usersRepository.findMembership(movement.user.id, businessId, conn);
+  const result = {
+    ...movement,
+    ref: movementRef(movement.type, movement.id),
+    user: { ...movement.user, role: membership?.role ?? null },
+  };
+
+  let sale = null;
+  switch (movement.type) {
+    case MOVEMENT_TYPES.SALE: {
+      const block = await saleBlock(businessId, movement, conn);
+      sale = block.sale;
+      Object.assign(result, block);
+      break;
+    }
+    case MOVEMENT_TYPES.RETURN: {
+      result.return = await returnBlock(businessId, movement.id, movement.details, conn);
+      break;
+    }
+    case MOVEMENT_TYPES.STOCK_IN:
+    case MOVEMENT_TYPES.STOCK_OUT:
+      result.lines = stockLines(movement);
+      break;
+    case MOVEMENT_TYPES.PRODUCT_CREATE:
+      Object.assign(result, await productCreateBlock(businessId, movement, conn));
+      break;
+    case MOVEMENT_TYPES.PRODUCT_EDIT:
+      Object.assign(result, await productEditBlock(businessId, movement, conn));
+      break;
+    default:
+      break;
+  }
+
+  result.events = buildEvents(movement, sale);
+  return result;
+}

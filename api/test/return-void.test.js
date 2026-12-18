@@ -227,7 +227,7 @@ describe('anulación y recuperación de devoluciones', () => {
 
     assertOk(await voidMovement(business.admin, ret.id));
 
-    const trash = assertOk(await request(business.seller, 'GET', '/movements/trash?type=return'));
+    const trash = assertOk(await request(business.admin, 'GET', '/movements/trash?type=return'));
     assert.deepEqual(trash.items.map((m) => m.id), [ret.id]);
     const history = assertOk(await request(business.admin, 'GET', '/movements?type=return'));
     assert.equal(history.items.length, 0);

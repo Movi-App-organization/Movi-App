@@ -632,7 +632,7 @@ export function monthRangeUtc(now = new Date()) {
 const HISTORY_LIMIT = 10;
 
 // Etiqueta de una variante sin el nombre del producto: "M · Negro" ("" si no tiene valores).
-function variantLabels(valueRows) {
+export function variantLabels(valueRows) {
   const byVariant = new Map();
   for (const row of valueRows) {
     const list = byVariant.get(row.variantId) ?? [];
@@ -652,7 +652,7 @@ function variantLabels(valueRows) {
 
 // Cambios de una edición, listos para que el front arme el texto: categoría con nombre y stock con
 // antes y después.
-function describeChanges(details, labels, categoryNames) {
+export function describeChanges(details, labels, categoryNames) {
   const changes = [];
   const info = details ?? {};
   const fields = info.changes ?? {};

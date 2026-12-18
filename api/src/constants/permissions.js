@@ -10,8 +10,8 @@ export const MOVEMENT_ROLES = Object.freeze({
 // Anular y recuperar es solo de admin, sea cual sea el tipo.
 export const VOID_ROLES = Object.freeze([ROLES.ADMIN]);
 
-// La papelera la pueden consultar ambos.
-export const TRASH_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);
+// La papelera es solo de admin (decisión 9).
+export const TRASH_ROLES = Object.freeze([ROLES.ADMIN]);
 
 // Vender, consultar ventas y entregarlas. Va aparte de MOVEMENT_ROLES porque las ventas tienen
 // sus propios endpoints.
@@ -24,3 +24,6 @@ export const PAYMENT_ROLES = Object.freeze({
 
 // Devolver y cambiar. Consultar una devolución también.
 export const RETURN_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);
+
+// Listar los usuarios del negocio (para el filtro del historial).
+export const USER_ROLES = Object.freeze([ROLES.ADMIN]);

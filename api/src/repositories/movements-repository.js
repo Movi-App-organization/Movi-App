@@ -1,4 +1,6 @@
 import { pool } from '../config/db.js';
+import { escapeLike } from '../utils/escapeLike.js';
+import { tokenize } from '../utils/search.js';
 
 const DETAILS_PRODUCT_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.productId')) AS UNSIGNED)";
 const DETAILS_EXCHANGE_SALE_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.exchangeSaleId')) AS UNSIGNED)";
@@ -191,11 +193,87 @@ export async function findItemsByMovementId(movementId, businessId, conn = pool)
   }));
 }
 
-export async function search(businessId, { type, status, fromUtc, toUtc, userId, variantId, page, limit }, conn = pool) {
-  const conditions = ['m.business_id = ?', 'm.status = ?'];
-  const params = [businessId, status];
+const LIKE_ESCAPE = "ESCAPE '\\\\'";
+const REF_RE = /^([vdiep])-?(\d{1,10})$/i;
+const REF_TYPES = {
+  v: ['sale'],
+  d: ['return'],
+  i: ['stock_in'],
+  e: ['stock_out'],
+  p: ['product_create', 'product_edit'],
+};
 
-  if (type) {
+// "LIKE" por inicio de palabra (igual que la búsqueda de productos): `col` empieza con el texto o lo
+// tiene después de un espacio. Mayúsculas y tildes las resuelve la collation de la base.
+function wordStart(column, escaped, params) {
+  params.push(`${escaped}%`, `% ${escaped}%`);
+  return `(${column} LIKE ? ${LIKE_ESCAPE} OR ${column} LIKE ? ${LIKE_ESCAPE})`;
+}
+
+// Una condición por palabra de `q` (todas tienen que cumplirse). Una palabra coincide con: la
+// referencia (V-0249, 249), el cliente, el nombre de un producto del movimiento, el prefijo de un
+// código, un valor de atributo o, en las anulaciones, el motivo.
+function queryConditions(q, conditions, params) {
+  for (const token of tokenize(q)) {
+    const escaped = escapeLike(token);
+    const parts = [];
+
+    const ref = REF_RE.exec(token);
+    if (ref) {
+      const types = REF_TYPES[ref[1].toLowerCase()];
+      parts.push(`(m.id = ? AND m.type IN (${types.map(() => '?').join(',')}))`);
+      params.push(Number(ref[2]), ...types);
+    } else if (/^\d{1,10}$/.test(token)) {
+      parts.push('m.id = ?');
+      params.push(Number(token));
+    }
+
+    parts.push(wordStart('s.customer_name', escaped, params));
+    parts.push(wordStart('m.void_reason', escaped, params));
+
+    const itemMatch = [wordStart('p.name', escaped, params), `v.code LIKE ? ${LIKE_ESCAPE}`];
+    params.push(`${escaped}%`);
+    itemMatch.push(
+      `EXISTS (SELECT 1 FROM variant_values vv
+               JOIN attribute_values av ON av.business_id = vv.business_id AND av.id = vv.attribute_value_id
+               WHERE vv.business_id = v.business_id AND vv.variant_id = v.id AND ${wordStart('av.value', escaped, params)})`,
+    );
+    parts.push(
+      `EXISTS (SELECT 1 FROM movement_items mi
+               JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
+               JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+               WHERE mi.business_id = m.business_id AND mi.movement_id = m.id AND (${itemMatch.join(' OR ')}))`,
+    );
+    // Alta y edición de producto: el producto está en details, no en los items.
+    parts.push(
+      `EXISTS (SELECT 1 FROM products dp
+               WHERE dp.business_id = m.business_id AND dp.id = ${DETAILS_PRODUCT_ID}
+                 AND ${wordStart('dp.name', escaped, params)})`,
+    );
+
+    conditions.push(`(${parts.join(' OR ')})`);
+  }
+}
+
+// Filtros del historial y de la papelera. `status`: active | voided | all.
+export async function search(
+  businessId,
+  { type, status, fromUtc, toUtc, userId, variantId, productId, q, page, limit },
+  conn = pool,
+) {
+  const conditions = ['m.business_id = ?'];
+  const params = [businessId];
+
+  if (status !== 'all') {
+    conditions.push('m.status = ?');
+    params.push(status);
+  }
+  if (type === 'product') {
+    conditions.push("m.type IN ('product_create', 'product_edit')");
+  } else if (type === 'pending') {
+    // Venta activa que no está pagada por completo o no se entregó (decisión 12).
+    conditions.push("m.type = 'sale' AND m.status = 'active' AND (s.payment_status <> 'paid' OR s.delivery_status <> 'delivered')");
+  } else if (type) {
     conditions.push('m.type = ?');
     params.push(type);
   }
@@ -223,37 +301,86 @@ export async function search(businessId, { type, status, fromUtc, toUtc, userId,
     );
     params.push(variantId, variantId);
   }
+  if (productId) {
+    // Los mismos movimientos que el historial del producto: su alta y ediciones (details) y todo
+    // movimiento con ítems de alguna de sus variantes.
+    conditions.push(
+      `(
+        ${DETAILS_PRODUCT_ID} = ?
+        OR EXISTS (
+          SELECT 1 FROM movement_items mi
+          JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
+          WHERE mi.business_id = m.business_id AND mi.movement_id = m.id AND v.product_id = ?
+        )
+      )`,
+    );
+    params.push(productId, productId);
+  }
+  if (q) queryConditions(q, conditions, params);
 
-  const whereClause = conditions.join(' AND ');
+  const from = `FROM movements m
+     JOIN users u ON u.id = m.user_id
+     LEFT JOIN users vb ON vb.id = m.voided_by
+     LEFT JOIN sales s ON s.business_id = m.business_id AND s.movement_id = m.id
+     WHERE ${conditions.join(' AND ')}`;
 
-  const [countRows] = await conn.query(`SELECT COUNT(*) AS total FROM movements m WHERE ${whereClause}`, params);
-  const total = countRows[0].total;
+  const [countRows] = await conn.query(`SELECT COUNT(*) AS total ${from}`, params);
 
   const offset = (page - 1) * limit;
   const [rows] = await conn.query(
-    `SELECT m.id, m.type, m.status, m.reason, m.created_at, m.user_id, u.name AS user_name,
-            m.voided_at, m.voided_by, vb.name AS voided_by_name, m.void_reason
-     FROM movements m
-     JOIN users u ON u.id = m.user_id
-     LEFT JOIN users vb ON vb.id = m.voided_by
-     WHERE ${whereClause}
+    `SELECT m.id, m.type, m.status, m.reason, m.details, m.created_at, m.user_id, u.name AS user_name,
+            m.voided_at, m.voided_by, vb.name AS voided_by_name, m.void_reason,
+            s.customer_name, s.total AS sale_total, s.paid_amount, s.payment_status, s.delivery_status
+     ${from}
      ORDER BY m.created_at DESC, m.id DESC
      LIMIT ? OFFSET ?`,
     [...params, limit, offset],
   );
 
   return {
-    total,
+    total: countRows[0].total,
     rows: rows.map((row) => ({
       id: row.id,
       type: row.type,
       status: row.status,
       reason: row.reason,
+      details: typeof row.details === 'string' ? JSON.parse(row.details) : row.details,
       createdAt: row.created_at,
       user: { id: row.user_id, name: row.user_name },
+      sale: row.payment_status
+        ? {
+            customerName: row.customer_name,
+            total: row.sale_total,
+            paidAmount: row.paid_amount,
+            paymentStatus: row.payment_status,
+            deliveryStatus: row.delivery_status,
+          }
+        : null,
       ...(row.status === 'voided' ? { voided: mapVoided(row) } : {}),
     })),
   };
+}
+
+// Ítems de varios movimientos en una sola consulta (con `restock`, que decide si volvieron al stock).
+export async function findItemsByMovementIds(businessId, movementIds, conn = pool) {
+  if (movementIds.length === 0) return new Map();
+
+  const placeholders = movementIds.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT movement_id, variant_id, quantity, restock
+     FROM movement_items
+     WHERE business_id = ? AND movement_id IN (${placeholders})
+     ORDER BY movement_id, id`,
+    [businessId, ...movementIds],
+  );
+
+  const byMovement = new Map();
+  for (const row of rows) {
+    const list = byMovement.get(row.movement_id) ?? [];
+    list.push({ variantId: row.variant_id, quantity: row.quantity, restock: Boolean(row.restock) });
+    byMovement.set(row.movement_id, list);
+  }
+  return byMovement;
 }
 
 export async function getItemsAggregates(businessId, movementIds, conn = pool) {

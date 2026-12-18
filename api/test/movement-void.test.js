@@ -344,16 +344,17 @@ describe('anulación y recuperación de movimientos', () => {
     assertOk(await voidMovement(other.business.admin, other.createId));
 
     // Que responda 200 con esta forma confirma además que /trash no cae en /:id.
-    for (const user of [business.admin, business.seller]) {
-      const trash = assertOk(await request(user, 'GET', '/movements/trash'));
-      assert.equal(trash.total, 1);
-      assert.equal(trash.page, 1);
-      assert.equal(trash.limit, 20);
-      assert.equal(trash.items[0].id, voided.id);
-      assert.equal(trash.items[0].voided.reason, 'Cargado por error');
-      assert.equal(trash.items[0].voided.by.id, business.admin.id);
-      assert.ok(trash.items[0].voided.at);
-    }
+    const trash = assertOk(await request(business.admin, 'GET', '/movements/trash'));
+    assert.equal(trash.total, 1);
+    assert.equal(trash.page, 1);
+    assert.equal(trash.limit, 20);
+    assert.equal(trash.items[0].id, voided.id);
+    assert.equal(trash.items[0].voided.reason, 'Cargado por error');
+    assert.equal(trash.items[0].voided.by.id, business.admin.id);
+    assert.ok(trash.items[0].voided.at);
+
+    // La papelera es solo de admin (decisión 9).
+    assertError(await request(business.seller, 'GET', '/movements/trash'), 403, 'FORBIDDEN');
 
     const filtered = assertOk(await request(business.admin, 'GET', '/movements/trash?type=stock_out'));
     assert.equal(filtered.total, 0);

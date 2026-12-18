@@ -1,9 +1,12 @@
 import { AppError } from '../utils/AppError.js';
-import { normalizePrice } from '../utils/money.js';
+import { normalizePrice, toCents, fromCents } from '../utils/money.js';
 import { MOVEMENT_TYPES, BUSINESS_UTC_OFFSET } from '../constants/enums.js';
 import { withTransaction, pool } from '../config/db.js';
 import * as movementsRepository from '../repositories/movements-repository.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
+import * as productsRepository from '../repositories/products-repository.js';
+import * as salesRepository from '../repositories/sales-repository.js';
+import { stockEffect } from '../utils/stock-effect.js';
 import * as stockService from './stock-service.js';
 import { movementRef } from '../utils/refs.js';
 
@@ -146,30 +149,121 @@ export function resolveDateRange(from, to) {
   return { fromUtc, toUtc };
 }
 
-export async function search(businessId, { type, status, from, to, userId, variantId, page, limit }) {
+// Pesos con signo ("-5000.00"). Los montos de la base son strings de dos decimales.
+const signedMoney = (cents) => (cents < 0 ? `-${fromCents(-cents)}` : fromCents(cents));
+
+// Diferencia de una devolución, con signo: positivo si se cobró (cambio más caro), negativo si se
+// reintegró plata, 0 si no hubo diferencia. La venta del cambio queda con total = lo que se cobra.
+function returnAmount(details, exchangeTotals) {
+  const refund = toCents(details?.refundAmount ?? '0.00');
+  const charged = details?.exchangeSaleId ? toCents(exchangeTotals.get(details.exchangeSaleId) ?? '0.00') : 0;
+  return signedMoney(charged - refund);
+}
+
+// Texto corto de la fila: el primer producto y "+N más". Altas y ediciones: el producto.
+function rowDetail(row, items, names, productNames) {
+  const isProductMovement = row.type === MOVEMENT_TYPES.PRODUCT_CREATE || row.type === MOVEMENT_TYPES.PRODUCT_EDIT;
+  if (!isProductMovement && items.length > 0) {
+    const first = names.get(items[0].variantId) ?? `Variante ${items[0].variantId}`;
+    return items.length > 1 ? `${first} +${items.length - 1} más` : first;
+  }
+  return productNames.get(row.details?.productId) ?? row.details?.name ?? '';
+}
+
+function rowUnits(row, items) {
+  if (row.type === MOVEMENT_TYPES.PRODUCT_EDIT) {
+    return (row.details?.stockChanges ?? []).reduce((sum, change) => sum + change.delta, 0) +
+      items.reduce((sum, item) => sum + item.quantity, 0);
+  }
+  return items.reduce((sum, item) => sum + item.quantity, 0);
+}
+
+// Lo que pasaría con el stock al recuperar el movimiento: [{ variantId, name, delta }].
+function restoreStockDelta(row, items, itemsByMovement, names) {
+  const effects = [stockEffect(row, items)];
+  const exchangeId = row.type === MOVEMENT_TYPES.RETURN ? row.details?.exchangeSaleId : null;
+  if (exchangeId) {
+    effects.push(stockEffect({ type: MOVEMENT_TYPES.SALE }, itemsByMovement.get(exchangeId) ?? []));
+  }
+
+  const total = new Map();
+  for (const effect of effects) {
+    for (const [variantId, delta] of effect) total.set(variantId, (total.get(variantId) ?? 0) + delta);
+  }
+  return [...total]
+    .filter(([, delta]) => delta !== 0)
+    .map(([variantId, delta]) => ({ variantId, name: names.get(variantId) ?? `Variante ${variantId}`, delta }));
+}
+
+// Historial y papelera. Cantidad fija de consultas por página: el listado, los ítems de todas las
+// filas, los nombres de variantes y productos y los totales de los cambios, sin una consulta por fila.
+// `stockDelta` (papelera): el efecto que tendría recuperar cada movimiento.
+export async function search(businessId, filters, { stockDelta = false } = {}) {
+  const { from, to, ...rest } = filters;
   const { fromUtc, toUtc } = resolveDateRange(from, to);
 
-  const { total, rows } = await movementsRepository.search(businessId, {
-    type,
-    status,
-    fromUtc,
-    toUtc,
-    userId,
-    variantId,
-    page,
-    limit,
-  });
+  const { total, rows } = await movementsRepository.search(businessId, { ...rest, fromUtc, toUtc });
 
-  const aggregates = await movementsRepository.getItemsAggregates(businessId, rows.map((row) => row.id));
+  const exchangeIds = rows.filter((row) => row.type === MOVEMENT_TYPES.RETURN && row.details?.exchangeSaleId)
+    .map((row) => row.details.exchangeSaleId);
+  const itemsByMovement = await movementsRepository.findItemsByMovementIds(businessId, [
+    ...rows.map((row) => row.id),
+    ...(stockDelta ? exchangeIds : []),
+  ]);
+
+  const variantIds = new Set();
+  for (const row of rows) {
+    const items = itemsByMovement.get(row.id) ?? [];
+    if (items[0]) variantIds.add(items[0].variantId);
+    if (stockDelta) {
+      items.forEach((item) => variantIds.add(item.variantId));
+      (row.details?.stockChanges ?? []).forEach((change) => variantIds.add(change.variantId));
+    }
+  }
+  if (stockDelta) {
+    exchangeIds.flatMap((id) => itemsByMovement.get(id) ?? []).forEach((item) => variantIds.add(item.variantId));
+  }
+  const names = await variantsRepository.findDisplayNames([...variantIds], businessId);
+
+  const productIds = [...new Set(rows.map((row) => row.details?.productId).filter((id) => id !== undefined))];
+  const productNames = await productsRepository.findNamesByIds(productIds, businessId);
+  const exchangeTotals = await salesRepository.findTotalsByIds([...new Set(exchangeIds)], businessId);
 
   return {
-    items: rows.map((row) => ({
-      ...row,
-      itemsCount: aggregates.get(row.id)?.itemsCount ?? 0,
-      totalQuantity: aggregates.get(row.id)?.totalQuantity ?? 0,
-    })),
-    page,
-    limit,
+    items: rows.map((row) => {
+      const items = itemsByMovement.get(row.id) ?? [];
+      const sale = row.sale;
+      const isReturn = row.type === MOVEMENT_TYPES.RETURN;
+      const item = {
+        id: row.id,
+        ref: movementRef(row.type, row.id),
+        type: row.type,
+        status: row.status,
+        reason: row.reason,
+        createdAt: row.createdAt,
+        user: row.user,
+        userName: row.user.name,
+        detail: rowDetail(row, items, names, productNames),
+        amount: sale ? sale.total : isReturn ? returnAmount(row.details, exchangeTotals) : null,
+        units: rowUnits(row, items),
+        itemsCount: items.length,
+        totalQuantity: items.reduce((sum, i) => sum + i.quantity, 0),
+        customerName: sale?.customerName ?? null,
+        paymentStatus: sale?.paymentStatus ?? null,
+        deliveryStatus: sale?.deliveryStatus ?? null,
+        balance: sale ? fromCents(toCents(sale.total) - toCents(sale.paidAmount)) : null,
+        ...(row.voided ? { voided: row.voided } : {}),
+      };
+      if (stockDelta) {
+        item.voidReason = row.voided?.reason ?? null;
+        item.voidedBy = row.voided?.by?.name ?? null;
+        item.voidedAt = row.voided?.at ?? null;
+        item.stockDelta = restoreStockDelta(row, items, itemsByMovement, names);
+      }
+      return item;
+    }),
+    page: filters.page,
+    limit: filters.limit,
     total,
   };
 }

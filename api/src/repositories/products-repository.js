@@ -160,3 +160,13 @@ export async function totals(businessId, conn = pool) {
     units: Number(variantsRow.units),
   };
 }
+
+// Nombre de varios productos en una consulta: Map id -> name.
+export async function findNamesByIds(ids, businessId, conn = pool) {
+  if (ids.length === 0) return new Map();
+  const [rows] = await conn.query(
+    `SELECT id, name FROM products WHERE business_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+    [businessId, ...ids],
+  );
+  return new Map(rows.map((row) => [row.id, row.name]));
+}

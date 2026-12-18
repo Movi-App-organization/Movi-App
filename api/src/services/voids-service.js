@@ -14,6 +14,7 @@ import * as movementsService from './movements-service.js';
 import * as paymentsService from './payments-service.js';
 import { saleNumber, returnNumber } from './sales-service.js';
 import { buildSoldLines, validateReturnItems } from './returns-service.js';
+import { stockEffect } from '../utils/stock-effect.js';
 
 const SUPPORTED_TYPES = new Set([
   MOVEMENT_TYPES.STOCK_IN,
@@ -24,39 +25,10 @@ const SUPPORTED_TYPES = new Set([
   MOVEMENT_TYPES.RETURN,
 ]);
 
-// Tipos cuyos items sacaron stock; en el resto lo sumaron.
-const OUTBOUND_TYPES = new Set([MOVEMENT_TYPES.STOCK_OUT, MOVEMENT_TYPES.SALE]);
-
 const PRODUCT_FIELDS = ['name', 'categoryId', 'active'];
 const VARIANT_FIELDS = ['price', 'code', 'active'];
 
 const uniqueSorted = (ids) => [...new Set(ids)].sort((a, b) => a - b);
-
-// Lo que el movimiento le hizo al stock: Map variantId -> delta con signo.
-// Anular aplica el inverso; recuperar lo aplica de nuevo.
-function stockEffect(movement, items) {
-  const effect = new Map();
-  const add = (variantId, delta) => effect.set(variantId, (effect.get(variantId) ?? 0) + delta);
-
-  // Una venta también guarda details.stockChanges, pero su efecto sale solo de los items:
-  // sumar ambos lo contaría dos veces.
-  // Los items de una devolución con restock = 0 (dañados) nunca volvieron al stock.
-  const sign = OUTBOUND_TYPES.has(movement.type) ? -1 : 1;
-  for (const item of items) {
-    if (item.restock === false) continue;
-    add(item.variantId, sign * item.quantity);
-  }
-
-  // En una edición, los ajustes de variantes existentes viven en details (con signo) y el
-  // stock inicial de las variantes agregadas, en los items.
-  if (movement.type === MOVEMENT_TYPES.PRODUCT_EDIT) {
-    for (const change of movement.details?.stockChanges ?? []) {
-      add(change.variantId, change.delta);
-    }
-  }
-
-  return effect;
-}
 
 // `details` de SALE_HAS_RETURNS y EXCHANGE_SALE: las devoluciones que bloquean la operación.
 const returnRefs = (ids) => ids.map((id) => ({ id, ref: returnNumber(id) }));
@@ -450,5 +422,5 @@ export function restoreMovement(user, movementId, reason) {
 }
 
 export function listTrash(businessId, filters) {
-  return movementsService.search(businessId, { ...filters, status: 'voided' });
+  return movementsService.search(businessId, { ...filters, status: 'voided' }, { stockDelta: true });
 }

@@ -173,3 +173,13 @@ export async function updatePayment(id, businessId, { paidAmount, paymentStatus 
     id,
   ]);
 }
+
+// Total de varias ventas en una consulta: Map id -> total ("12000.00").
+export async function findTotalsByIds(ids, businessId, conn = pool) {
+  if (ids.length === 0) return new Map();
+  const [rows] = await conn.query(
+    `SELECT movement_id, total FROM sales WHERE business_id = ? AND movement_id IN (${ids.map(() => '?').join(',')})`,
+    [businessId, ...ids],
+  );
+  return new Map(rows.map((row) => [row.movement_id, row.total]));
+}
