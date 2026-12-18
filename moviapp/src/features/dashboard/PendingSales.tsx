@@ -22,7 +22,7 @@ export function PendingSales({
       index={index}
       title="Ventas pendientes"
       count={sales?.length}
-      linkTo="/movimientos"
+      linkTo="/movimientos?tipo=pending"
       linkLabel="Ver todas"
       linkLabelShort="Ver todas"
       state={state}

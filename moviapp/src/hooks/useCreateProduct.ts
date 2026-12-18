@@ -11,6 +11,8 @@ export function useCreateProduct() {
       void qc.invalidateQueries({ queryKey: ['variants'] })
       void qc.invalidateQueries({ queryKey: ['sale-variants'] })
       void qc.invalidateQueries({ queryKey: ['movements'] })
+      // El stock inicial cambia "Sin stock" de Inicio.
+      void qc.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }

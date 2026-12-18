@@ -1,4 +1,4 @@
-/** View-models de Inicio. Ajustables cuando exista el endpoint (GET /dashboard). */
+/** View-models de Inicio (GET /dashboard). Montos en PESOS ENTEROS. */
 
 export type PaymentStatus = 'pending' | 'partial' | 'paid'
 export type DeliveryStatus = 'pending' | 'delivered'
@@ -41,7 +41,8 @@ export type Dashboard = {
   soldToday: number
   salesToday: number
   pendingCount: number
-  lowStockCount: number
+  /** Productos activos sin stock (todas sus variantes activas en 0). */
+  outOfStockCount: number
   pendingSales: PendingSale[]
   recentMovements: RecentMovement[]
 }

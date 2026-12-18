@@ -1,15 +1,9 @@
+import { apiFetch } from '../lib/api'
+import { mapDashboard } from './dashboard-mappers'
+import type { RawDashboard } from './dashboard-mappers'
 import type { Dashboard } from '../types/dashboard'
 
-const EMPTY_DASHBOARD: Dashboard = {
-  soldToday: 0,
-  salesToday: 0,
-  pendingCount: 0,
-  lowStockCount: 0,
-  pendingSales: [],
-  recentMovements: [],
-}
-
+/** Resumen de Inicio. Un error se propaga: nunca se muestran ceros en su lugar. */
 export async function getDashboard(): Promise<Dashboard> {
-  // TODO(api): GET /dashboard
-  return EMPTY_DASHBOARD
+  return mapDashboard(await apiFetch<RawDashboard>('/dashboard'))
 }
