@@ -5,7 +5,8 @@ import type { SaleDetail } from '../../types/returns'
 import type { SaleVariant } from '../../types/sales'
 import { SaleSearch } from '../sales/new/SaleSearch'
 import { lineName } from '../sales/new/saleMath'
-import { hasGeneralDiscount } from './returnMath'
+import { saleHasDiscount } from './returnMath'
+import type { PricedPart } from './returnMath'
 import type { ReplacementLine } from './returnMath'
 import { QtyStepper } from './QtyStepper'
 
@@ -15,6 +16,9 @@ export function ResolutionCard({
   replacement,
   keepDiscount,
   discountPreview,
+  returnedCredit,
+  returnedList,
+  replacementParts,
   onResolution,
   onAdd,
   onQty,
@@ -25,8 +29,13 @@ export function ResolutionCard({
   resolution: 'exchange' | 'refund'
   replacement: ReplacementLine[]
   keepDiscount: boolean
-  /** Descuento de la venta original aplicado al reemplazo (previsualización). */
+  /** Descuento heredado de lo devuelto, aplicado al reemplazo (previsualización). */
   discountPreview: number
+  /** Crédito y precio de lista (antes de descuentos) de lo que se eligió devolver. */
+  returnedCredit: number
+  returnedList: number
+  /** Tramos de precio de cada línea de reemplazo (por variantId). */
+  replacementParts: Record<string, PricedPart[]>
   onResolution: (r: 'exchange' | 'refund') => void
   onAdd: (v: SaleVariant) => void
   onQty: (key: string, n: number) => void
@@ -36,7 +45,13 @@ export function ResolutionCard({
   const searchRef = useRef<HTMLInputElement>(null)
   const [noStock, setNoStock] = useState<string | null>(null)
   const exchange = resolution === 'exchange'
-  const canKeep = Boolean(sale && hasGeneralDiscount(sale))
+  const canKeep = Boolean(sale && saleHasDiscount(sale))
+  const inherited =
+    returnedList === 0
+      ? 'Se aplica en la misma proporción el descuento de lo que elijas devolver.'
+      : returnedCredit >= returnedList
+        ? 'Lo que devolvés no tuvo descuento: no cambia nada.'
+        : `Lo devuelto se pagó ${formatMoney(returnedCredit)} de ${formatMoney(returnedList)} de lista. Aplicado en la misma proporción, un cambio por el mismo precio de lista queda en ${formatMoney(returnedCredit)}.`
 
   const opt = (value: 'exchange' | 'refund', label: string, Icon: typeof Banknote) => {
     const on = resolution === value
@@ -86,17 +101,23 @@ export function ResolutionCard({
             const key = String(r.variantId)
             const name = lineName(r)
             const over = r.quantity > r.stock
+            const parts = replacementParts[key] ?? [{ quantity: r.quantity, unitPrice: r.price, original: false }]
+            const lineTotal = parts.reduce((sum, p) => sum + p.unitPrice * p.quantity, 0)
+            const fromSale = parts.some((p) => p.original)
             return (
               <div key={key} className="item-in flex flex-col gap-1.5 rounded-xl border border-ink-100 p-3">
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-body-sm font-semibold text-text">{name}</p>
                     <p className="text-[12.5px] tabular-nums text-text-muted">
-                      <span className="font-mono">{r.code}</span> · {formatMoney(r.price)} c/u · stock {r.stock}
+                      <span className="font-mono">{r.code}</span> ·{' '}
+                      {parts.length === 1 ? `${formatMoney(parts[0].unitPrice)} c/u` : parts.map((p) => `${p.quantity} × ${formatMoney(p.unitPrice)}`).join(' + ')}
+                      {' '}· stock {r.stock}
                     </p>
+                    {fromSale && <p className="text-[12.5px] text-text-muted">Precio de la venta original{parts.some((p) => !p.original) ? ' hasta lo devuelto; el resto, a precio de hoy' : ''}.</p>}
                   </div>
                   <QtyStepper value={r.quantity} min={1} max={r.stock} name={name} onChange={(n) => onQty(key, n)} />
-                  <p className="hidden w-24 text-right text-body-sm font-bold tabular-nums md:block">{formatMoney(r.price * r.quantity)}</p>
+                  <p className="hidden w-24 text-right text-body-sm font-bold tabular-nums md:block">{formatMoney(lineTotal)}</p>
                   <button
                     type="button"
                     aria-label={`Quitar ${name}`}
@@ -129,9 +150,9 @@ export function ResolutionCard({
                 <span className={`h-4 w-4 rounded-full bg-white shadow-sh-1 transition-transform duration-fast ${keepDiscount ? 'translate-x-4' : ''}`} />
               </span>
               <span className="min-w-0">
-                <span className="block text-body-sm font-semibold text-text">Aplicar el descuento de {sale.number} al reemplazo</span>
+                <span className="block text-body-sm font-semibold text-text">Aplicar al reemplazo el descuento de lo devuelto</span>
                 <span className="block text-[12.5px] leading-snug text-text-muted">
-                  La venta tuvo un descuento general de {formatMoney(sale.subtotal - sale.total)}. Aplicado en la misma proporción, un cambio por el mismo precio queda en $ 0.
+                  {inherited}
                   {keepDiscount && discountPreview > 0 && ` Acá: −${formatMoney(discountPreview)}.`}
                 </span>
               </span>

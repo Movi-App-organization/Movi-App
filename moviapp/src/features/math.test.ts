@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addSaleLine, applyRounding, computePayment, computeTotals, discountAmount, normalizePhone, phoneError, roundTarget } from './sales/new/saleMath'
-import { buildReason, computeReturn, mulDivFloor, replacementNet, splitPayments, unitCredit } from './returns/returnMath'
+import { buildReason, computeReturn, layerCredit, mulDivFloor, replacementNet, splitPayments } from './returns/returnMath'
 import type { SaleLine, SaleVariant } from '../types/sales'
 import type { SaleDetail } from '../types/returns'
 
@@ -49,7 +49,7 @@ describe('saleMath', () => {
 const sale: SaleDetail = {
   id: 1, number: 'V-1', customerName: 'x', createdAt: '2026-09-02T12:00:00Z', units: 3, status: 'active',
   paymentStatus: 'paid', deliveryStatus: 'delivered', balance: 0, total: 2700, subtotal: 3000,
-  lines: [{ variantId: 1, productName: 'P', label: '', code: 'C', quantity: 3, returned: 0, lineTotal: 3000 }],
+  lines: [{ variantId: 1, productName: 'P', label: '', code: 'C', quantity: 3, returned: 0, lineTotal: 3000, layers: [{ quantity: 3, unitPrice: 1000, lineTotal: 3000 }] }],
 }
 
 describe('returnMath', () => {
@@ -60,14 +60,15 @@ describe('returnMath', () => {
     expect(mulDivFloor(1, 1, 0)).toBe(0)
   })
   it('crédito por unidad con el descuento general, floor por unidad', () => {
-    expect(unitCredit(sale.lines[0], sale)).toBe(900)
-    expect(unitCredit({ ...sale.lines[0], lineTotal: 1000, quantity: 3 }, { total: 999, subtotal: 1000 })).toBe(333)
+    expect(layerCredit(sale.lines[0].layers[0], sale)).toBe(900)
+    expect(layerCredit({ quantity: 3, unitPrice: 1000, lineTotal: 1000 }, { total: 999, subtotal: 1000 })).toBe(333)
   })
   it('devolución simple y cambio', () => {
     expect(computeReturn({ sale, qty: { '1': 2 }, exchange: false, replacement: [], keepDiscount: false })).toMatchObject({ credit: 1800, refund: 1800, charge: 0, units: 2 })
     const r = computeReturn({ sale, qty: { '1': 1 }, exchange: true, replacement: [{ price: 2000, quantity: 1 } as never], keepDiscount: false })
     expect(r).toMatchObject({ credit: 900, charge: 1100, refund: 0 })
-    expect(replacementNet(2000, sale)).toBe(1800)
+    expect(replacementNet(2000, 900, 1000)).toBe(1800)
+    expect(replacementNet(2000, 900, 0)).toBe(2000)
   })
   it('motivo y reparto de pagos', () => {
     expect(buildReason('Otro', 'detalle')).toBe('Otro · detalle')

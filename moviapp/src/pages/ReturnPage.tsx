@@ -16,7 +16,7 @@ import { ResolutionCard } from '../features/returns/ResolutionCard'
 import { ReturnDoneModal } from '../features/returns/ReturnDoneModal'
 import type { ReturnReceipt } from '../features/returns/ReturnDoneModal'
 import { ReturnLines } from '../features/returns/ReturnLines'
-import { buildReason, computeReturn, hasGeneralDiscount, isSettled, reasonSchema, splitPayments } from '../features/returns/returnMath'
+import { buildReason, computeReturn, isSettled, reasonSchema, saleHasDiscount, splitPayments } from '../features/returns/returnMath'
 import type { ReasonForm } from '../features/returns/returnMath'
 import { INITIAL_RETURN, returnReducer } from '../features/returns/returnState'
 import { ReturnConfirm, ReturnSummaryBody } from '../features/returns/ReturnSummary'
@@ -111,7 +111,7 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
           ? {
               items: s.replacement.map((r) => ({ variantId: r.variantId, quantity: r.quantity })),
               payments: totals.charge > 0 ? payments : [],
-              applyOriginalDiscount: s.keepDiscount && hasGeneralDiscount(active),
+              applyOriginalDiscount: s.keepDiscount && saleHasDiscount(active),
             }
           : undefined,
       },
@@ -126,7 +126,7 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
           const refunded = result.refunded ?? preview.refund
           const lines = [{ label: `${preview.units} u. devueltas`, value: formatMoney(credit) }]
           if (exchange) lines.push({ label: 'Reemplazo', value: formatMoney(preview.replacementSubtotal) })
-          if (discount > 0) lines.push({ label: 'Descuento de la venta original', value: `−${formatMoney(discount)}` })
+          if (discount > 0) lines.push({ label: 'Descuento heredado de lo devuelto', value: `−${formatMoney(discount)}` })
           if (exchange && (result.charged ?? preview.charge) > 0) lines.push({ label: 'Cobrado de la diferencia', value: formatMoney(charged) })
           if (refunded > 0) lines.push({ label: `Devuelto en ${methodLabel(s.refundMethod).toLowerCase()}`, value: formatMoney(refunded) })
           setReceipt({ result, saleNumber: active.number, exchange, lines })
@@ -237,6 +237,9 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
       replacement={s.replacement}
       keepDiscount={s.keepDiscount}
       discountPreview={totals.discount}
+      returnedCredit={totals.credit}
+      returnedList={totals.listReturned}
+      replacementParts={totals.replacementParts}
       onResolution={(value) => {
         createReturn.reset()
         dispatch({ type: 'resolution', value })

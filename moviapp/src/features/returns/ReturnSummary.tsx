@@ -51,7 +51,7 @@ export function ReturnSummaryBody({
         )}
         {showDiscount && (
           <div className="item-in flex justify-between gap-3">
-            <dt className="text-text-muted">Descuento de la venta original</dt>
+            <dt className="text-text-muted">Descuento heredado de lo devuelto</dt>
             <dd className="m-0 tabular-nums text-success-700">−{formatMoney(discount)}</dd>
           </div>
         )}

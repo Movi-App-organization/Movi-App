@@ -53,12 +53,36 @@ describe('getSale', () => {
       Promise.resolve(json(200, {
         id: 7, number: 'V-0007', customerName: 'J', createdAt: 'z', status: 'active', paymentStatus: 'paid', balance: '0.00', total: '333.00', subtotal: '370.00',
         delivery: { status: 'delivered' },
-        items: [{ variantId: 3, code: 'C3', productName: 'Remera', values: [{ value: 'M' }, { value: 'Negro' }], quantity: 3, lineTotal: '270.00', returnedQuantity: 1 }],
+        items: [{ variantId: 3, code: 'C3', productName: 'Remera', values: [{ value: 'M' }, { value: 'Negro' }], quantity: 3, unitPrice: '100.00', lineTotal: '270.00', returnedQuantity: 1 }],
       })),
     ))
     const sale = await getSale(7)
     expect(sale).toMatchObject({ deliveryStatus: 'delivered', units: 3, subtotal: 370, total: 333 })
-    expect(sale.lines[0]).toEqual({ variantId: 3, productName: 'Remera', label: 'M · Negro', code: 'C3', quantity: 3, returned: 1, lineTotal: 270 })
+    expect(sale.lines[0]).toEqual({ variantId: 3, productName: 'Remera', label: 'M · Negro', code: 'C3', quantity: 3, returned: 1, lineTotal: 270, layers: [{ quantity: 3, unitPrice: 100, lineTotal: 270 }] })
+  })
+})
+
+describe('getSale con la misma variante en dos líneas', () => {
+  it('las agrupa en una fila con una capa por línea, sin duplicar cantidades ni lo devuelto', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() =>
+      Promise.resolve(json(200, {
+        id: 8, number: 'V-0008', customerName: 'J', createdAt: 'z', status: 'active', paymentStatus: 'paid', balance: '0.00', total: '240.00', subtotal: '340.00',
+        delivery: { status: 'delivered' },
+        items: [
+          { variantId: 3, code: 'C3', productName: 'Remera', values: [{ value: 'M' }], quantity: 1, unitPrice: '100.00', lineTotal: '100.00', returnedQuantity: 1 },
+          { variantId: 3, code: 'C3', productName: 'Remera', values: [{ value: 'M' }], quantity: 2, unitPrice: '120.00', lineTotal: '240.00', returnedQuantity: 1 },
+          { variantId: 4, code: 'C4', productName: 'Buzo', values: [{ value: 'L' }], quantity: 1, unitPrice: '50.00', lineTotal: '50.00', returnedQuantity: 0 },
+        ],
+      })),
+    ))
+    const sale = await getSale(8)
+    expect(sale.units).toBe(4)
+    expect(sale.lines).toHaveLength(2)
+    expect(sale.lines[0]).toEqual({
+      variantId: 3, productName: 'Remera', label: 'M', code: 'C3', quantity: 3, returned: 2, lineTotal: 340,
+      layers: [{ quantity: 1, unitPrice: 100, lineTotal: 100 }, { quantity: 2, unitPrice: 120, lineTotal: 240 }],
+    })
+    expect(sale.lines[1].variantId).toBe(4)
   })
 })
 

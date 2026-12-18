@@ -27,7 +27,20 @@ export type SaleLineDetail = {
   quantity: number
   /** Cantidad ya devuelta en devoluciones anteriores. */
   returned: number
-  /** Total de la línea con su descuento por ítem ya aplicado. */
+  /** Suma de los lineTotal de las capas. */
+  lineTotal: number
+  /**
+   * Una capa por línea de la venta, en orden. Una variante puede tener varias (un cambio por la misma
+   * variante parte la línea por precio). Las unidades se devuelven en este orden.
+   */
+  layers: SaleLayer[]
+}
+
+export type SaleLayer = {
+  quantity: number
+  /** Precio de lista por unidad, antes de cualquier descuento. */
+  unitPrice: number
+  /** Total de la capa con su descuento por ítem ya aplicado. */
   lineTotal: number
 }
 

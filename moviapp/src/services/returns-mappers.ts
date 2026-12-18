@@ -28,6 +28,7 @@ export type RawSaleDetail = Omit<RawSaleRow, 'units'> & {
     productName: string
     values: RawValue[]
     quantity: number
+    unitPrice: Money
     lineTotal: Money
     returnedQuantity: number
   }[]
@@ -73,16 +74,36 @@ export function mapSaleDetail(r: RawSaleDetail): SaleDetail {
     balance: parseApiMoney(r.balance),
     total: parseApiMoney(r.total),
     subtotal: parseApiMoney(r.subtotal),
-    lines: r.items.map((i) => ({
-      variantId: i.variantId,
-      productName: i.productName,
-      label: i.values.map((v) => v.value).join(' · '),
-      code: i.code,
-      quantity: i.quantity,
-      returned: i.returnedQuantity,
-      lineTotal: parseApiMoney(i.lineTotal),
-    })),
+    lines: groupLines(r.items),
   }
+}
+
+// La API puede traer la misma variante en dos líneas (cambio partido por precio) y reparte lo devuelto
+// entre ellas: acá se agrupan por variante, con una capa por línea, sin duplicar cantidades ni crédito.
+function groupLines(items: RawSaleDetail['items']): SaleDetail['lines'] {
+  const byVariant = new Map<number, SaleDetail['lines'][number]>()
+  for (const i of items) {
+    const layer = { quantity: i.quantity, unitPrice: parseApiMoney(i.unitPrice), lineTotal: parseApiMoney(i.lineTotal) }
+    const line = byVariant.get(i.variantId)
+    if (!line) {
+      byVariant.set(i.variantId, {
+        variantId: i.variantId,
+        productName: i.productName,
+        label: i.values.map((v) => v.value).join(' · '),
+        code: i.code,
+        quantity: i.quantity,
+        returned: i.returnedQuantity,
+        lineTotal: layer.lineTotal,
+        layers: [layer],
+      })
+    } else {
+      line.quantity += i.quantity
+      line.returned += i.returnedQuantity
+      line.lineTotal += layer.lineTotal
+      line.layers.push(layer)
+    }
+  }
+  return [...byVariant.values()]
 }
 
 export type ReturnBody = {

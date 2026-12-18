@@ -32,7 +32,7 @@ export function ReturnContent({ detail: d }: { detail: ReturnMovement }) {
   const replacementFoot: FootRow[] = [
     { label: 'Crédito por lo devuelto', value: formatMoney(d.credit) },
     { label: 'Reemplazo', value: formatMoney(d.replacementTotal) },
-    ...(d.originalDiscount > 0 ? [{ label: 'Descuento de la venta original', value: `−${formatMoney(d.originalDiscount)}`, tone: 'success' as const }] : []),
+    ...(d.originalDiscount > 0 ? [{ label: 'Descuento heredado de lo devuelto', value: `−${formatMoney(d.originalDiscount)}`, tone: 'success' as const }] : []),
     diff,
   ]
 

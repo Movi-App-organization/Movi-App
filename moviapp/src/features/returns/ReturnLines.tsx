@@ -2,7 +2,7 @@ import { Check, PackageX } from 'lucide-react'
 import { formatMoney } from '../../utils/format'
 import type { SaleDetail } from '../../types/returns'
 import { lineName } from '../sales/new/saleMath'
-import { maxReturnable, unitCredit } from './returnMath'
+import { lineCredit, maxReturnable } from './returnMath'
 import { QtyStepper } from './QtyStepper'
 
 export function ReturnLines({
@@ -35,7 +35,7 @@ export function ReturnLines({
         const q = qty[key] ?? 0
         const dmg = damaged[key] ?? false
         const name = lineName(l)
-        const credit = unitCredit(l, sale) * q
+        const credit = lineCredit(l, sale, q)
         return (
           <div key={key} className="flex flex-col gap-2.5 rounded-xl border border-ink-100 p-3 md:p-3.5">
             <div className="grid items-center gap-x-4 gap-y-2.5 max-md:grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_110px]">

@@ -354,7 +354,7 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
             }
           : null,
         credit: parseApiMoney(ret.credit),
-        // Reemplazo a precio de lista (antes del descuento de la venta original y del crédito).
+        // Reemplazo a precio de lista (antes del descuento heredado de lo devuelto y del crédito).
         replacementTotal: ret.replacementItems.reduce((sum, i) => sum + parseApiMoney(i.total), 0),
         originalDiscount: parseApiMoney(ret.originalDiscount),
         difference: parseApiMoney(ret.difference),
