@@ -75,11 +75,11 @@ const PRODUCT_WORDS = {
   productIdExpr: 'p.id',
   nameExpr: 'p.name',
   codeMatch: `EXISTS (SELECT 1 FROM variants qv WHERE qv.business_id = p.business_id AND qv.product_id = p.id AND qv.code LIKE ? ${ESC})`,
-  valueMatch: `EXISTS (
+  valueMatch: (cond) => `EXISTS (
     SELECT 1 FROM variants qv
     JOIN variant_values qvv ON qvv.business_id = qv.business_id AND qvv.variant_id = qv.id
     JOIN attribute_values qav ON qav.business_id = qvv.business_id AND qav.id = qvv.attribute_value_id
-    WHERE qv.business_id = p.business_id AND qv.product_id = p.id AND qav.value LIKE ? ${ESC})`,
+    WHERE qv.business_id = p.business_id AND qv.product_id = p.id AND ${cond})`,
 };
 
 // Una fila por producto con sus agregados de variantes ACTIVAS (cantidad, unidades, rango de precios).

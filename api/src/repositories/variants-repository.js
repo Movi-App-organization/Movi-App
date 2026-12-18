@@ -1,6 +1,6 @@
 import { pool } from '../config/db.js';
 import { AppError } from '../utils/AppError.js';
-import { wordConditions } from '../utils/search.js';
+import { exactValueScore, wordConditions } from '../utils/search.js';
 
 function mapVariantRow(row) {
   return {
@@ -46,7 +46,7 @@ export async function findByIdsForUpdate(ids, businessId, conn) {
 // de id. Es el mismo orden que usa editar un producto (producto -> variantes) y anular/recuperar,
 // y evita el deadlock entre una venta y una edición concurrentes del mismo producto.
 //
-// - Los productos se bloquean en modo compartido (FOR SHARE): dos ventas del mismo producto no se
+// - Los productos se bloquean en modo compartido (LOCK IN SHARE MODE): dos ventas del mismo producto no se
 //   esperan entre sí ahí; solo se serializan por las variantes, como antes. Editar pide el bloqueo
 //   exclusivo, así que espera a que terminen las ventas en curso.
 // - La primera lectura (qué productos tocan estas variantes) no bloquea y solo sirve para decidir
@@ -66,7 +66,7 @@ export async function findForSaleForUpdate(ids, businessId, conn) {
   const [products] = await conn.query(
     `SELECT id, active FROM products
      WHERE business_id = ? AND id IN (${productPlaceholders})
-     ORDER BY id FOR SHARE`,
+     ORDER BY id LOCK IN SHARE MODE`,
     [businessId, ...productIds],
   );
   const productActive = new Map(products.map((row) => [row.id, Boolean(row.active)]));
@@ -223,20 +223,29 @@ export async function search(businessId, { q, limit }, conn = pool) {
     productIdExpr: 'p.id',
     nameExpr: 'p.name',
     codeMatch: `v.code LIKE ? ${ESC}`,
-    valueMatch: `EXISTS (
+    valueMatch: (cond) => `EXISTS (
       SELECT 1 FROM variant_values qvv
       JOIN attribute_values qav ON qav.business_id = qvv.business_id AND qav.id = qvv.attribute_value_id
-      WHERE qvv.business_id = v.business_id AND qvv.variant_id = v.id AND qav.value LIKE ? ${ESC})`,
+      WHERE qvv.business_id = v.business_id AND qvv.variant_id = v.id AND ${cond})`,
   });
+  // Primero el código exacto; después las variantes con un valor exactamente igual a alguna palabra
+  // ("remera m": el talle M antes que los demás); después por nombre.
+  const exact = exactValueScore(
+    q,
+    `EXISTS (
+      SELECT 1 FROM variant_values evv
+      JOIN attribute_values eav ON eav.business_id = evv.business_id AND eav.id = evv.attribute_value_id
+      WHERE evv.business_id = v.business_id AND evv.variant_id = v.id AND eav.value = ?)`,
+  );
 
   const [rows] = await conn.query(
     `SELECT v.id, v.product_id, p.name AS product_name, v.code, v.price, v.stock
      FROM variants v
      JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
      WHERE v.business_id = ? AND v.active = 1 AND p.active = 1 AND ${words.conditions.join(' AND ')}
-     ORDER BY (v.code = ?) DESC, p.name ASC, v.id ASC
+     ORDER BY (v.code = ?) DESC, ${exact.expr} DESC, p.name ASC, v.id ASC
      LIMIT ?`,
-    [businessId, ...words.params, q.trim(), limit],
+    [businessId, ...words.params, q.trim(), ...exact.params, limit],
   );
 
   return rows.map((row) => ({

@@ -46,7 +46,7 @@ const DEADLOCK_MAX_ATTEMPTS = 3;
 const DEADLOCK_MIN_DELAY_MS = 10;
 const DEADLOCK_MAX_DELAY_MS = 50;
 
-const isDeadlock = (error) => error?.code === 'ER_LOCK_DEADLOCK' || error?.errno === 1213;
+const isDeadlock = (error) => error?.errno === 1213;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function runTransaction(fn, readCommitted) {
@@ -75,7 +75,11 @@ async function runTransaction(fn, readCommitted) {
 // conexión nueva y termina con rollback antes del siguiente, así que `fn` se puede volver a correr
 // entera: NO tiene que guardar estado fuera de ella (variables externas, objetos recibidos mutados).
 // Ningún otro error se reintenta (stock insuficiente, validaciones, lock wait timeout, etc.).
-export async function withTransaction(fn, { readCommitted = false } = {}) {
+// Aislamiento READ COMMITTED por defecto, en MySQL y en MariaDB. Con REPEATABLE READ, MariaDB (>= 11.6.2,
+// innodb_snapshot_isolation=ON) responde error 1020 a un FOR UPDATE sobre una fila que cambió después del
+// snapshot; MySQL simplemente lee lo último. Todas las transacciones toman sus bloqueos en orden y leen
+// precio/stock con bloqueo, así que no dependen del snapshot. `readCommitted: false` queda para quien lo pida.
+export async function withTransaction(fn, { readCommitted = true } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await runTransaction(fn, readCommitted);

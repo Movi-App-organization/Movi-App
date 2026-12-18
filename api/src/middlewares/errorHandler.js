@@ -1,16 +1,21 @@
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
-const MYSQL_ERROR_MAP = {
-  ER_DUP_ENTRY: { statusCode: 409, code: 'DUPLICATE' },
-  ER_NO_REFERENCED_ROW_2: { statusCode: 422, code: 'INVALID_REFERENCE' },
-  ER_CHECK_CONSTRAINT_VIOLATED: { statusCode: 422, code: 'CONSTRAINT_VIOLATION' },
-  ER_ROW_IS_REFERENCED_2: { statusCode: 409, code: 'IN_USE' },
-  ER_LOCK_DEADLOCK: { statusCode: 409, code: 'LOCK_CONFLICT', message: 'La operación chocó con otra en curso, reintentá' },
-  ER_LOCK_WAIT_TIMEOUT: { statusCode: 409, code: 'LOCK_CONFLICT', message: 'La operación chocó con otra en curso, reintentá' },
+const BUSY = { statusCode: 409, code: 'LOCK_CONFLICT', message: 'La operación chocó con otra en curso, reintentá' };
+
+// Por número de error, no por nombre: mysql2 trae los nombres de MySQL y para MariaDB devuelve uno equivocado
+// (el CHECK de MariaDB es 4025 y mysql2 lo llama ER_INNODB_AUTOEXTEND_SIZE_OUT_OF_RANGE).
+const DB_ERROR_MAP = {
+  1062: { statusCode: 409, code: 'DUPLICATE' }, // ER_DUP_ENTRY
+  1452: { statusCode: 422, code: 'INVALID_REFERENCE' }, // ER_NO_REFERENCED_ROW_2
+  1451: { statusCode: 409, code: 'IN_USE' }, // ER_ROW_IS_REFERENCED_2
+  3819: { statusCode: 422, code: 'CONSTRAINT_VIOLATION' }, // MySQL: ER_CHECK_CONSTRAINT_VIOLATED
+  4025: { statusCode: 422, code: 'CONSTRAINT_VIOLATION' }, // MariaDB: ER_CONSTRAINT_FAILED
+  1213: BUSY, // ER_LOCK_DEADLOCK
+  1205: BUSY, // ER_LOCK_WAIT_TIMEOUT
 };
 
-// Qué está repetido, según el índice único que saltó (el nombre viene en el mensaje de MySQL).
+// Qué está repetido, según el índice único que saltó (el nombre viene en el mensaje, en MySQL y en MariaDB).
 const DUPLICATE_MESSAGES = {
   uk_categories_biz_name: 'Ya existe una categoría con ese nombre',
   uk_attributes_biz_name: 'Ya existe un atributo con ese nombre',
@@ -47,12 +52,12 @@ export function errorHandler(err, req, res, next) {
     return;
   }
 
-  const mysqlMatch = MYSQL_ERROR_MAP[err.code];
+  const mysqlMatch = DB_ERROR_MAP[err.errno];
   if (mysqlMatch) {
     res.status(mysqlMatch.statusCode).json({
       error: {
         code: mysqlMatch.code,
-        message: err.code === 'ER_DUP_ENTRY' ? duplicateMessage(err) : (mysqlMatch.message ?? 'Error de base de datos'),
+        message: err.errno === 1062 ? duplicateMessage(err) : (mysqlMatch.message ?? 'Error de base de datos'),
         ...(isProd ? {} : { details: err.message }),
       },
     });

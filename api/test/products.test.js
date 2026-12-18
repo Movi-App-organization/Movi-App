@@ -141,8 +141,13 @@ describe('GET /products', () => {
     assert.deepEqual(await ids('basica'), [remera.body.id]); // sin tildes
     assert.deepEqual(await ids(String(remera.body.id)), [remera.body.id]); // por id del producto
     assert.deepEqual(await ids(remera.body.variants[0].code.slice(0, 7)), [remera.body.id]); // por código
-    assert.deepEqual(await ids('%'), [buzo.body.id]);
-    assert.deepEqual(await ids('_'), [raro.body.id]);
+    // % y _ valen como texto, no como comodines.
+    assert.deepEqual(await ids('100%'), [buzo.body.id]);
+    assert.deepEqual(await ids('pack_'), [raro.body.id]);
+    assert.deepEqual(await ids('%'), []);
+    assert.deepEqual(await ids('_'), []);
+    assert.deepEqual(await ids('pa%'), []);
+    assert.deepEqual(await ids('p_ck'), []);
     assert.deepEqual(await ids('remera zzz'), []);
   });
 
@@ -505,6 +510,101 @@ describe('PATCH /products/:id', () => {
   });
 });
 
+describe('búsqueda por inicio de palabra', () => {
+  // Remera con talles S, M, L, XL y XS, una "Remera Mujer" y un "Buzo Sport".
+  async function seed() {
+    const business = await createBusiness();
+    const sizes = ['S', 'M', 'L', 'XL', 'XS'];
+    const remera = await createNamed(business, business.admin, {
+      name: 'Remera',
+      attributes: [{ name: 'Talle', values: sizes }],
+      variants: sizes.map((t) => [{ Talle: t }, 100, 3]),
+    });
+    const mujer = await createNamed(business, business.admin, {
+      name: 'Remera Mujer',
+      attributes: [{ name: 'Talle', values: ['L'] }],
+      variants: [[{ Talle: 'L' }, 100, 3]],
+    });
+    const buzo = await createNamed(business, business.admin, {
+      name: 'Buzo Sport',
+      attributes: [{ name: 'Color', values: ['Salmón', 'Marrón'] }],
+      variants: [[{ Color: 'Salmón' }, 100, 3], [{ Color: 'Marrón' }, 100, 3]],
+    });
+    return { business, remera: remera.body, mujer: mujer.body, buzo: buzo.body };
+  }
+  const labelsOf = async (business, q) => (await get(business.seller, `/variants?q=${encodeURIComponent(q)}`)).body;
+
+  it('"remera m": el talle M primero; Remera no coincide por la "m" del medio', async () => {
+    const { business, remera, mujer } = await seed();
+    const res = await labelsOf(business, 'remera m');
+    // M exacto primero; después las variantes de "Remera Mujer" (la palabra "Mujer" empieza con m).
+    assert.deepEqual(res.map((v) => `${v.productName}/${v.label}`), ['Remera/M', 'Remera Mujer/L']);
+    assert.equal(res[0].productId, remera.id);
+    assert.equal(res[1].productId, mujer.id);
+    // Antes, "m" estaba en "Remera" y traía todos los talles.
+    assert.ok(!res.some((v) => ['S', 'L', 'XL', 'XS'].includes(v.label) && v.productId === remera.id));
+  });
+
+  it('"remera s": el talle S primero; XS no entra porque no empieza con s, pero sí Sport/Salmón no (otro producto)', async () => {
+    const { business, remera } = await seed();
+    const res = await labelsOf(business, 'remera s');
+    assert.equal(res[0].label, 'S');
+    assert.equal(res[0].productId, remera.id);
+    assert.ok(!res.some((v) => v.label === 'XS'), 'XS no empieza con s');
+    assert.ok(!res.some((v) => v.label === 'XL'));
+    assert.ok(!res.some((v) => v.productName === 'Buzo Sport'), 'no es "remera"');
+  });
+
+  it('el valor exacto va antes que los que solo empiezan igual, sin importar mayúsculas ni tildes', async () => {
+    const { business } = await seed();
+    const res = await labelsOf(business, 'buzo SALMON');
+    assert.deepEqual(res.map((v) => v.label), ['Salmón']);
+    const byPrefix = await labelsOf(business, 'buzo ma');
+    assert.deepEqual(byPrefix.map((v) => v.label), ['Marrón']);
+    const sport = await labelsOf(business, 'sport');
+    assert.deepEqual(sport.map((v) => v.label).sort(), ['Marrón', 'Salmón']);
+    assert.deepEqual(await labelsOf(business, 'port'), [], 'una palabra solo coincide por su inicio');
+  });
+
+  it('el código se combina con otras palabras y el código exacto va primero', async () => {
+    const { business, remera } = await seed();
+    const xl = remera.variants.find((v) => v.values[0].value === 'XL');
+    const res = await labelsOf(business, `${xl.code} remera`);
+    assert.deepEqual(res.map((v) => v.label), ['XL'], 'el código y "remera" se combinan: solo esa variante');
+    const only = await labelsOf(business, xl.code);
+    assert.equal(only[0].label, 'XL');
+  });
+
+  it('GET /products usa el mismo criterio: "remera m" trae Remera y Remera Mujer, pero "remera s" solo Remera', async () => {
+    const { business, remera, mujer } = await seed();
+    const ids = async (q) => (await get(business.admin, `/products?q=${encodeURIComponent(q)}`)).body.items.map((i) => i.id).sort();
+    assert.deepEqual(await ids('remera m'), [remera.id, mujer.id].sort());
+    assert.deepEqual(await ids('remera s'), [remera.id]);
+    assert.deepEqual(await ids('emera'), []);
+    assert.deepEqual(await ids('mujer'), [mujer.id]);
+  });
+});
+
+describe('movimientos filtrados por variante (JSON de details)', () => {
+  it('encuentra egresos, ventas y ediciones de stock de la variante, y no los de otra', async () => {
+    const business = await createBusiness();
+    const product = await createProduct(business);
+    const [first, second] = product.variants;
+    const out = await stockMovement(business, 'stock-out', [{ variantId: first.id, quantity: 1 }]);
+    const sale = await createSale(business, [{ variantId: first.id, quantity: 1 }], { payments: [{ method: 'cash', amount: '100.00' }] });
+    const edit = await request(business.admin, 'PATCH', `/products/${product.id}`, {
+      reason: 'Conteo',
+      variants: { update: [{ id: first.id, stockAdjustment: 2 }] },
+    });
+    const other = await stockMovement(business, 'stock-out', [{ variantId: second.id, quantity: 1 }]);
+    const res = await get(business.admin, `/movements?variantId=${first.id}&limit=50`);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const ids = res.body.items.map((m) => m.id);
+    assert.ok([out.id, sale.id, edit.body.movement.id].every((id) => ids.includes(id)), JSON.stringify(ids));
+    assert.ok(!ids.includes(other.id));
+  });
+});
+
 describe('categorías', () => {
   it('el vendedor crea categorías pero no las edita ni toca atributos', async () => {
     const business = await createBusiness();
@@ -574,8 +674,10 @@ describe('GET /variants', () => {
 
   it('% y _ se buscan tal cual; respeta limit', async () => {
     const { business, buzo } = await setup();
-    assert.deepEqual((await search(business, '%')).body.map((v) => v.productId), [buzo.id]);
+    assert.deepEqual((await search(business, '50%')).body.map((v) => v.productId), [buzo.id]);
+    assert.deepEqual((await search(business, '%')).body, []);
     assert.deepEqual((await search(business, '_')).body, []);
+    assert.deepEqual((await search(business, 'bu%o')).body, []);
     assert.equal((await search(business, 'negro', '&limit=1')).body.length, 1);
     assertError(await get(business.seller, '/variants?q=a&limit=500'), 400, 'VALIDATION_ERROR');
     assertError(await get(business.seller, '/variants'), 400, 'VALIDATION_ERROR');

@@ -218,7 +218,7 @@ export async function search(businessId, { type, status, fromUtc, toUtc, userId,
           SELECT 1 FROM movement_items mi
           WHERE mi.business_id = m.business_id AND mi.movement_id = m.id AND mi.variant_id = ?
         )
-        OR JSON_CONTAINS(m.details->'$.stockChanges', JSON_OBJECT('variantId', ?))
+        OR JSON_CONTAINS(JSON_EXTRACT(m.details, '$.stockChanges'), JSON_OBJECT('variantId', ?))
       )`,
     );
     params.push(variantId, variantId);

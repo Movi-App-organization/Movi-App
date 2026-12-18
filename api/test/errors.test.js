@@ -1,6 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  pool,
   startServer,
   stopServer,
   createBusiness,
@@ -158,13 +159,52 @@ describe('DUPLICATE, 413, LOCK_CONFLICT y mensajes en español', () => {
     assert.equal(error.stack, undefined);
   });
 
-  it('lock wait timeout y deadlock de MySQL responden 409 LOCK_CONFLICT', () => {
-    for (const code of ['ER_LOCK_WAIT_TIMEOUT', 'ER_LOCK_DEADLOCK']) {
+  it('lock wait timeout y deadlock (MySQL y MariaDB, mismo número de error) responden 409 LOCK_CONFLICT', () => {
+    for (const errno of [1205, 1213]) {
       const res = fakeRes();
-      errorHandler(Object.assign(new Error('x'), { code }), {}, res, () => {});
+      errorHandler(Object.assign(new Error('x'), { errno }), {}, res, () => {});
       assert.equal(res.statusCode, 409);
       assert.equal(res.body.error.code, 'LOCK_CONFLICT');
     }
+  });
+
+  it('errores reales de la base: CHECK, duplicado, referencia e índice en uso, igual en MySQL y MariaDB', async () => {
+    const business = await createBusiness();
+    const product = await createProduct(business);
+    const real = async (sql, params) => {
+      try {
+        await pool.query(sql, params);
+      } catch (error) {
+        const res = fakeRes();
+        errorHandler(error, {}, res, () => {});
+        return res;
+      }
+      assert.fail(`la consulta no falló: ${sql}`);
+    };
+
+    const check = await real('UPDATE variants SET price = -1 WHERE id = ? AND business_id = ?', [product.variants[0].id, business.id]);
+    assert.equal(check.statusCode, 422);
+    assert.equal(check.body.error.code, 'CONSTRAINT_VIOLATION');
+
+    const dupCategory = await real('INSERT INTO categories (business_id, name) VALUES (?, ?)', [business.id, 'remeras']);
+    assert.equal(dupCategory.statusCode, 409);
+    assert.equal(dupCategory.body.error.code, 'DUPLICATE');
+    assert.equal(dupCategory.body.error.message, 'Ya existe una categoría con ese nombre');
+
+    const dupCode = await real('UPDATE variants SET code = ? WHERE id = ? AND business_id = ?', [
+      product.variants[0].code,
+      product.variants[1].id,
+      business.id,
+    ]);
+    assert.equal(dupCode.body.error.message, 'Ya existe una variante con ese código');
+
+    const badRef = await real('UPDATE products SET category_id = 999999999 WHERE id = ? AND business_id = ?', [product.id, business.id]);
+    assert.equal(badRef.statusCode, 422);
+    assert.equal(badRef.body.error.code, 'INVALID_REFERENCE');
+
+    const inUse = await real('DELETE FROM categories WHERE id = ? AND business_id = ?', [business.categoryIds[0], business.id]);
+    assert.equal(inUse.statusCode, 409);
+    assert.equal(inUse.body.error.code, 'IN_USE');
   });
 
   it('los mensajes de validación de Zod salen en español', async () => {
