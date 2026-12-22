@@ -131,7 +131,7 @@ export function FiltersSheet({
         <button
           type="button"
           onClick={onClose}
-          className="h-[52px] flex-[2] rounded-xl bg-primary-600 text-base font-semibold text-white transition-[transform,background-color] duration-fast active:scale-[0.97] active:bg-primary-700"
+          className="h-[52px] flex-[2] rounded-xl bg-primary-600 text-base font-semibold text-on-action transition-[transform,background-color] duration-fast active:scale-[0.97] active:bg-primary-700"
         >
           {cta}
         </button>

@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role={toast.kind === 'error' ? 'alert' : 'status'}
-            className="toast-in flex w-[min(90vw,24rem)] items-center gap-2 rounded-control border border-border bg-ink-900 px-4 py-3 text-body-sm text-white shadow-sh-2"
+            className="toast-in flex w-[min(90vw,24rem)] items-center gap-2 rounded-control border border-border bg-toast px-4 py-3 text-body-sm text-toast-text shadow-sh-2"
           >
             {iconByKind[toast.kind]}
             <span className="flex-1">{toast.message}</span>
@@ -66,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   toast.action?.onClick()
                   dismiss(toast.id)
                 }}
-                className="text-body-sm font-semibold text-primary-300 hover:text-primary-200"
+                className="text-body-sm font-semibold text-toast-link hover:underline"
               >
                 {toast.action.label}
               </button>
@@ -74,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="text-white/70 hover:text-white"
+              className="text-toast-text/70 hover:text-toast-text"
               aria-label="Cerrar"
             >
               <X className="h-4 w-4" />

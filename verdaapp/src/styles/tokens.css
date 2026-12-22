@@ -6,6 +6,8 @@
  */
 
 :root {
+  color-scheme: light;
+
   /* Primario · azul (default) */
   --color-primary-50: #eff5ff;
   --color-primary-100: #dbe7fe;
@@ -86,9 +88,29 @@
   --warning: var(--color-warning-600);
   --focus-ring: var(--color-primary-200);
 
+  /* Texto sobre fondos de color (botones, pasos, contadores) */
+  --on-action: #ffffff;
+  --on-confirm: #ffffff;
+  --on-danger: #ffffff;
+
+  /* Superficies por nivel y campos */
+  --bg-menu: var(--bg-surface);
+  --bg-dialog: var(--bg-surface);
+  --bg-field: var(--bg-surface);
+  --border-field: var(--border);
+  --field-ring: var(--color-primary-100);
+  --scrim: rgb(15 23 42 / 0.4);
+  --shimmer: rgb(255 255 255 / 0.7);
+
+  /* Avisos (toast) */
+  --bg-toast: var(--color-ink-900);
+  --text-toast: #ffffff;
+  --link-toast: var(--color-primary-300);
+
   /* Tipografía */
   --font-sans:
     'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font-sans);
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --text-display-size: 2rem; /* 32px */
@@ -137,8 +159,130 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* Tema de Verda: se define en la Semana 4. */
+/*
+ * Tema de Verda: oscuro, con el verde agua de la marca (#6DAFAD).
+ * Las escalas van invertidas: 50 es lo más oscuro y 900 lo más claro. Así, un componente que usa
+ * `bg-primary-50 text-primary-700` funciona igual que en el tema claro.
+ */
 [data-theme='verda'] {
+  color-scheme: dark;
+  accent-color: var(--action);
+
+  /* Primario · verde agua (600 = color de la marca) */
+  --color-primary-50: #10302f;
+  --color-primary-100: #16403e;
+  --color-primary-200: #1f5552;
+  --color-primary-300: #2b6e6a;
+  --color-primary-400: #478f8b;
+  --color-primary-500: #5aa19e;
+  --color-primary-600: #6dafad;
+  --color-primary-700: #8cc4c1;
+  --color-primary-800: #afd9d6;
+  --color-primary-900: #d6eeec;
+
+  /* Éxito · verde */
+  --color-success-50: #0f2a1c;
+  --color-success-100: #143a26;
+  --color-success-200: #1b5034;
+  --color-success-300: #257047;
+  --color-success-400: #329a60;
+  --color-success-500: #45b877;
+  --color-success-600: #5fcf8e;
+  --color-success-700: #84dda8;
+  --color-success-800: #aeebc6;
+  --color-success-900: #d8f7e4;
+
+  /* Peligro · coral */
+  --color-danger-50: #331715;
+  --color-danger-100: #47201d;
+  --color-danger-200: #662d28;
+  --color-danger-300: #8c3f38;
+  --color-danger-400: #c25a50;
+  --color-danger-500: #e07468;
+  --color-danger-600: #f08d82;
+  --color-danger-700: #f5aaa1;
+  --color-danger-800: #f9c8c2;
+  --color-danger-900: #fde6e3;
+
+  /* Advertencia · ámbar */
+  --color-warning-50: #2e2310;
+  --color-warning-100: #423217;
+  --color-warning-200: #5f4820;
+  --color-warning-300: #86672c;
+  --color-warning-400: #b98e3c;
+  --color-warning-500: #d6a84b;
+  --color-warning-600: #e8be63;
+  --color-warning-700: #f0d08a;
+  --color-warning-800: #f6e0b2;
+  --color-warning-900: #fbf1dc;
+
+  /* Neutros: 50 a 200 son rellenos suaves, más claros que la tarjeta para que se noten */
+  --color-ink-50: #1a2323;
+  --color-ink-100: #243030;
+  --color-ink-200: #2c3a3a;
+  --color-ink-300: #354545;
+  --color-ink-400: #7a8e8c;
+  --color-ink-500: #93a6a4;
+  --color-ink-600: #b3c2c0;
+  --color-ink-700: #ccd8d6;
+  --color-ink-800: #e0e9e7;
+  --color-ink-900: #f3f8f7;
+
+  /* Devoluciones y alta de producto */
+  --color-violet-50: #241e38;
+  --color-violet-700: #bba9f2;
+  --color-cyan-50: #0f2a3a;
+  --color-cyan-700: #7cc4ea;
+
+  /* Semánticos */
+  --bg-app: #0b0f0f;
+  --bg-surface: #131a1a;
+  --bg-menu: #1a2323;
+  --bg-dialog: #1a2323;
+  --bg-field: #0b0f0f;
+  --bg-toast: #202b2b;
+  --border: #243030;
+  --border-field: #354545;
+  --field-ring: var(--color-primary-300);
+  --focus-ring: var(--color-primary-400);
+  --on-action: #06201f;
+  --on-confirm: #06201f;
+  --on-danger: #2b0f0c;
+  --text-toast: var(--color-ink-900);
+  --link-toast: var(--color-primary-700);
+  --scrim: rgb(0 0 0 / 0.65);
+  --shimmer: rgb(255 255 255 / 0.06);
+
+  /* Tipografía */
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Oswald Variable', Oswald, 'Arial Narrow', sans-serif;
+
+  /* Radios: más cerrados, por los cortes rectos del logo */
+  --radius-sm: 0.25rem; /* 4 */
+  --radius-md: 0.25rem;
+  --radius-control: 0.375rem; /* 6 */
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.375rem;
+  --radius-card: 0.625rem; /* 10 */
+  --radius-2xl: 0.625rem;
+
+  /* Sombras: en oscuro casi no se ven, la elevación la da la superficie */
+  --shadow-sh-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sh-2: 0 6px 16px rgb(0 0 0 / 0.4);
+  --shadow-sh-3: 0 16px 40px rgb(0 0 0 / 0.55);
+}
+
+/* Oswald en títulos y montos grandes (los montos ya usan font-extrabold). */
+[data-theme='verda'] :is(h1, h2, .text-h1, .text-h2):not(.font-mono) {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+[data-theme='verda'] .font-extrabold {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 /* Modo oscuro (propuesta del sistema de diseño, mismos tokens). No se activa por defecto en
@@ -156,6 +300,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
+  color-scheme: light;
+
     --dur-fast: 1ms;
     --dur-base: 1ms;
     --dur-slow: 1ms;

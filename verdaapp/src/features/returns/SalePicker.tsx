@@ -49,7 +49,7 @@ export function SalePicker({
   const desktop = useIsDesktop()
   const showList = !selected && !selectedLoading
   return (
-    <section aria-label="Venta original" className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
+    <section aria-label="Venta original" className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-text">Venta original</h2>
         {onClear && (
@@ -106,7 +106,7 @@ export function SalePicker({
               onChange={(e) => onQuery(e.target.value)}
               autoComplete="off"
               placeholder={desktop ? 'Buscar por número de venta o nombre del cliente' : 'Número de venta o cliente'}
-              className="h-12 w-full rounded-xl border border-border bg-surface pl-11 pr-10 text-[15px] text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)] focus:outline-none"
+              className="h-12 w-full rounded-xl border border-field-border bg-field pl-11 pr-10 text-[15px] text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--field-ring)] focus:outline-none"
             />
             {recentFetching && !recentLoading && <Loader2 className="absolute right-3.5 top-3.5 h-5 w-5 animate-spin text-text-muted" aria-hidden />}
           </div>

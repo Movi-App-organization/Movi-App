@@ -12,9 +12,9 @@ export function StockEmpty({
   description: string
 }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 rounded-[14px] border border-border bg-surface px-5 py-8 text-center md:gap-2 md:rounded-none md:border-0 md:px-6 md:py-11">
+    <div className="flex flex-col items-center gap-1.5 rounded-card border border-border bg-surface px-5 py-8 text-center md:gap-2 md:rounded-none md:border-0 md:px-6 md:py-11">
       <span
-        className={`flex h-12 w-12 items-center justify-center rounded-[14px] md:h-[52px] md:w-[52px] ${
+        className={`flex h-12 w-12 items-center justify-center rounded-card md:h-[52px] md:w-[52px] ${
           tone === 'success' ? 'bg-success-50 text-success-700' : 'bg-ink-100 text-ink-700'
         }`}
       >

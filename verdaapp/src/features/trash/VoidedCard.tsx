@@ -36,7 +36,7 @@ export function VoidedCard({ item: m, leaving, onRestore }: { item: VoidedMoveme
       </div>
 
       <div className="min-w-0 rounded-control bg-warning-50 px-3 py-2.5 md:flex-[1_1_260px]">
-        <p className="text-[13px] leading-[1.4] text-[#92400E]">«{m.voidReason}»</p>
+        <p className="text-[13px] leading-[1.4] text-warning-800">«{m.voidReason}»</p>
         <p className="mt-1 text-xs text-warning-700 tabular-nums md:mt-0.5 md:text-[12.5px]">
           Anuló {m.voidedBy} · {formatDateTimeMendoza(m.voidedAt)}
         </p>

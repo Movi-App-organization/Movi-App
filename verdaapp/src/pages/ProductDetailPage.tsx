@@ -137,7 +137,7 @@ export function ProductDetailPage() {
               role="tab"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={`h-9 flex-1 rounded-[9px] text-body-sm font-semibold transition-colors duration-fast ${
+              className={`h-9 flex-1 rounded-control text-body-sm font-semibold transition-colors duration-fast ${
                 tab === t ? 'bg-surface text-text shadow-sh-1' : 'text-text-muted'
               }`}
             >

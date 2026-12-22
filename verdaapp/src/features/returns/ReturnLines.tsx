@@ -21,7 +21,7 @@ export function ReturnLines({
   onDamaged: (key: string, v: boolean) => void
 }) {
   return (
-    <section aria-label="Qué devuelve" className="flex flex-col gap-3 rounded-[14px] border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
+    <section aria-label="Qué devuelve" className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-text">¿Qué devuelve?</h2>
         <span className="text-[13px] tabular-nums text-text-muted" aria-live="polite">
@@ -58,7 +58,7 @@ export function ReturnLines({
             {q > 0 && (
               <div className="item-in flex flex-wrap items-center gap-2.5 border-t border-dashed border-ink-100 pt-2.5">
                 <span className="text-[13px] font-semibold text-ink-700">¿En qué estado vuelve?</span>
-                <div role="radiogroup" aria-label={`Estado de ${name}`} className="inline-flex gap-0.5 rounded-[9px] bg-ink-100 p-[3px]">
+                <div role="radiogroup" aria-label={`Estado de ${name}`} className="inline-flex gap-0.5 rounded-control bg-ink-100 p-[3px]">
                   {([false, true] as const).map((isDmg) => {
                     const on = dmg === isDmg
                     return (
@@ -68,7 +68,7 @@ export function ReturnLines({
                         role="radio"
                         aria-checked={on}
                         onClick={() => onDamaged(key, isDmg)}
-                        className={`h-8 rounded-[7px] px-3 text-[12.5px] font-semibold transition-[background-color,color] duration-fast ${
+                        className={`h-8 rounded-sm px-3 text-[12.5px] font-semibold transition-[background-color,color] duration-fast ${
                           on ? `bg-surface shadow-sh-1 ${isDmg ? 'text-danger-700' : 'text-text'}` : 'text-text-muted hover:text-ink-700'
                         }`}
                       >

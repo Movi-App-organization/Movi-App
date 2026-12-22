@@ -304,7 +304,7 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
           <Reveal index={3}>{reason}</Reveal>
           <Reveal index={3}>{resolution}</Reveal>
           {!desktop && (
-            <section aria-label="Resumen" className="flex flex-col gap-3 rounded-[14px] border border-border bg-surface p-3.5 shadow-sh-1">
+            <section aria-label="Resumen" className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3.5 shadow-sh-1">
               <h2 className="text-base font-bold text-text">Resumen</h2>
               {summaryBody}
             </section>

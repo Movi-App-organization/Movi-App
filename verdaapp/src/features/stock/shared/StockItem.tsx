@@ -45,11 +45,11 @@ export function StockItem({
   }
 
   const stepBtn =
-    'step-btn flex h-[34px] w-[34px] items-center justify-center rounded-[9px] text-ink-700 hover:bg-ink-100 disabled:cursor-not-allowed disabled:opacity-40 md:h-[34px] md:w-[34px] max-md:h-10 max-md:w-10'
+    'step-btn flex h-[34px] w-[34px] items-center justify-center rounded-control text-ink-700 hover:bg-ink-100 disabled:cursor-not-allowed disabled:opacity-40 md:h-[34px] md:w-[34px] max-md:h-10 max-md:w-10'
 
   return (
     <li
-      className={`flex flex-col gap-2.5 rounded-[14px] border p-3 md:flex-row md:flex-wrap md:items-center md:gap-3.5 md:rounded-none md:border-0 md:border-b md:border-ink-100 md:px-[18px] md:py-3 md:last:border-b-0 ${
+      className={`flex flex-col gap-2.5 rounded-card border p-3 md:flex-row md:flex-wrap md:items-center md:gap-3.5 md:rounded-none md:border-0 md:border-b md:border-ink-100 md:px-[18px] md:py-3 md:last:border-b-0 ${
         error ? 'border-danger-200 bg-danger-50/60' : 'border-border bg-surface'
       } ${animateIn ? `item-in ${flash ? 'item-flash' : ''}` : ''}`}
     >
@@ -70,7 +70,7 @@ export function StockItem({
             type="button"
             onClick={onRemove}
             aria-label={`Quitar ${name}`}
-            className="del-btn flex h-10 w-10 flex-none items-center justify-center rounded-[10px] text-danger-600 hover:bg-danger-50 md:order-last md:h-[34px] md:w-[34px] md:rounded-sm"
+            className="del-btn flex h-10 w-10 flex-none items-center justify-center rounded-control text-danger-600 hover:bg-danger-50 md:order-last md:h-[34px] md:w-[34px] md:rounded-sm"
           >
             <X className="h-[18px] w-[18px]" aria-hidden />
           </button>

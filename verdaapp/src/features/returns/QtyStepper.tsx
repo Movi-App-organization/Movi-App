@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 
 const btn =
-  'step-btn flex h-11 w-11 items-center justify-center rounded-[11px] text-ink-700 hover:bg-ink-100 disabled:cursor-not-allowed disabled:text-ink-300 disabled:hover:bg-transparent md:h-[34px] md:w-[34px] md:rounded-[9px]'
+  'step-btn flex h-11 w-11 items-center justify-center rounded-control text-ink-700 hover:bg-ink-100 disabled:cursor-not-allowed disabled:text-ink-300 disabled:hover:bg-transparent md:h-[34px] md:w-[34px] md:rounded-control'
 
 /** Stepper −/+ entre `min` y `max` (44 px en mobile, 36 px en desktop). */
 export function QtyStepper({

@@ -133,8 +133,8 @@ export function VariantSearch({
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className={`h-12 w-full rounded-xl border bg-surface pl-11 pr-11 text-[15px] text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted focus:outline-none ${
-          open && term ? 'border-primary-600 shadow-[0_0_0_3px_var(--color-primary-100)]' : 'border-border hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)]'
+        className={`h-12 w-full rounded-xl border bg-field pl-11 pr-11 text-[15px] text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted focus:outline-none ${
+          open && term ? 'border-primary-600 shadow-[0_0_0_3px_var(--field-ring)]' : 'border-field-border hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--field-ring)]'
         }`}
       />
       {(searching || scanning) && (
@@ -146,7 +146,7 @@ export function VariantSearch({
       </p>
 
       {showPanel && (
-        <div className="drop absolute inset-x-0 top-[54px] z-30 rounded-card border border-border bg-surface p-1.5 shadow-[0_8px_24px_rgb(15_23_42/0.12)]">
+        <div className="drop absolute inset-x-0 top-[54px] z-30 rounded-card border border-border bg-menu p-1.5 shadow-[0_8px_24px_rgb(15_23_42/0.12)]">
           {err ? (
             <div role="alert" className="flex items-center justify-between gap-3 px-3 py-3 text-body-sm text-danger-700">
               No pudimos buscar. Revisá tu conexión.

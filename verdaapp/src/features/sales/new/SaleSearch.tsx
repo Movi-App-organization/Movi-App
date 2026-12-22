@@ -143,8 +143,8 @@ export function SaleSearch({
         onKeyDown={onKeyDown}
         className={
           compact
-            ? 'h-12 w-full rounded-xl border border-border bg-surface pl-11 pr-11 text-[15px] text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)] focus:outline-none'
-            : 'h-[52px] w-full rounded-[14px] border-2 border-primary-600 bg-surface pl-12 pr-16 font-mono text-[17px] font-medium text-text shadow-[0_0_0_4px_var(--color-primary-100)] placeholder:font-sans placeholder:text-[15px] placeholder:font-normal placeholder:text-text-muted focus:outline-none md:h-[60px] md:pl-[52px] md:text-[19px] md:placeholder:text-[17px]'
+            ? 'h-12 w-full rounded-xl border border-field-border bg-field pl-11 pr-11 text-[15px] text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--field-ring)] focus:outline-none'
+            : 'h-[52px] w-full rounded-card border-2 border-primary-600 bg-field pl-12 pr-16 font-mono text-[17px] font-medium text-text shadow-[0_0_0_4px_var(--color-primary-100)] placeholder:font-sans placeholder:text-[15px] placeholder:font-normal placeholder:text-text-muted focus:outline-none md:h-[60px] md:pl-[52px] md:text-[19px] md:placeholder:text-[17px]'
         }
       />
       {searching || scanning ? (
@@ -160,7 +160,7 @@ export function SaleSearch({
       </p>
 
       {showPanel && (
-        <div className="drop absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-card border border-border bg-surface p-1.5 shadow-[0_8px_24px_rgb(15_23_42/0.12)]">
+        <div className="drop absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-card border border-border bg-menu p-1.5 shadow-[0_8px_24px_rgb(15_23_42/0.12)]">
           {err ? (
             <div role="alert" className="flex items-center justify-between gap-3 px-3 py-3 text-body-sm text-danger-700">
               No pudimos buscar. Revisá tu conexión.

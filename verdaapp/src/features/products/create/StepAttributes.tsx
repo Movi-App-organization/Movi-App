@@ -49,7 +49,7 @@ function ValueChip({
   }
 
   return (
-    <span className="vchip inline-flex h-9 items-center gap-1 rounded-[10px] bg-primary-50 pl-3.5 pr-1.5 text-sm font-semibold text-primary-700 md:h-8 md:rounded-sm md:pl-3 md:text-[13px]">
+    <span className="vchip inline-flex h-9 items-center gap-1 rounded-control bg-primary-50 pl-3.5 pr-1.5 text-sm font-semibold text-primary-700 md:h-8 md:rounded-sm md:pl-3 md:text-[13px]">
       <button
         type="button"
         onClick={() => {
@@ -103,7 +103,7 @@ function AttributeCard({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-border p-3.5 md:rounded-xl md:p-4">
+    <div className="flex flex-col gap-3 rounded-card border border-border p-3.5 md:rounded-xl md:p-4">
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <input
@@ -209,7 +209,7 @@ export function StepAttributes({
         <AttributeCard key={a.id} attr={a} errors={errors} dispatch={dispatch} />
       ))}
       {attributes.length === 0 && (
-        <div className="flex flex-col items-center gap-1.5 rounded-[14px] border border-dashed border-ink-300 px-[18px] py-6 text-center md:rounded-xl md:px-5 md:py-7">
+        <div className="flex flex-col items-center gap-1.5 rounded-card border border-dashed border-ink-300 px-[18px] py-6 text-center md:rounded-xl md:px-5 md:py-7">
           <p className="text-[14.5px] font-bold text-text">Sin atributos</p>
           <p className="max-w-[380px] text-[13px] leading-[1.45] text-text-muted md:text-[13.5px]">
             Si el producto no tiene talles, colores u otras opciones, seguí así: se crea con una sola variante.

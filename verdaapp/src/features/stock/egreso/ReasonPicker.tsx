@@ -21,7 +21,7 @@ export function ReasonPicker({
   const limit = detailLimit(reason)
   const tooLong = detail.trim().length > limit
   return (
-    <Reveal index={3} className="rounded-[14px] border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
+    <Reveal index={3} className="rounded-card border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
       <fieldset disabled={disabled} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
         <legend className="float-left mb-3 w-full p-0 text-[15px] font-bold text-text">
           Motivo{' '}

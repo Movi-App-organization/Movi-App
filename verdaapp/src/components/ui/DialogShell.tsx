@@ -19,9 +19,9 @@ const ROOT: Record<DialogVariant, string> = {
 }
 
 const PANEL: Record<DialogVariant, string> = {
-  dialog: 'sheet-in md:pop-in rounded-t-[22px] pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5 px-5 md:rounded-2xl md:p-6 md:shadow-sh-3',
-  sheet: 'sheet-in rounded-t-[22px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5',
-  'mobile-sheet': 'sheet-in rounded-t-[22px] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5',
+  dialog: 'sheet-in md:pop-in rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5 px-5 md:rounded-2xl md:p-6 md:shadow-sh-3',
+  sheet: 'sheet-in rounded-t-2xl px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5',
+  'mobile-sheet': 'sheet-in rounded-t-2xl px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-2.5',
   corner: 'pop-in rounded-2xl p-5 shadow-sh-3',
 }
 
@@ -66,9 +66,9 @@ export function DialogShell({
   return (
     <div ref={ref} className={`fixed inset-0 z-50 flex ${ROOT[variant]}`}>
       {dismissable ? (
-        <button type="button" data-scrim tabIndex={-1} aria-label={closeLabel} onClick={close} className="scrim-in absolute inset-0 bg-ink-900/40" />
+        <button type="button" data-scrim tabIndex={-1} aria-label={closeLabel} onClick={close} className="scrim-in absolute inset-0 bg-scrim" />
       ) : (
-        <div className="scrim-in absolute inset-0 bg-ink-900/40" aria-hidden />
+        <div className="scrim-in absolute inset-0 bg-scrim" aria-hidden />
       )}
       <div
         role="dialog"
@@ -76,7 +76,7 @@ export function DialogShell({
         tabIndex={-1}
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
-        className={`relative flex max-h-[92dvh] w-full flex-col overflow-y-auto bg-surface outline-none ${variant === 'corner' ? 'md:w-[300px]' : WIDTH[width]} ${gap} ${PANEL[variant]}`}
+        className={`relative flex max-h-[92dvh] w-full flex-col overflow-y-auto bg-dialog outline-none ${variant === 'corner' ? 'md:w-[300px]' : WIDTH[width]} ${gap} ${PANEL[variant]}`}
       >
         {variant !== 'corner' && <span className={`h-[5px] w-10 self-center rounded-pill bg-ink-300 ${variant === 'sheet' ? '' : 'md:hidden'}`} aria-hidden />}
         {children}

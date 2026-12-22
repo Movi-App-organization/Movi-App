@@ -20,10 +20,10 @@ export function Input({ label, error, id, className = '', ...props }: InputProps
       <input
         id={inputId}
         aria-invalid={Boolean(error)}
-        className={`h-10 rounded-control border bg-surface px-3 text-body text-text placeholder:text-text-muted focus-visible:outline-none ${
+        className={`h-10 rounded-control border bg-field px-3 text-body text-text placeholder:text-text-muted focus-visible:outline-none ${
           error
             ? 'border-danger-500 focus-visible:ring-[3px] focus-visible:ring-danger-200'
-            : 'border-border focus-visible:ring-[3px] focus-visible:ring-focus-ring'
+            : 'border-field-border focus-visible:ring-[3px] focus-visible:ring-focus-ring'
         } ${className}`}
         {...props}
       />

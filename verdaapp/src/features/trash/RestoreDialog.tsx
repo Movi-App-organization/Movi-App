@@ -81,7 +81,7 @@ export function RestoreDialog({
         <div ref={alertRef} role="alert" tabIndex={-1} className="warn shake flex gap-2.5 rounded-xl border border-danger-100 bg-danger-50 px-3.5 py-3">
           <AlertTriangle className="mt-px hidden h-5 w-5 shrink-0 text-danger-700 md:block" aria-hidden />
           <div>
-            <p className="text-body-sm font-bold text-[#991B1B]">No hay stock para recuperar{pronounSuffix(item.type)}</p>
+            <p className="text-body-sm font-bold text-danger-800">No hay stock para recuperar{pronounSuffix(item.type)}</p>
             <p className="mt-0.5 text-[13px] leading-[1.45] text-danger-700">
               {shortageMessage(item.type, shortages)} Cargá un ingreso y volvé a intentar, o dej{pronounSuffix(item.type) === 'la' ? 'ala' : 'alo'} en la papelera.
             </p>

@@ -46,19 +46,21 @@ export function SummaryCards({ data, index = 0 }: { data: Dashboard | null; inde
                 <Link
                   key={s.key}
                   to={s.to}
-                  className="lift flex min-h-[68px] flex-col gap-0.5 rounded-xl border border-border bg-app px-3 py-2.5 md:min-h-0 md:gap-1.5 md:p-4"
+                  className={`lift flex min-h-[68px] flex-col gap-0.5 rounded-xl border px-3 py-2.5 md:min-h-0 md:gap-1.5 md:p-4 ${
+                    s.key === 'sold' ? 'border-primary-600 bg-primary-600 text-on-action' : 'border-border bg-app text-text'
+                  }`}
                 >
                   <span className="flex items-center justify-between gap-1">
-                    <span className="text-caption font-medium text-text-muted md:text-body-sm">
+                    <span className="text-caption font-medium opacity-75 md:text-body-sm">
                       {s.shortLabel && <span className="md:hidden">{s.shortLabel}</span>}
                       <span className={s.shortLabel ? 'hidden md:inline' : ''}>{s.label}</span>
                     </span>
-                    <ChevronRight className="arrow h-3.5 w-3.5 shrink-0 text-text-muted md:h-4 md:w-4" aria-hidden />
+                    <ChevronRight className="arrow h-3.5 w-3.5 shrink-0 opacity-75 md:h-4 md:w-4" aria-hidden />
                   </span>
-                  <span className="text-[20px] font-extrabold tracking-[-0.02em] text-text tabular-nums md:text-[30px] md:tracking-[-0.03em]">
+                  <span className="text-[20px] font-extrabold tracking-[-0.02em] tabular-nums md:text-[30px] md:tracking-[-0.03em]">
                     {s.value}
                   </span>
-                  {s.empty && <span className="text-[11.5px] text-text-muted md:text-[12.5px]">{s.note}</span>}
+                  {s.empty && <span className="text-[11.5px] opacity-75 md:text-[12.5px]">{s.note}</span>}
                 </Link>
               ))
             : [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[68px] rounded-xl md:h-[104px]" />)}

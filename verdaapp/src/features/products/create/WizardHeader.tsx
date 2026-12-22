@@ -59,9 +59,9 @@ export function WizardHeader({ step }: { step: number }) {
                     aria-current={current ? 'step' : undefined}
                     className={`flex h-7 w-7 flex-none items-center justify-center rounded-full border-2 text-[13px] font-bold transition-[background-color,border-color,box-shadow] duration-base ${
                       done
-                        ? 'border-success-700 bg-success-700 text-white'
+                        ? 'border-success-700 bg-success-700 text-on-confirm'
                         : current
-                          ? 'border-primary-600 bg-primary-600 text-white shadow-[0_0_0_4px_var(--color-primary-100)]'
+                          ? 'border-primary-600 bg-primary-600 text-on-action shadow-[0_0_0_4px_var(--color-primary-100)]'
                           : 'border-ink-300 bg-surface text-text-muted'
                     }`}
                   >

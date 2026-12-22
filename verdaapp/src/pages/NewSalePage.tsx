@@ -315,7 +315,7 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
             {notice}
             {items}
             {lines.length > 0 && (
-              <div className="rounded-[14px] border border-border bg-surface p-3.5">
+              <div className="rounded-card border border-border bg-surface p-3.5">
                 <GeneralDiscount totals={totals} general={general} onGeneral={setGeneral} />
               </div>
             )}
@@ -334,8 +334,8 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
       ) : (
         <>
           <div className="flex flex-col gap-3 p-4 pb-72">
-            <div className="rounded-[14px] border border-border bg-surface p-3.5">{customer}</div>
-            <div className="rounded-[14px] border border-border bg-surface p-3.5">{paymentsPanel}</div>
+            <div className="rounded-card border border-border bg-surface p-3.5">{customer}</div>
+            <div className="rounded-card border border-border bg-surface p-3.5">{paymentsPanel}</div>
           </div>
           <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3">
             {confirmPanel}

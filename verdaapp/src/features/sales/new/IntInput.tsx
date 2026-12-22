@@ -39,7 +39,7 @@ export function IntInput({
         const n = parseInteger(e.target.value)
         onChange(max !== undefined ? Math.min(max, n) : n)
       }}
-      className={`rounded-[9px] border border-border bg-surface px-2.5 text-right text-sm font-medium tabular-nums text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)] focus:outline-none ${className}`}
+      className={`rounded-control border border-field-border bg-field px-2.5 text-right text-sm font-medium tabular-nums text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--field-ring)] focus:outline-none ${className}`}
     />
   )
 }

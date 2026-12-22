@@ -23,7 +23,7 @@ export function ReasonCard({
   const error = errors.reason?.message ?? errors.detail?.message
   const ref = useShake<HTMLParagraphElement>(Boolean(error), attempt)
   return (
-    <section aria-label="Motivo" className="flex flex-col gap-3 rounded-[14px] border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
+    <section aria-label="Motivo" className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
       <h2 className="text-base font-bold text-text">
         Motivo{' '}
         <span className="text-danger-700" aria-hidden>
@@ -67,7 +67,7 @@ export function ReasonCard({
         aria-required={required}
         placeholder="Ej.: le queda chico, pidió un talle más"
         className={`min-h-16 w-full resize-y rounded-xl border bg-surface px-3 py-2.5 text-base text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted focus:outline-none md:rounded-control md:text-body-sm ${
-          errors.detail ? 'border-danger-500 shadow-[0_0_0_3px_var(--color-danger-100)]' : 'border-border hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)]'
+          errors.detail ? 'border-danger-500 shadow-[0_0_0_3px_var(--color-danger-100)]' : 'border-field-border hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--field-ring)]'
         }`}
         {...register('detail')}
       />

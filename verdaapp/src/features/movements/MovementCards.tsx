@@ -18,7 +18,7 @@ function Card({ m }: { m: HistoryMovement }) {
       to={`/movimientos/${m.id}`}
       className={`row-link item-in flex items-center gap-3 rounded-card border border-border bg-surface px-3 py-3.5 ${voided ? 'opacity-60' : ''}`}
     >
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${meta.tone}`}>
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${meta.tone}`}>
         <meta.icon className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px] leading-[1.4]">

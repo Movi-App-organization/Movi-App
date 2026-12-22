@@ -50,7 +50,7 @@ export function StepReview({
         </p>
       </div>
 
-      <dl className="m-0 flex flex-col gap-2 rounded-[14px] border border-border p-3.5 md:grid md:grid-cols-3 md:gap-3 md:border-0 md:p-0">
+      <dl className="m-0 flex flex-col gap-2 rounded-card border border-border p-3.5 md:grid md:grid-cols-3 md:gap-3 md:border-0 md:p-0">
         <Item label="Producto">{summary.name}</Item>
         <Item label="Categoría" mobileOnly>{summary.category}</Item>
         <Item label="Variantes">{summary.variants}</Item>

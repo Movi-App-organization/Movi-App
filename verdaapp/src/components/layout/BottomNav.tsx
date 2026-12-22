@@ -105,7 +105,7 @@ export function BottomNav() {
           aria-label="Nueva venta"
           className="bn-sell -mt-[26px] flex w-[72px] flex-col items-center gap-1 text-[11px] font-semibold text-primary-700 [-webkit-tap-highlight-color:transparent]"
         >
-          <span className="bn-sell-btn flex h-14 w-14 items-center justify-center rounded-[18px] border-4 border-surface text-white shadow-[0_8px_20px_color-mix(in_srgb,var(--color-primary-600)_35%,transparent)]">
+          <span className="bn-sell-btn flex h-14 w-14 items-center justify-center rounded-card border-4 border-surface text-on-action shadow-[0_8px_20px_color-mix(in_srgb,var(--color-primary-600)_35%,transparent)]">
             <Plus className="plus-ic h-[26px] w-[26px]" strokeWidth={2.4} aria-hidden />
           </span>
           Vender

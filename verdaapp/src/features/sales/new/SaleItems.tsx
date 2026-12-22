@@ -6,7 +6,7 @@ import { DiscountField } from './DiscountField'
 import { isOverStock, lineDiscount, lineGross, lineName, lineNet } from './saleMath'
 
 const stepBtn =
-  'step-btn flex h-[34px] w-[34px] items-center justify-center rounded-[9px] text-ink-700 hover:bg-ink-100 disabled:cursor-not-allowed disabled:text-ink-300 disabled:hover:bg-transparent max-md:h-10 max-md:w-10'
+  'step-btn flex h-[34px] w-[34px] items-center justify-center rounded-control text-ink-700 hover:bg-ink-100 disabled:cursor-not-allowed disabled:text-ink-300 disabled:hover:bg-transparent max-md:h-10 max-md:w-10'
 
 function Row({
   line,
@@ -26,7 +26,7 @@ function Row({
   const over = isOverStock(line)
   return (
     <li
-      className={`flex flex-col gap-2.5 rounded-[14px] border bg-surface p-3 md:rounded-none md:border-0 md:border-b md:border-ink-100 md:px-[18px] md:py-3.5 md:last:border-b-0 ${
+      className={`flex flex-col gap-2.5 rounded-card border bg-surface p-3 md:rounded-none md:border-0 md:border-b md:border-ink-100 md:px-[18px] md:py-3.5 md:last:border-b-0 ${
         over ? 'border-danger-200 md:bg-danger-50/40' : 'border-border'
       } ${
         animateIn ? 'item-in item-flash' : ''

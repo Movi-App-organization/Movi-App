@@ -4,11 +4,9 @@ import { useForm } from 'react-hook-form'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { useAuth } from '../auth/useAuth'
-import { envResult } from '../config/env'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
-import { BusinessLogo } from '../components/ui/BusinessLogo'
-import moviMark from '../assets/movi-mark.svg'
+import { VerdaLogo } from '../components/ui/VerdaLogo'
 import { getLoginErrorMessage } from '../lib/errorMessage'
 
 const loginSchema = z.object({
@@ -35,9 +33,6 @@ export function LoginPage() {
     return <Navigate to={from?.pathname ?? '/'} replace />
   }
 
-  const businessName = envResult.ok ? envResult.env.businessName : 'Movi'
-  const businessLogo = envResult.ok ? envResult.env.businessLogo : undefined
-
   const onSubmit = async (data: LoginForm) => {
     setFormError(null)
     try {
@@ -51,10 +46,9 @@ export function LoginPage() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-app px-4">
       <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center gap-3">
-          <BusinessLogo name={businessName} logoUrl={businessLogo} size={56} />
-          <h1 className="text-h1 text-text">{businessName}</h1>
-        </div>
+        <h1 className="mb-9 flex justify-center">
+          <VerdaLogo className="h-7 text-text" />
+        </h1>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
@@ -87,7 +81,6 @@ export function LoginPage() {
 
         <div className="mt-6 flex items-center justify-center gap-1.5 text-caption text-text-muted">
           <span>Funciona con</span>
-          <img src={moviMark} alt="Movi" className="h-4 w-4" />
           <span className="font-semibold">Movi</span>
         </div>
       </div>

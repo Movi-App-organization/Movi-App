@@ -2,13 +2,13 @@ import { ArrowDownToLine, ChevronUp, PanelLeftClose, PanelLeftOpen, Plus } from 
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
-import { BusinessLogo } from '../ui/BusinessLogo'
+import { VerdaLogo } from '../ui/VerdaLogo'
 import { visibleNavItems } from './navItems'
 import { roleLabel } from './userInfo'
 import { UserAvatar } from './UserAvatar'
 import { UserDialog } from './UserDialog'
 
-export function Sidebar({ businessName, businessLogo }: { businessName: string; businessLogo?: string }) {
+export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
   const { session } = useAuth()
@@ -20,14 +20,8 @@ export function Sidebar({ businessName, businessLogo }: { businessName: string; 
       className="hidden shrink-0 flex-col gap-5 border-r border-border bg-surface px-3.5 py-5 transition-[width] duration-base ease-out md:flex"
       style={{ width: collapsed ? 76 : 248 }}
     >
-      <div className="flex items-center gap-2.5 px-1">
-        <BusinessLogo name={businessName} logoUrl={businessLogo} />
-        {!collapsed && (
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-body-sm font-bold text-text">{businessName}</p>
-            <p className="truncate text-caption text-text-muted">Panel de gestión</p>
-          </div>
-        )}
+      <div className={`flex min-h-10 items-center gap-2.5 px-1 ${collapsed ? 'flex-col' : 'justify-between'}`}>
+        <VerdaLogo variant={collapsed ? 'monogram' : 'wordmark'} className={`text-text ${collapsed ? 'h-5' : 'ml-1.5 h-4'}`} />
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
@@ -41,7 +35,7 @@ export function Sidebar({ businessName, businessLogo }: { businessName: string; 
       <div className="flex flex-col gap-2">
         <Link
           to="/ventas/nueva"
-          className="plus-btn flex h-[42px] items-center justify-center gap-2 rounded-control bg-primary-600 text-body-sm font-semibold text-white"
+          className="plus-btn flex h-[42px] items-center justify-center gap-2 rounded-control bg-primary-600 text-body-sm font-semibold text-on-action"
           aria-label="Nueva venta"
         >
           <Plus className="plus-ic h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />

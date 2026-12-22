@@ -58,7 +58,7 @@ export function SearchBox({
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={placeholder}
-        className="h-[46px] w-full rounded-xl border border-border bg-surface pl-[42px] pr-10 text-base text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)] focus:outline-none md:h-[46px] md:text-body-sm"
+        className="h-[46px] w-full rounded-xl border border-field-border bg-field pl-[42px] pr-10 text-base text-text transition-[border-color,box-shadow] duration-fast placeholder:text-text-muted hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--field-ring)] focus:outline-none md:h-[46px] md:text-body-sm"
       />
       {text !== '' && (
         <button

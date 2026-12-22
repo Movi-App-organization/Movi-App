@@ -72,7 +72,7 @@ export function ReturnSummaryBody({
             id={`${idPrefix}-refund`}
             value={refundMethod}
             onChange={(e) => onRefundMethod(e.target.value as PaymentMethod)}
-            className="h-12 rounded-xl border border-border bg-surface px-3 text-base text-text hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--color-primary-100)] focus:outline-none md:h-[42px] md:rounded-control md:text-body-sm"
+            className="h-12 rounded-xl border border-field-border bg-field px-3 text-base text-text hover:border-primary-200 focus:border-primary-600 focus:shadow-[0_0_0_3px_var(--field-ring)] focus:outline-none md:h-[42px] md:rounded-control md:text-body-sm"
           >
             {METHODS.map((m) => (
               <option key={m.value} value={m.value}>

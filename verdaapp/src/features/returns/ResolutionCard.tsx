@@ -72,7 +72,7 @@ export function ResolutionCard({
   }
 
   return (
-    <section aria-label="Qué se lleva el cliente" className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
+    <section aria-label="Qué se lleva el cliente" className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-3.5 shadow-sh-1 md:rounded-card md:p-5">
       <h2 className="text-base font-bold text-text">¿Qué se lleva el cliente?</h2>
       <div role="radiogroup" aria-label="Resolución" className="grid gap-2 md:grid-cols-2">
         {opt('exchange', 'Cambio por otro producto', ArrowLeftRight)}
@@ -147,7 +147,7 @@ export function ResolutionCard({
               className="item-in flex items-start gap-3 rounded-xl border border-border bg-ink-50 p-3 text-left transition-colors duration-fast hover:border-primary-200"
             >
               <span aria-hidden className={`mt-0.5 flex h-5 w-9 flex-none items-center rounded-pill p-0.5 transition-colors duration-fast ${keepDiscount ? 'bg-success-700' : 'bg-ink-300'}`}>
-                <span className={`h-4 w-4 rounded-full bg-white shadow-sh-1 transition-transform duration-fast ${keepDiscount ? 'translate-x-4' : ''}`} />
+                <span className={`h-4 w-4 rounded-full shadow-sh-1 transition-transform duration-fast ${keepDiscount ? 'translate-x-4 bg-on-confirm' : 'bg-white'}`} />
               </span>
               <span className="min-w-0">
                 <span className="block text-body-sm font-semibold text-text">Aplicar al reemplazo el descuento de lo devuelto</span>
