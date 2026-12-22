@@ -9,7 +9,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { BusinessLogo } from '../components/ui/BusinessLogo'
 import moviMark from '../assets/movi-mark.svg'
-import { ApiError } from '../lib/api'
+import { getLoginErrorMessage } from '../lib/errorMessage'
 
 const loginSchema = z.object({
   email: z.email({ message: 'Ingresá un email válido' }),
@@ -44,11 +44,7 @@ export function LoginPage() {
       await login(data.email, data.password)
       navigate('/', { replace: true })
     } catch (err) {
-      if (err instanceof ApiError) {
-        setFormError(err.message)
-      } else {
-        setFormError('No se pudo iniciar sesión. Intentá de nuevo.')
-      }
+      setFormError(getLoginErrorMessage(err))
     }
   }
 

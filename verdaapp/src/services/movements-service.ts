@@ -1,0 +1,61 @@
+import { ApiError, apiFetch } from '../lib/api'
+import type { AddPaymentPayload, MovementDetail, VoidPayload } from '../types/movement-detail'
+import type { MovementsPage, MovementUser, SearchMovementsParams } from '../types/movements'
+import { mapMovementDetail, mapMovementsPage, mapUsers } from './movements-mappers'
+import type { RawMovementDetail, RawMovementRow, RawPage } from './movements-mappers'
+
+export const MOVEMENTS_PAGE_SIZE = 30
+
+/** Filtros del historial → query de la API. "Pendientes" es solo de ventas activas; "Anulados" son solo
+ *  los anulados; el resto incluye anulados (se ven con su estado). */
+export function buildMovementsQuery(params: SearchMovementsParams): URLSearchParams {
+  const query = new URLSearchParams({ page: String(params.page), limit: String(MOVEMENTS_PAGE_SIZE) })
+  if (params.type === 'voided') {
+    query.set('status', 'voided')
+  } else if (params.type === 'pending') {
+    query.set('type', 'pending')
+  } else {
+    query.set('status', 'all')
+    if (params.type !== 'all') query.set('type', params.type)
+  }
+  if (params.q) query.set('q', params.q)
+  if (params.from) query.set('from', params.from)
+  if (params.to) query.set('to', params.to)
+  if (params.userId) query.set('userId', params.userId)
+  if (params.productId) query.set('productId', params.productId)
+  return query
+}
+
+export async function searchMovements(params: SearchMovementsParams): Promise<MovementsPage> {
+  const raw = await apiFetch<RawPage<RawMovementRow>>(`/movements?${buildMovementsQuery(params).toString()}`)
+  return mapMovementsPage(raw)
+}
+
+export async function listMovementUsers(): Promise<MovementUser[]> {
+  return mapUsers(await apiFetch<{ id: number; name: string }[]>('/users'))
+}
+
+/** `null` = el movimiento no existe (404 real). */
+export async function getMovement(id: string | number): Promise<MovementDetail | null> {
+  try {
+    return mapMovementDetail(await apiFetch<RawMovementDetail>(`/movements/${encodeURIComponent(String(id))}`))
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null
+    throw err
+  }
+}
+
+export async function addSalePayment(saleId: string | number, payload: AddPaymentPayload): Promise<void> {
+  await apiFetch(`/sales/${encodeURIComponent(String(saleId))}/payments`, {
+    method: 'POST',
+    body: { method: payload.method, amount: payload.amount },
+  })
+}
+
+export async function markSaleDelivered(saleId: string | number): Promise<void> {
+  await apiFetch(`/sales/${encodeURIComponent(String(saleId))}/deliver`, { method: 'POST' })
+}
+
+export async function voidMovement(id: string | number, payload: VoidPayload): Promise<void> {
+  await apiFetch(`/movements/${encodeURIComponent(String(id))}/void`, { method: 'POST', body: { reason: payload.reason } })
+}

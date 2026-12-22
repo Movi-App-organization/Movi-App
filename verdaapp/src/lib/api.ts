@@ -1,3 +1,4 @@
+import { tokenStore } from '../auth/tokenStore'
 import { envResult } from '../config/env'
 
 export type ApiErrorBody = {
@@ -22,15 +23,46 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * No hubo respuesta: red caída, servidor inalcanzable o conexión cortada. `maybeSaved` es true en
+ * todo lo que no es un GET: el pedido pudo haber llegado y guardarse, así que NUNCA se reintenta solo.
+ */
+export class NetworkError extends Error {
+  maybeSaved: boolean
+
+  constructor(maybeSaved: boolean) {
+    super('No hay conexión con el servidor.')
+    this.name = 'NetworkError'
+    this.maybeSaved = maybeSaved
+  }
+}
+
+/** Pasaron REQUEST_TIMEOUT_MS sin terminar de recibir la respuesta (conexión o lectura del body). */
+export class TimeoutError extends Error {
+  maybeSaved: boolean
+
+  constructor(maybeSaved: boolean) {
+    super('El servidor tardó demasiado en responder.')
+    this.name = 'TimeoutError'
+    this.maybeSaved = maybeSaved
+  }
+}
+
+export const REQUEST_TIMEOUT_MS = 15_000
+
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
-  token?: string | null
+  /** false en el login: no manda token y un 401 no es "sesión vencida". Por defecto true. */
+  auth?: boolean
 }
 
-let onUnauthorized: (() => void) | null = null
+/** Recibe el token con el que se hizo el pedido que devolvió 401. */
+type UnauthorizedHandler = (sentToken: string) => void
 
-export function setUnauthorizedHandler(handler: (() => void) | null) {
+let onUnauthorized: UnauthorizedHandler | null = null
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   onUnauthorized = handler
 }
 
@@ -39,17 +71,38 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     throw new Error('La configuración de entorno es inválida.')
   }
   const { apiUrl } = envResult.env
-  const { method = 'GET', body, token } = options
+  const { method = 'GET', body, auth = true } = options
+  const maybeSaved = method !== 'GET'
 
+  // El token se toma al armar el pedido: si cambia mientras vuela, un 401 viejo no cierra la sesión nueva.
+  const sentToken = auth ? tokenStore.get() : null
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (token) headers.Authorization = `Bearer ${token}`
+  if (sentToken) headers.Authorization = `Bearer ${sentToken}`
 
-  const response = await fetch(`${apiUrl}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
+  // Un único reloj de 15 s que cubre la conexión Y la lectura del body.
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, REQUEST_TIMEOUT_MS)
+
+  let response: Response
+  let text: string
+  try {
+    response = await fetch(`${apiUrl}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    })
+    text = response.status === 204 ? '' : await response.text()
+  } catch {
+    throw timedOut ? new TimeoutError(maybeSaved) : new NetworkError(maybeSaved)
+  } finally {
+    clearTimeout(timer)
+  }
 
   if (response.status === 204) {
     return undefined as T
@@ -57,7 +110,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
   let payload: unknown
   try {
-    payload = await response.json()
+    payload = text ? JSON.parse(text) : null
   } catch {
     payload = null
   }
@@ -68,8 +121,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
         ? (payload as ApiErrorBody).error
         : { code: 'UNKNOWN_ERROR', message: 'Ocurrió un error inesperado.' }
 
-    if (response.status === 401) {
-      onUnauthorized?.()
+    if (response.status === 401 && sentToken) {
+      onUnauthorized?.(sentToken)
     }
     throw new ApiError(response.status, errorBody)
   }

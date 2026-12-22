@@ -1,6 +1,5 @@
 import { SearchX } from 'lucide-react'
-import { Link } from 'react-router'
-import { Button } from '../components/ui/Button'
+import { ButtonLink } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 
 export function NotFoundPage() {
@@ -11,9 +10,9 @@ export function NotFoundPage() {
         title="Página no encontrada"
         description="La página que buscás no existe o fue movida."
         action={
-          <Link to="/">
-            <Button variant="secondary">Volver al inicio</Button>
-          </Link>
+          <ButtonLink to="/" variant="secondary" className="mt-2">
+            Volver al inicio
+          </ButtonLink>
         }
       />
     </div>

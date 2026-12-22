@@ -2,6 +2,7 @@
 @import '@fontsource-variable/inter';
 
 @import './styles/tokens.css';
+@import './styles/motion.css';
 
 /* Mapea los tokens (custom properties) a utilidades de Tailwind v4. Los componentes usan
    clases como bg-primary-600, text-text-muted, rounded-card, shadow-sh-2, etc. — nunca hex
@@ -51,6 +52,11 @@
   --color-warning-800: var(--color-warning-800);
   --color-warning-900: var(--color-warning-900);
 
+  --color-violet-50: var(--color-violet-50);
+  --color-violet-700: var(--color-violet-700);
+  --color-cyan-50: var(--color-cyan-50);
+  --color-cyan-700: var(--color-cyan-700);
+
   --color-ink-50: var(--color-ink-50);
   --color-ink-100: var(--color-ink-100);
   --color-ink-200: var(--color-ink-200);
@@ -62,6 +68,9 @@
   --color-ink-800: var(--color-ink-800);
   --color-ink-900: var(--color-ink-900);
 
+  /* Alias: el código usa bg-surface / bg-app (sin el doble bg-) */
+  --color-surface: var(--bg-surface);
+  --color-app: var(--bg-app);
   --color-bg-app: var(--bg-app);
   --color-bg-surface: var(--bg-surface);
   --color-border: var(--border);

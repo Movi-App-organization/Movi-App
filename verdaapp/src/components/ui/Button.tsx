@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Link } from 'react-router'
 
 type Variant = 'primary' | 'confirm' | 'danger' | 'secondary' | 'ghost' | 'icon'
 type Size = 'sm' | 'md' | 'lg'
@@ -12,7 +13,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-control font-medium transition-[background-color,color,box-shadow,transform] duration-fast ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex items-center justify-center gap-2 rounded-control font-medium transition-[background-color,color,box-shadow,transform] duration-fast ease-out motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50'
 
 const sizes: Record<Size, string> = {
   sm: 'h-8 px-3 text-body-sm',
@@ -49,5 +50,29 @@ export function Button({
       {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : icon}
       {children}
     </button>
+  )
+}
+
+/** Enlace con el aspecto de un Button (un solo elemento interactivo, sin <button> dentro de <a>). */
+export function ButtonLink({
+  to,
+  variant = 'primary',
+  size = 'md',
+  icon,
+  className = '',
+  children,
+}: {
+  to: string
+  variant?: Variant
+  size?: Size
+  icon?: ReactNode
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <Link to={to} className={`${base} ${variant === 'icon' ? '' : sizes[size]} ${variants[variant]} ${className}`}>
+      {icon}
+      {children}
+    </Link>
   )
 }

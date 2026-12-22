@@ -1,0 +1,327 @@
+/*
+ * Animaciones de Movi (sistema/Animaciones.html): 150–300 ms, solo opacity y transform.
+ * Los movimientos viven dentro de `prefers-reduced-motion: no-preference`; con reduce quedan
+ * solo cambios de color y fades de 120 ms.
+ */
+
+@keyframes in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes banner-in {
+  from { opacity: 0; transform: translateY(-24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes in-right {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shake {
+  0%, 100% { transform: none; }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+@keyframes ring {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes draw {
+  from { stroke-dashoffset: 30; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes mod-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes item-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes flash {
+  from { background-color: var(--color-success-50); }
+  to { background-color: var(--bg-surface); }
+}
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* Entrada en cascada: style="--i: n" (40 ms entre bloques) */
+.reveal {
+  animation: in-up var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.scrim-in { animation: fade-in var(--dur-base) ease-out both; }
+.pop-in {
+  transform-origin: bottom left;
+  animation: pop-in var(--dur-base) var(--ease-spring) both;
+}
+.banner-in { animation: banner-in var(--dur-slow) var(--ease-out) both; }
+/* Contenido de un movimiento anulado: pasa a gris con opacidad 0,45 en 300 ms. */
+.void-fade { transition: opacity var(--dur-slow) ease-out, filter var(--dur-slow) ease-out; }
+.void-fade[data-voided='true'] { opacity: 0.45; filter: grayscale(1); }
+.toast-in { animation: toast-up 250ms var(--ease-out) both; }
+@media (min-width: 768px) {
+  .toast-in { animation-name: toast-down; }
+}
+.sheet-in { animation: sheet-in var(--dur-slow) cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+/* Modal centrado en desktop: entra con pop (220 ms) en vez de la hoja. Tailwind no genera variantes de clases propias. */
+@media (min-width: 768px) {
+  .md\:pop-in {
+    transform-origin: center;
+    animation: pop-in var(--dur-base) var(--ease-spring) both;
+  }
+}
+
+/* Pasos del asistente: fade + desplazamiento (en mobile entran desde la derecha) */
+.step-in { animation: in-up var(--dur-base) var(--ease-out) both; }
+@media (max-width: 767px) {
+  .step-in { animation-name: in-right; }
+}
+.shake { animation: shake 320ms var(--ease-out); }
+.ring-in { animation: ring var(--dur-slow) var(--ease-spring) both; }
+.chk-draw {
+  stroke-dasharray: 30;
+  animation: draw var(--dur-slow) var(--ease-out) 200ms both;
+}
+.mod-pop { animation: mod-pop var(--dur-base) var(--ease-spring) both; }
+
+/* Stock: desplegable del buscador y ítem agregado (entra desde arriba; en Ingreso, con destello verde) */
+.drop { transform-origin: top center; animation: drop var(--dur-fast) var(--ease-out) both; }
+.item-in { animation: item-in var(--dur-base) var(--ease-out) both; }
+.item-in.item-flash {
+  animation:
+    item-in var(--dur-base) var(--ease-out) both,
+    flash 800ms ease-out var(--dur-base) both;
+}
+
+/* Skeleton con shimmer de 1,4 s */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-ink-100);
+  border-radius: var(--radius-control);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Colores: siempre con transición */
+.lift,
+.link-ghost,
+.row-link,
+.nav-item,
+.plus-btn,
+.ing-btn {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.lift:hover {
+  border-color: var(--color-primary-200);
+  box-shadow: var(--shadow-sh-2);
+}
+.link-ghost:hover { background: var(--color-primary-50); }
+.row-link:hover { background: var(--color-ink-50); }
+.ing-btn:hover { border-color: var(--color-primary-200); background: var(--color-ink-50); }
+.plus-btn {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-primary-600) 30%, transparent);
+}
+.plus-btn:hover {
+  background: var(--color-primary-700);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary-600) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift,
+  .link-ghost,
+  .row-link,
+  .nav-item,
+  .plus-btn,
+  .ing-btn {
+    transition-property: transform, background-color, border-color, box-shadow, color;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  .arrow { transition: transform var(--dur-fast) var(--ease-out); }
+  .lift:hover .arrow,
+  .link-ghost:hover .arrow,
+  .row-link:hover .arrow { transform: translateX(3px); }
+
+  /* Cuadros del resumen y accesos */
+  .lift:hover { transform: translateY(-2px); }
+  .lift:active { transform: scale(0.97); box-shadow: none; }
+
+  /* Ícono de cada acceso (rebote) */
+  .qa-ic svg { transition: transform var(--dur-base) var(--ease-spring); }
+  .qa:active .qa-ic { transform: scale(0.92); }
+  .qa-ic { transition: transform var(--dur-fast) var(--ease-out); }
+  .qa:active [data-g='up'] { transform: translateY(-3px); }
+  .qa:active [data-g='rotate'] { transform: rotate(-40deg); }
+  .qa:active [data-g='scale'] { transform: scale(1.15); }
+  @media (hover: hover) {
+    .qa:hover [data-g='up'] { transform: translateY(-3px); }
+    .qa:hover [data-g='rotate'] { transform: rotate(-40deg); }
+    .qa:hover [data-g='scale'] { transform: scale(1.15); }
+  }
+
+  /* Botones "+" */
+  .plus-ic { transition: transform var(--dur-slow) var(--ease-spring); }
+  .plus-btn:hover { transform: translateY(-1px); }
+  .plus-btn:active { transform: scale(0.97); box-shadow: none; }
+  .plus-btn:hover .plus-ic,
+  .plus-btn:active .plus-ic { transform: rotate(90deg); }
+
+  /* Links y filas */
+  .link-ghost:active { transform: scale(0.97); }
+  .row-link:active { transform: scale(0.99); }
+
+  /* Barra lateral */
+  .nav-ic { transition: transform var(--dur-base) var(--ease-spring); }
+  .nav-item:not([aria-current='page']):hover .nav-ic { transform: translateX(2px); }
+  .nav-item:active { transform: scale(0.98); }
+  .ing-btn:active { transform: scale(0.97); }
+  .ing-ic { transition: transform var(--dur-base) var(--ease-spring); }
+  .ing-btn:hover .ing-ic { transform: translateY(-2px); }
+
+  /* Barra inferior */
+  .bn-ic { transition: transform var(--dur-base) var(--ease-spring); }
+  .bn-item:active .bn-ic[data-g='inicio'] { transform: translateY(-2px) scale(0.88); }
+  .bn-item:active .bn-ic[data-g='productos'] { transform: rotate(-12deg) scale(0.88); }
+  .bn-item:active .bn-ic[data-g='movimientos'] { transform: scale(1.08, 0.8); }
+  .bn-item:active .bn-ic[data-g='mas'] { transform: rotate(90deg) scale(0.88); }
+  .bn-sell-btn { transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-fast), background-color var(--dur-fast); }
+  .bn-sell:active .bn-sell-btn { transform: scale(0.9); box-shadow: 0 3px 8px color-mix(in srgb, var(--color-primary-600) 30%, transparent); }
+  .bn-sell:active .plus-ic { transform: rotate(90deg); }
+
+  /* Navegación del asistente: la flecha se mueve */
+  .go-btn .go,
+  .back-btn .back { transition: transform var(--dur-fast) var(--ease-out); }
+  .go-btn:hover .go { transform: translateX(3px); }
+  .back-btn:hover .back { transform: translateX(-3px); }
+
+  /* "+" de alta (categoría, atributo): gira al pasar o tocar */
+  .addc { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast), border-color var(--dur-fast); }
+  .addc:active { transform: scale(0.94); }
+  .addc svg { transition: transform var(--dur-slow) var(--ease-spring); }
+  .addc:hover svg,
+  .addc:active svg { transform: rotate(90deg); }
+
+  /* Chips de valor y variantes: scale al tocar */
+  .vchip { transition: transform var(--dur-fast) var(--ease-out); }
+  .vchip:active { transform: scale(0.94); }
+  .vcard { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast), border-color var(--dur-fast); }
+  .vcard:active { transform: scale(0.98); }
+
+  /* Stock: −/+ y quitar con scale al presionar, resultado que se corre, botón final que sube */
+  .step-btn,
+  .del-btn { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast); }
+  .step-btn:active,
+  .del-btn:active { transform: scale(0.85); }
+  .res .res-add { transition: transform var(--dur-fast) var(--ease-out); }
+  .res:hover .res-add,
+  .res[aria-selected='true'] .res-add { transform: translateX(-2px); }
+  .opt { transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast), background-color var(--dur-fast); }
+  .opt:active { transform: scale(0.97); }
+  .cta-up { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast), background-color var(--dur-fast); }
+  .cta-up:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--color-success-700) 30%, transparent);
+  }
+  .cta-up:not(:disabled):active { transform: scale(0.97); box-shadow: none; }
+  .cta-up .cta-ic { transition: transform var(--dur-base) var(--ease-spring); }
+  .cta-up:not(:disabled):hover .cta-ic { transform: scale(1.15); }
+
+  /* Tarjetas de producto y chips */
+  .press:active { transform: scale(0.98); }
+  .chip { transition: transform var(--dur-fast) var(--ease-out); }
+  .chip:active { transform: scale(0.95); }
+}
+
+.bn-pill { transition: background-color var(--dur-base) var(--ease-out); }
+.bn-item:active .bn-pill { background: var(--color-primary-100); }
+.bn-sell-btn { background: var(--color-primary-600); }
+.bn-sell:active .bn-sell-btn { background: var(--color-primary-700); }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .scrim-in,
+  .pop-in,
+  .md\:pop-in,
+  .sheet-in,
+  .toast-in,
+  .banner-in,
+  .step-in,
+  .drop,
+  .item-in,
+  .item-in.item-flash,
+  .shake,
+  .ring-in,
+  .chk-draw,
+  .mod-pop {
+    animation: fade-in 120ms ease-out both;
+    animation-delay: 0ms;
+  }
+  .void-fade { transition-duration: 120ms; }
+  .skeleton::after { animation: none; }
+  .chk-draw { stroke-dasharray: none; }
+}
+
+.addc,
+.vchip,
+.vcard {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.addc:hover { border-color: var(--color-primary-200); background: var(--color-primary-50); }
+.vcard:hover { border-color: var(--color-primary-300); }
+
+/* Una tarjeta que se va de la lista (Papelera: recuperado). Con reduced-motion, solo fade de 120 ms. */
+.leave-out {
+  opacity: 0;
+  transform: translateX(16px) scale(0.98);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .leave-out {
+    transform: none;
+    transition: opacity 120ms ease-out;
+  }
+}
