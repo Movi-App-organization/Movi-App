@@ -160,8 +160,8 @@ describe('mapMovementDetail', () => {
     const d = mapMovementDetail({
       ...base, type: 'stock_in',
       lines: [
-        { variantId: 1, code: 'C1', productName: 'Remera', values: [{ attributeId: 1, value: 'M' }], quantity: 5, stockBefore: 10, stockAfter: 15, name: 'Remera' },
-        { variantId: 2, code: 'C2', productName: 'Buzo', values: [], quantity: 1, stockBefore: null, stockAfter: null, name: 'Buzo' },
+        { variantId: 1, code: 'C1', name: 'Remera', values: [{ attributeId: 1, value: 'M' }], quantity: 5, stockBefore: 10, stockAfter: 15 },
+        { variantId: 2, code: 'C2', name: 'Buzo', values: [], quantity: 1, stockBefore: null, stockAfter: null },
       ],
     } as unknown as RawMovementDetail)
     if (d.type !== 'stock_in') throw new Error('tipo')

@@ -173,7 +173,7 @@ export type RawMovementDetail = {
   // devolución
   return?: RawReturn
   // ingreso y egreso
-  lines?: (RawItem & { stockBefore: number | null; stockAfter: number | null; name: string })[]
+  lines?: (Omit<RawItem, 'productName'> & { stockBefore: number | null; stockAfter: number | null; name: string })[]
   // producto
   product?: { id: number; name: string | null }
   category?: string | null
@@ -370,7 +370,7 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
     case 'stock_in':
     case 'stock_out': {
       const lines = (raw.lines ?? []).map((l) => ({
-        name: labelOf(l),
+        name: labelOf({ ...l, productName: l.name }), // acá la API manda `name`, no `productName`
         code: l.code,
         quantity: l.quantity,
         stockBefore: l.stockBefore,
