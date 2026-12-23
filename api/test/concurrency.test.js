@@ -8,6 +8,7 @@ import {
   createBusiness,
   createSale,
   getProduct,
+  loadStock,
   request,
   saleBody,
 } from './helpers.js';
@@ -21,10 +22,10 @@ async function productWithStock(business, stock) {
   const res = await request(business.admin, 'POST', '/products', {
     name: 'Remera',
     categoryId: business.categoryIds[0],
-    variants: business.valueIds.slice(0, 2).map((valueId) => ({ valueIds: [valueId], price: '100', initialStock: stock })),
+    variants: business.valueIds.slice(0, 2).map((valueId) => ({ valueIds: [valueId], price: '100', cost: '50' })),
   });
   assert.equal(res.status, 201, JSON.stringify(res.body));
-  return res.body;
+  return loadStock(business, res.body, [stock, stock]);
 }
 
 // Resume los estados de una tanda de requests y falla si alguno no es 2xx.

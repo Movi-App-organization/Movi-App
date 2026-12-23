@@ -120,7 +120,7 @@ describe('historial', () => {
     const create = byId(page, createId);
     assert.equal(create.ref.startsWith('P-'), true);
     assert.equal(create.detail, 'Remera lisa');
-    assert.equal(create.units, 20);
+    assert.equal(create.units, 0); // el alta ya no mueve stock
 
     // Devolución sin cambio: reintegro, monto con signo negativo.
     const back = byId(page, ret.id);
@@ -311,7 +311,7 @@ describe('detalle', () => {
     assert.equal(create.category, 'Remeras');
     assert.equal(create.attributes, 'Talle (S, M)');
     assert.equal(create.variants.length, 2);
-    assert.equal(create.variants[0].initialStock, 10);
+    assert.equal(create.variants[0].initialStock, 0);
     assert.equal(create.variants[0].price, '100.00');
 
     const edit = await detail(business.admin, editId);

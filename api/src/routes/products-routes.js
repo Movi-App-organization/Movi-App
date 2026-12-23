@@ -10,7 +10,7 @@ import { validate } from '../middlewares/validate.js';
 import { idParamSchema } from '../validators/catalog-validator.js';
 import { createProductSchema, updateProductSchema, productsQuerySchema } from '../validators/products-validator.js';
 import { MOVEMENT_TYPES } from '../constants/enums.js';
-import { MOVEMENT_ROLES } from '../constants/permissions.js';
+import { CATALOG_CREATE_ROLES, MOVEMENT_ROLES } from '../constants/permissions.js';
 
 const router = Router();
 
@@ -19,7 +19,7 @@ router.get('/:id', auth, validate({ params: idParamSchema }), getProduct);
 router.post(
   '/',
   auth,
-  requireRole('admin', 'seller'),
+  requireRole(...CATALOG_CREATE_ROLES),
   validate({ body: createProductSchema }),
   createProduct,
 );

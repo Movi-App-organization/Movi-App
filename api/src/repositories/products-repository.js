@@ -83,7 +83,7 @@ const PRODUCT_WORDS = {
 };
 
 // Una fila por producto con sus agregados de variantes ACTIVAS (cantidad, unidades, rango de precios).
-// stock = 'out' deja solo los productos cuyas variantes activas suman 0.
+// stock = 'out' deja los productos con al menos una variante activa en 0.
 export async function search({ businessId, q, categoryId, active, stock, page, limit }, conn = pool) {
   const conditions = ['p.business_id = ?'];
   const params = [businessId];
@@ -102,11 +102,12 @@ export async function search({ businessId, q, categoryId, active, stock, page, l
     params.push(active ? 1 : 0);
   }
 
-  const having = stock === 'out' ? 'HAVING COALESCE(SUM(v.stock), 0) = 0' : '';
+  const having = stock === 'out' ? 'HAVING COALESCE(SUM(v.stock = 0), 0) > 0' : '';
   const base = `
     SELECT p.id, p.category_id, c.name AS category_name, p.name, p.active,
            COUNT(v.id) AS variant_count,
            COALESCE(SUM(v.stock), 0) AS total_stock,
+           COALESCE(SUM(v.stock = 0), 0) AS out_of_stock_count,
            MIN(v.price) AS min_price, MAX(v.price) AS max_price
     FROM products p
     JOIN categories c ON c.business_id = p.business_id AND c.id = p.category_id
@@ -135,6 +136,7 @@ export async function search({ businessId, q, categoryId, active, stock, page, l
       active: Boolean(row.active),
       variantCount: Number(row.variant_count),
       totalStock: Number(row.total_stock),
+      outOfStockCount: Number(row.out_of_stock_count),
       minPrice: row.min_price,
       maxPrice: row.max_price,
     })),

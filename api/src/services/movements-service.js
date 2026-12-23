@@ -75,6 +75,30 @@ async function stockMovementResponse(businessId, movementId, conn) {
   };
 }
 
+// Deja en cada variante el costo y el precio del ingreso. Devuelve los anteriores y los nuevos, con el
+// mismo formato que la edición de producto, para el historial y para poder anular.
+async function updateCostsAndPrices(businessId, items, conn) {
+  const ids = items.map((item) => item.variantId);
+  const variants = await variantsRepository.findByIdsForUpdate(ids, businessId, conn);
+  const byId = new Map(variants.map((variant) => [variant.id, variant]));
+
+  const updated = [];
+  for (const item of items) {
+    const current = byId.get(item.variantId);
+    const cost = { before: current.cost, after: item.unitPrice };
+    const price = { before: current.price, after: item.price ?? current.price };
+
+    if (cost.after !== cost.before) {
+      await variantsRepository.updateCost(item.variantId, businessId, cost.after, conn);
+    }
+    if (price.after !== price.before) {
+      await variantsRepository.updatePrice(item.variantId, businessId, price.after, conn);
+    }
+    updated.push({ variantId: item.variantId, changes: { cost, price } });
+  }
+  return updated;
+}
+
 export async function stockIn(businessId, userId, { reason, items }) {
   return withTransaction(async (conn) => {
     const variantsById = await loadVariantsForItems(businessId, items, conn);
@@ -82,7 +106,8 @@ export async function stockIn(businessId, userId, { reason, items }) {
 
     const normalizedItems = items.map((item) => ({
       ...item,
-      unitPrice: item.unitCost !== undefined ? normalizePrice(item.unitCost) : null,
+      unitPrice: normalizePrice(item.unitCost),
+      price: item.price !== undefined ? normalizePrice(item.price) : undefined,
     }));
 
     const movementId = await movementsRepository.create(
@@ -98,11 +123,16 @@ export async function stockIn(businessId, userId, { reason, items }) {
     );
 
     const stockChanges = await stockService.increase(conn, businessId, items);
+    // increase ya bloqueó estas variantes: el costo y el precio leídos acá son los vigentes.
+    const variantsUpdated = await updateCostsAndPrices(businessId, normalizedItems, conn);
 
     await movementsRepository.updateDetails(
       movementId,
       businessId,
-      { stockChanges: stockChanges.map((change) => ({ ...change, delta: change.after - change.before })) },
+      {
+        stockChanges: stockChanges.map((change) => ({ ...change, delta: change.after - change.before })),
+        variantsUpdated,
+      },
       conn,
     );
 

@@ -197,7 +197,7 @@ describe('GET /dashboard (Fase 6)', () => {
     assert.equal(businessDay(new Date('2026-03-11T01:00:00Z')), '2026-03-10');
   });
 
-  it('sin stock: productos activos con todas sus variantes activas en 0', async () => {
+  it('sin stock: variantes activas de productos activos en 0, cada una por separado', async () => {
     const { business, product, first, second } = await setup();
     const none = await createProduct(business);
     const partial = await createProduct(business);
@@ -207,12 +207,13 @@ describe('GET /dashboard (Fase 6)', () => {
     await pool.query('UPDATE variants SET stock = 0 WHERE business_id = ? AND product_id = ?', [business.id, inactive.id]);
     await pool.query('UPDATE products SET active = 0 WHERE business_id = ? AND id = ?', [business.id, inactive.id]);
 
-    assert.equal((await getDashboard(business.id)).outOfStockCount, 1);
-    // Sacar el stock del producto que quedaba: pasa a 2. Y reponerlo vuelve a 1.
+    // Las dos de `none` y una de `partial`.
+    assert.equal((await getDashboard(business.id)).outOfStockCount, 3);
+    // Sacar el stock del producto que quedaba suma sus dos variantes. Reponer una resta una.
     await pool.query('UPDATE variants SET stock = 0 WHERE business_id = ? AND product_id = ?', [business.id, product.id]);
-    assert.equal((await getDashboard(business.id)).outOfStockCount, 2);
+    assert.equal((await getDashboard(business.id)).outOfStockCount, 5);
     await stockMovement(business, 'stock-in', [{ variantId: first.id, quantity: 5 }]);
-    assert.equal((await getDashboard(business.id)).outOfStockCount, 1);
+    assert.equal((await getDashboard(business.id)).outOfStockCount, 4);
     void second;
   });
 

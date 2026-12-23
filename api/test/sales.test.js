@@ -6,6 +6,7 @@ import {
   stopServer,
   createBusiness,
   createProduct,
+  loadStock,
   getProduct,
   stockMovement,
   editProduct,
@@ -79,11 +80,12 @@ describe('ventas', () => {
       name: 'Buzo',
       categoryId: business.categoryIds[1],
       variants: [
-        { valueIds: [business.valueIds[0]], price: '12500.00', initialStock: 5 },
-        { valueIds: [business.valueIds[1]], price: '9999', initialStock: 5 },
+        { valueIds: [business.valueIds[0]], price: '12500.00', cost: '50' },
+        { valueIds: [business.valueIds[1]], price: '9999', cost: '50' },
       ],
     });
     assert.equal(created.status, 201, JSON.stringify(created.body));
+    await loadStock(business, created.body, [5, 5]);
     const [a, b] = created.body.variants;
 
     const sale = await createSale(

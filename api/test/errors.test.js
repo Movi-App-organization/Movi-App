@@ -6,6 +6,7 @@ import {
   stopServer,
   createBusiness,
   createProduct,
+  loadStock,
   createSale,
   stockMovement,
   voidMovement,
@@ -69,9 +70,10 @@ describe('INSUFFICIENT_STOCK siempre con [{ variantId, name, available, requeste
     const created = await request(business.admin, 'POST', '/products', {
       name: 'Gorra',
       categoryId: business.categoryIds[0],
-      variants: [{ price: '100', initialStock: 1 }],
+      variants: [{ price: '100', cost: '50' }],
     });
     assert.equal(created.status, 201, JSON.stringify(created.body));
+    await loadStock(business, created.body, [1]);
     const variantId = created.body.variants[0].id;
 
     const sale = await request(business.admin, 'POST', '/sales', saleBody([{ variantId, quantity: 2 }]));

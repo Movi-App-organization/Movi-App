@@ -8,6 +8,7 @@ function mapVariantRow(row) {
     productId: row.product_id,
     code: row.code,
     price: row.price,
+    cost: row.cost,
     stock: row.stock,
     active: Boolean(row.active),
   };
@@ -18,7 +19,7 @@ export async function findByProductIds(productIds, businessId, conn = pool) {
 
   const placeholders = productIds.map(() => '?').join(',');
   const [rows] = await conn.query(
-    `SELECT id, product_id, code, price, stock, active FROM variants
+    `SELECT id, product_id, code, price, cost, stock, active FROM variants
      WHERE business_id = ? AND product_id IN (${placeholders})
      ORDER BY id ASC`,
     [businessId, ...productIds],
@@ -33,7 +34,7 @@ export async function findByIdsForUpdate(ids, businessId, conn) {
 
   const placeholders = ids.map(() => '?').join(',');
   const [rows] = await conn.query(
-    `SELECT id, product_id, code, price, stock, active FROM variants
+    `SELECT id, product_id, code, price, cost, stock, active FROM variants
      WHERE business_id = ? AND id IN (${placeholders})
      ORDER BY id FOR UPDATE`,
     [businessId, ...ids],
@@ -142,7 +143,7 @@ export async function findDisplayNames(variantIds, businessId, conn = pool) {
 
 export async function findByCode(code, businessId, conn = pool) {
   const [rows] = await conn.query(
-    'SELECT id, product_id, code, price, stock, active FROM variants WHERE business_id = ? AND code = ? LIMIT 1',
+    'SELECT id, product_id, code, price, cost, stock, active FROM variants WHERE business_id = ? AND code = ? LIMIT 1',
     [businessId, code],
   );
   const row = rows[0];
@@ -177,10 +178,10 @@ export async function findByIdsWithProductActive(ids, businessId, conn = pool) {
   }));
 }
 
-export async function create({ businessId, productId, code, price }, conn) {
+export async function create({ businessId, productId, code, price, cost }, conn) {
   const [result] = await conn.query(
-    'INSERT INTO variants (business_id, product_id, code, price, stock) VALUES (?, ?, ?, ?, 0)',
-    [businessId, productId, code, price],
+    'INSERT INTO variants (business_id, product_id, code, price, cost, stock) VALUES (?, ?, ?, ?, ?, 0)',
+    [businessId, productId, code, price, cost],
   );
   return result.insertId;
 }
@@ -200,6 +201,10 @@ export async function createValues(businessId, variantId, valueIds, conn) {
 
 export async function updatePrice(id, businessId, price, conn) {
   await conn.query('UPDATE variants SET price = ? WHERE id = ? AND business_id = ?', [price, id, businessId]);
+}
+
+export async function updateCost(id, businessId, cost, conn) {
+  await conn.query('UPDATE variants SET cost = ? WHERE id = ? AND business_id = ?', [cost, id, businessId]);
 }
 
 export async function updateCode(id, businessId, code, conn) {
@@ -239,7 +244,7 @@ export async function search(businessId, { q, limit }, conn = pool) {
   );
 
   const [rows] = await conn.query(
-    `SELECT v.id, v.product_id, p.name AS product_name, v.code, v.price, v.stock
+    `SELECT v.id, v.product_id, p.name AS product_name, v.code, v.price, v.cost, v.stock
      FROM variants v
      JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
      WHERE v.business_id = ? AND v.active = 1 AND p.active = 1 AND ${words.conditions.join(' AND ')}
@@ -254,6 +259,7 @@ export async function search(businessId, { q, limit }, conn = pool) {
     productName: row.product_name,
     code: row.code,
     price: row.price,
+    cost: row.cost,
     stock: row.stock,
   }));
 }

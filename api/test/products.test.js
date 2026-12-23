@@ -6,6 +6,7 @@ import {
   stopServer,
   createBusiness,
   createProduct,
+  loadStock,
   getProduct,
   createSale,
   forceVoidSale,
@@ -29,12 +30,14 @@ const get = (user, path) => request(user, 'GET', path);
 
 // Alta por nombres. `variants`: [[{ Talle: 'S' }, precio, stock], ...]
 async function createNamed(business, user, { name = 'Remera', categoryId, attributes, variants }) {
-  return request(user, 'POST', '/products', {
+  const res = await request(user, 'POST', '/products', {
     name,
     categoryId: categoryId ?? business.categoryIds[0],
     attributes,
-    variants: variants.map(([values, price, initialStock]) => ({ values, price, initialStock })),
+    variants: variants.map(([values, price]) => ({ values, price, cost: '50' })),
   });
+  if (res.status !== 201) return res;
+  return { ...res, body: await loadStock(business, res.body, variants.map(([, , stock]) => stock)) };
 }
 
 before(startServer);
@@ -70,17 +73,24 @@ describe('GET /products', () => {
     assert.deepEqual(res.body.totals, { products: 1, variants: 2, units: 20 });
   });
 
-  it('stock=out deja los productos sin unidades; totals no depende de los filtros', async () => {
+  it('stock=out deja los productos con alguna variante en 0; totals no depende de los filtros', async () => {
     const business = await createBusiness();
     const ok = await createProduct(business);
     const empty = await createNamed(business, business.admin, { name: 'Gorra', attributes: [], variants: [[{}, 50, 0]] });
     assert.equal(empty.status, 201, JSON.stringify(empty.body));
     assert.equal(empty.body.stockStatus, 'out');
 
+    const partial = await createNamed(business, business.admin, {
+      name: 'Medias',
+      attributes: [{ name: 'Talle', values: ['S', 'M'] }],
+      variants: [[{ Talle: 'S' }, 50, 0], [{ Talle: 'M' }, 50, 4]],
+    });
+    assert.equal(partial.body.stockStatus, 'ok');
+
     const out = await get(business.admin, '/products?stock=out');
-    assert.deepEqual(out.body.items.map((i) => i.id), [empty.body.id]);
-    assert.equal(out.body.total, 1);
-    assert.deepEqual(out.body.totals, { products: 2, variants: 3, units: 20 });
+    assert.deepEqual(out.body.items.map((i) => [i.id, i.outOfStockCount]), [[empty.body.id, 1], [partial.body.id, 1]]);
+    assert.equal(out.body.total, 2);
+    assert.deepEqual(out.body.totals, { products: 3, variants: 5, units: 24 });
     assert.ok(!out.body.items.some((i) => i.id === ok.id));
     assertError(await get(business.admin, '/products?stock=low'), 400, 'VALIDATION_ERROR');
   });
@@ -281,7 +291,7 @@ describe('GET /products/:id', () => {
     ]);
     assert.equal(out.units, -2);
     assert.deepEqual(out.changes, []);
-    assert.equal(create.units, 20);
+    assert.equal(create.units, 0); // el alta ya no mueve stock
     assert.match(create.ref, /^P-\d{4,}$/);
   });
 
@@ -316,7 +326,7 @@ describe('GET /products/:id', () => {
 describe('POST /products por nombres', () => {
   it('crea atributos y valores nuevos, y devuelve el movimiento P-', async () => {
     const business = await createBusiness();
-    const res = await createNamed(business, business.seller, {
+    const res = await createNamed(business, business.admin, {
       attributes: [{ name: 'Color', values: ['Negro', 'Rojo'] }],
       variants: [[{ Color: 'Negro' }, 100, 3], [{ Color: 'Rojo' }, 100, 0]],
     });
@@ -387,7 +397,7 @@ describe('POST /products por nombres', () => {
       name: 'X',
       categoryId: business.categoryIds[0],
       attributes: [{ name: 'Color', values: ['Rojo'] }],
-      variants: [{ values: { Color: 'Rojo', color: 'Rojo' }, price: 10, initialStock: 1 }],
+      variants: [{ values: { Color: 'Rojo', color: 'Rojo' }, price: 10, cost: '50' }],
     });
     assertError(dupAttrInVariant, 400, 'VALIDATION_ERROR');
     const list = (await get(business.admin, '/attributes')).body;
@@ -413,8 +423,8 @@ describe('POST /products por nombres', () => {
       categoryId: business.categoryIds[0],
       attributes: [{ name: 'Talle', values: ['S'] }],
       variants: [
-        { values: { Talle: 'S' }, price: 1, initialStock: 1 },
-        { valueIds: [business.valueIds[1]], price: 1, initialStock: 1 },
+        { values: { Talle: 'S' }, price: 1, cost: '50' },
+        { valueIds: [business.valueIds[1]], price: 1, cost: '50' },
       ],
     });
     assert.match(assertError(res, 400, 'VALIDATION_ERROR').details[0].message, /mezclar/);
@@ -444,7 +454,7 @@ describe('POST /products por nombres', () => {
     const business = await createBusiness();
     const results = await Promise.all(
       Array.from({ length: 6 }, (_, i) =>
-        createNamed(business, i % 2 ? business.admin : business.seller, {
+        createNamed(business, business.admin, {
           name: `Concurrente ${i}`,
           attributes: [{ name: 'Estampa', values: ['Lisa', 'Rayada'] }],
           variants: [[{ Estampa: 'Lisa' }, 10, 1], [{ Estampa: 'Rayada' }, 10, 1]],
@@ -606,11 +616,12 @@ describe('movimientos filtrados por variante (JSON de details)', () => {
 });
 
 describe('categorías', () => {
-  it('el vendedor crea categorías pero no las edita ni toca atributos', async () => {
+  it('el vendedor no crea ni edita categorías ni toca atributos', async () => {
     const business = await createBusiness();
-    const created = await request(business.seller, 'POST', '/categories', { name: 'Camperas' });
+    assertError(await request(business.seller, 'POST', '/categories', { name: 'Camperas' }), 403, 'FORBIDDEN');
+    const created = await request(business.admin, 'POST', '/categories', { name: 'Camperas' });
     assert.equal(created.status, 201, JSON.stringify(created.body));
-    assertError(await request(business.seller, 'POST', '/categories', { name: 'camperas' }), 409, 'DUPLICATE');
+    assertError(await request(business.admin, 'POST', '/categories', { name: 'camperas' }), 409, 'DUPLICATE');
     assertError(await request(business.seller, 'PATCH', `/categories/${created.body.id}`, { name: 'Otra' }), 403, 'FORBIDDEN');
     assertError(await request(business.seller, 'POST', '/attributes', { name: 'Marca' }), 403, 'FORBIDDEN');
     assertError(await request(business.seller, 'POST', `/attributes/${1}/values`, { value: 'X' }), 403, 'FORBIDDEN');
@@ -619,7 +630,7 @@ describe('categorías', () => {
   it('aislamiento: la categoría creada no aparece en otro negocio', async () => {
     const a = await createBusiness();
     const b = await createBusiness();
-    await request(a.seller, 'POST', '/categories', { name: 'Exclusiva' });
+    await request(a.admin, 'POST', '/categories', { name: 'Exclusiva' });
     const list = await get(b.admin, '/categories');
     assert.ok(!list.body.some((c) => c.name === 'Exclusiva'));
   });

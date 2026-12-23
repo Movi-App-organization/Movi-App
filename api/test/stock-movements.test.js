@@ -37,8 +37,8 @@ describe('ingreso y egreso de stock (Fase 2)', () => {
 
     const res = await request(business.admin, 'POST', '/movements/stock-in', {
       items: [
-        { variantId: a.id, quantity: 5 },
-        { variantId: b.id, quantity: 7 },
+        { variantId: a.id, quantity: 5, unitCost: '50' },
+        { variantId: b.id, quantity: 7, unitCost: '50' },
       ],
     });
     assert.equal(res.status, 201, JSON.stringify(res.body));
@@ -71,22 +71,24 @@ describe('ingreso y egreso de stock (Fase 2)', () => {
     assert.deepEqual(await stockOf(business, product.id), [7, 8]);
   });
 
-  it('roles: el vendedor ingresa (201) pero no egresa (403, y no cambia nada)', async () => {
+  it('roles: el vendedor no ingresa ni egresa (403, y no cambia nada)', async () => {
     const business = await createBusiness();
     const product = await createProduct(business);
     const [a] = product.variants;
 
-    const ingreso = await request(business.seller, 'POST', '/movements/stock-in', { items: [{ variantId: a.id, quantity: 2 }] });
-    assert.equal(ingreso.status, 201, JSON.stringify(ingreso.body));
-    assert.equal(ingreso.body.units, 2);
-
+    assertError(
+      await request(business.seller, 'POST', '/movements/stock-in', { items: [{ variantId: a.id, quantity: 2, unitCost: '50' }] }),
+      403,
+      'FORBIDDEN',
+    );
     assertError(
       await request(business.seller, 'POST', '/movements/stock-out', { reason: 'Rotura', items: [{ variantId: a.id, quantity: 1 }] }),
       403,
       'FORBIDDEN',
     );
+    assert.equal(await countMovements(business, 'stock_in'), 0);
     assert.equal(await countMovements(business, 'stock_out'), 0);
-    assert.deepEqual(await stockOf(business, product.id), [12, 10]);
+    assert.deepEqual(await stockOf(business, product.id), [10, 10]);
   });
 
   it('aislamiento: una variante de otro negocio da 422 y no toca su stock', async () => {
@@ -96,7 +98,7 @@ describe('ingreso y egreso de stock (Fase 2)', () => {
     const [foreign] = otherProduct.variants;
 
     assertError(
-      await request(mine.admin, 'POST', '/movements/stock-in', { items: [{ variantId: foreign.id, quantity: 4 }] }),
+      await request(mine.admin, 'POST', '/movements/stock-in', { items: [{ variantId: foreign.id, quantity: 4, unitCost: '50' }] }),
       422,
       'INVALID_REFERENCE',
     );
@@ -143,7 +145,7 @@ describe('ingreso y egreso de stock (Fase 2)', () => {
     await pool.query('UPDATE variants SET active = 0 WHERE business_id = ? AND id = ?', [business.id, a.id]);
 
     const error = assertError(
-      await request(business.admin, 'POST', '/movements/stock-in', { items: [{ variantId: a.id, quantity: 1 }] }),
+      await request(business.admin, 'POST', '/movements/stock-in', { items: [{ variantId: a.id, quantity: 1, unitCost: '50' }] }),
       422,
       'VARIANT_INACTIVE',
     );
@@ -175,15 +177,15 @@ describe('ingreso y egreso de stock (Fase 2)', () => {
 
     assertError(await request(business.admin, 'POST', '/movements/stock-in', { items: [] }), 400, 'VALIDATION_ERROR');
     assertError(
-      await request(business.admin, 'POST', '/movements/stock-in', { items: [{ variantId: a.id, quantity: 0 }] }),
+      await request(business.admin, 'POST', '/movements/stock-in', { items: [{ variantId: a.id, quantity: 0, unitCost: '50' }] }),
       400,
       'VALIDATION_ERROR',
     );
     assertError(
       await request(business.admin, 'POST', '/movements/stock-in', {
         items: [
-          { variantId: a.id, quantity: 1 },
-          { variantId: a.id, quantity: 1 },
+          { variantId: a.id, quantity: 1, unitCost: '50' },
+          { variantId: a.id, quantity: 1, unitCost: '50' },
         ],
       }),
       400,

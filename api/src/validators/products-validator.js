@@ -27,7 +27,9 @@ export const variantInputSchema = z.object({
   valueIds: valueIdsSchema.optional(),
   values: z.record(nameSchema, nameSchema).optional(),
   price: priceSchema,
-  initialStock: z.coerce.number().int().min(0).max(MAX_STOCK),
+  cost: priceSchema,
+  // El producto nace sin stock: se carga con un ingreso.
+  initialStock: z.never({ error: 'El stock se carga con un ingreso' }).optional(),
 });
 
 function checkNoEmptyValueIdsWhenMultiple(variants, ctx, basePath) {
@@ -124,6 +126,7 @@ export const createProductSchema = z
 export const editVariantUpdateSchema = z.object({
   id: z.coerce.number().int().positive(),
   price: priceSchema.optional(),
+  cost: priceSchema.optional(),
   // Los códigos los genera la API y no se editan.
   code: z.never({ error: 'El código de la variante no se puede editar' }).optional(),
   active: z.boolean().optional(),

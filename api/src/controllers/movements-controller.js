@@ -1,5 +1,6 @@
 import * as movementsService from '../services/movements-service.js';
 import * as movementDetailService from '../services/movement-detail-service.js';
+import { hideCosts } from '../utils/hide-costs.js';
 
 export async function listMovements(req, res) {
   const result = await movementsService.search(req.user.businessId, req.validated.query);
@@ -8,7 +9,7 @@ export async function listMovements(req, res) {
 
 export async function getMovement(req, res) {
   const movement = await movementDetailService.getDetail(req.user.businessId, req.validated.params.id);
-  res.status(200).json(movement);
+  res.status(200).json(hideCosts(req.user, movement));
 }
 
 export async function stockIn(req, res) {

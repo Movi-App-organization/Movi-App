@@ -82,7 +82,8 @@ describe('anulación y recuperación de movimientos', () => {
     const voided = await getProduct(business, product.id);
     assert.equal(voided.active, false);
     assert.deepEqual(actives(voided), [false, false]);
-    assert.deepEqual(stocks(voided), [0, 0]);
+    // El alta no cargó stock, así que anularla no descuenta ninguno.
+    assert.deepEqual(stocks(voided), [10, 10]);
 
     assertOk(await restoreMovement(business.admin, createId));
     const restored = await getProduct(business, product.id);
@@ -103,7 +104,7 @@ describe('anulación y recuperación de movimientos', () => {
           { id: second.id, active: false, stockAdjustment: 2 },
           { id: first.id, price: '150.00', stockAdjustment: -3 },
         ],
-        add: [{ valueIds: [business.valueIds[2]], price: '120.00', initialStock: 6 }],
+        add: [{ valueIds: [business.valueIds[2]], price: '120.00', cost: '50' }],
       },
     });
     const edited = await getProduct(business, product.id);
@@ -263,7 +264,8 @@ describe('anulación y recuperación de movimientos', () => {
 
     assertError(await restoreMovement(business.admin, movement.id), 409, 'PRODUCT_VOIDED');
     assertError(await restoreMovement(business.admin, editId), 409, 'PRODUCT_VOIDED');
-    assert.deepEqual(stocks(await getProduct(business, product.id)), [0, 0]);
+    // El alta no cargó stock, así que anularla no descuenta ninguno.
+    assert.deepEqual(stocks(await getProduct(business, product.id)), [10, 10]);
 
     assertOk(await restoreMovement(business.admin, createId));
     assertOk(await restoreMovement(business.admin, movement.id));

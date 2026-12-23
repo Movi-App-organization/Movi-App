@@ -100,6 +100,7 @@ CREATE TABLE variants (
     product_id INT UNSIGNED NOT NULL,
     code VARCHAR(50) NOT NULL,
     price DECIMAL(12,2) NOT NULL,
+    cost DECIMAL(12,2) NOT NULL,
     stock INT NOT NULL DEFAULT 0,
     active TINYINT(1) NOT NULL DEFAULT 1,
     PRIMARY KEY (id),
@@ -109,6 +110,7 @@ CREATE TABLE variants (
     CONSTRAINT fk_variants_product FOREIGN KEY (business_id, product_id)
         REFERENCES products (business_id, id),
     CONSTRAINT chk_variants_price CHECK (price >= 0),
+    CONSTRAINT chk_variants_cost CHECK (cost >= 0),
     CONSTRAINT chk_variants_stock CHECK (stock >= 0),
     CONSTRAINT chk_variants_active CHECK (active IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

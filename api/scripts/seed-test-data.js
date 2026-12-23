@@ -125,24 +125,39 @@ async function main() {
   const categoryId = {};
   for (const name of CATEGORIES) categoryId[name] = (await categoriesService.create(B, name)).id;
 
-  const make = (name, category, attributes, variants, by = admin) =>
-    productsService.create(B, by.id, createProductSchema.parse({ name, categoryId: categoryId[category], attributes, variants }));
+  // El alta nace sin stock. `stock` (en el orden de las variantes) entra con un ingreso del admin.
+  const make = async (name, category, attributes, variants, stock) => {
+    const product = await productsService.create(
+      B,
+      admin.id,
+      createProductSchema.parse({ name, categoryId: categoryId[category], attributes, variants }),
+    );
+    const items = product.variants
+      .map((variant, i) => ({ variantId: variant.id, quantity: stock[i], unitCost: variants[i].cost }))
+      .filter((item) => item.quantity > 0);
+    if (items.length > 0) {
+      await movementsService.stockIn(B, admin.id, stockInSchema.parse({ reason: 'Stock inicial', items }));
+    }
+    return product;
+  };
 
   // 1. Una sola unidad en total: variante única con stock 1.
-  const unica = await make('Campera de cuero (pieza única)', 'Accesorios', [], [{ values: {}, price: 189900, initialStock: 1 }]);
+  const unica = await make('Campera de cuero (pieza única)', 'Accesorios', [], [{ values: {}, price: 189900, cost: 113940 }], [1]);
   // 2. Sin stock: todas las variantes en 0.
   const sinStock = await make(
     'Buzo canguro sin stock',
     'Buzos',
     [{ name: 'Talle', values: ['S', 'M'] }],
-    [{ values: { Talle: 'S' }, price: 34900, initialStock: 0 }, { values: { Talle: 'M' }, price: 34900, initialStock: 0 }],
+    [{ values: { Talle: 'S' }, price: 34900, cost: 20940 }, { values: { Talle: 'M' }, price: 34900, cost: 20940 }],
+    [0, 0],
   );
   // 3. Una variante agotada y otra disponible.
   const mixto = await make(
     'Remera básica (S agotado)',
     'Remeras',
     [{ name: 'Talle', values: ['S', 'M'] }],
-    [{ values: { Talle: 'S' }, price: 12900, initialStock: 0 }, { values: { Talle: 'M' }, price: 12900, initialStock: 5 }],
+    [{ values: { Talle: 'S' }, price: 12900, cost: 7740 }, { values: { Talle: 'M' }, price: 12900, cost: 7740 }],
+    [0, 5],
   );
   // 4. Más de 20 variantes: 8 talles x 3 colores = 24, con stock variado (algunas en 0).
   const talles = ['34', '36', '38', '40', '42', '44', '46', '48'];
@@ -151,30 +166,32 @@ async function main() {
     'Jean clásico (24 variantes)',
     'Pantalones',
     [{ name: 'Talle', values: talles }, { name: 'Color', values: colores }],
-    talles.flatMap((t, i) => colores.map((c, j) => ({ values: { Talle: t, Color: c }, price: 38900, initialStock: (i * 3 + j) % 4 === 0 ? 0 : (i + j) % 7 + 1 }))),
+    talles.flatMap((t, i) => colores.map((c, j) => ({ values: { Talle: t, Color: c }, price: 38900, cost: 23340 }))),
+    talles.flatMap((t, i) => colores.map((c, j) => ((i * 3 + j) % 4 === 0 ? 0 : ((i + j) % 7) + 1))),
   );
   // 5. Precios distintos por variante, con tildes y mayúsculas para probar la búsqueda.
   const camperas = await make(
     'Campera ÁRTICA impermeable',
     'Buzos',
     [{ name: 'Color', values: ['Rojo', 'Verde'] }],
-    [{ values: { Color: 'Rojo' }, price: 79900, initialStock: 3 }, { values: { Color: 'Verde' }, price: 89900, initialStock: 2 }],
+    [{ values: { Color: 'Rojo' }, price: 79900, cost: 47940 }, { values: { Color: 'Verde' }, price: 89900, cost: 53940 }],
+    [3, 2],
   );
   // 6. Un producto común, con nombre con % para probar la búsqueda literal.
   await make('Remera oferta 50%', 'Remeras', [{ name: 'Talle', values: ['M', 'L'] }], [
-    { values: { Talle: 'M' }, price: 9900, initialStock: 6 },
-    { values: { Talle: 'L' }, price: 9900, initialStock: 6 },
-  ]);
+    { values: { Talle: 'M' }, price: 9900, cost: 5940 },
+    { values: { Talle: 'L' }, price: 9900, cost: 5940 },
+  ], [6, 6]);
 
   // 45 productos simples para probar la paginación.
   for (let n = 1; n <= 45; n += 1) {
     const label = String(n).padStart(2, '0');
-    await make(`Producto de paginación ${label}`, CATEGORIES[n % CATEGORIES.length], [], [{ values: {}, price: 5000 + n * 100, initialStock: n % 9 === 0 ? 0 : n }], seller);
+    await make(`Producto de paginación ${label}`, CATEGORIES[n % CATEGORIES.length], [], [{ values: {}, price: 5000 + n * 100, cost: (5000 + n * 100) * 0.6 }], [n % 9 === 0 ? 0 : n]);
   }
 
   // Historial: ingreso, egreso, edición, venta, devolución.
   const mixtoM = mixto.variants.find((v) => v.values[0]?.value === 'M');
-  await movementsService.stockIn(B, seller.id, stockInSchema.parse({ reason: 'Reposición', items: [{ variantId: mixtoM.id, quantity: 4 }] }));
+  await movementsService.stockIn(B, admin.id, stockInSchema.parse({ reason: 'Reposición', items: [{ variantId: mixtoM.id, quantity: 4, unitCost: 7740 }] }));
   await movementsService.stockOut(B, admin.id, stockOutSchema.parse({ reason: 'Rotura', items: [{ variantId: mixtoM.id, quantity: 1 }] }));
   await productsService.update(B, admin.id, camperas.id, updateProductSchema.parse({
     reason: 'Aumento de proveedor',

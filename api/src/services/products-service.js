@@ -126,6 +126,7 @@ function summarizeStock(variants) {
   return {
     variantCount: active.length,
     totalStock,
+    outOfStockCount: active.filter((v) => v.stock === 0).length,
     stockStatus: totalStock === 0 ? 'out' : 'ok',
     minPrice: cents.length ? fromCents(Math.min(...cents)) : null,
     maxPrice: cents.length ? fromCents(Math.max(...cents)) : null,
@@ -147,6 +148,7 @@ async function hydrateProduct(businessId, product, conn = pool) {
     id: variant.id,
     code: variant.code,
     price: variant.price,
+    cost: variant.cost,
     stock: variant.stock,
     active: variant.active,
     values: valuesByVariant.get(variant.id) ?? [],
@@ -220,7 +222,7 @@ async function resolveNamedVariants(businessId, attributes, variants, conn) {
       ([attrName, value]) => valueIdByKey.get(`${nameKey(attrName)}\u0000${nameKey(value)}`),
     ),
     price: variant.price,
-    initialStock: variant.initialStock,
+    cost: variant.cost,
   }));
 }
 
@@ -250,7 +252,11 @@ export async function create(businessId, userId, { name, categoryId, attributes,
 
     assertNoDuplicateCombosWithinInput(variants, ['variants']);
 
-    const normalizedVariants = variants.map((v) => ({ ...v, price: normalizePrice(v.price) }));
+    const normalizedVariants = variants.map((v) => ({
+      ...v,
+      price: normalizePrice(v.price),
+      cost: normalizePrice(v.cost),
+    }));
 
     const productId = await productsRepository.create({ businessId, categoryId, name }, conn);
 
@@ -259,7 +265,7 @@ export async function create(businessId, userId, { name, categoryId, attributes,
       const sequence = i + 1;
       const code = generateVariantCode(productId, sequence);
       const variantId = await variantsRepository.create(
-        { businessId, productId, code, price: normalizedVariants[i].price },
+        { businessId, productId, code, price: normalizedVariants[i].price, cost: normalizedVariants[i].cost },
         conn,
       );
       if (normalizedVariants[i].valueIds.length > 0) {
@@ -270,7 +276,6 @@ export async function create(businessId, userId, { name, categoryId, attributes,
         code,
         price: normalizedVariants[i].price,
         valueIds: normalizedVariants[i].valueIds,
-        initialStock: normalizedVariants[i].initialStock,
       });
     }
 
@@ -294,19 +299,6 @@ export async function create(businessId, userId, { name, categoryId, attributes,
       },
       conn,
     );
-
-    const stockItems = createdVariants
-      .filter((v) => v.initialStock > 0)
-      .map((v) => ({ variantId: v.variantId, quantity: v.initialStock, unitPrice: v.price }));
-
-    if (stockItems.length > 0) {
-      await movementsRepository.createItems(businessId, movementId, stockItems, conn);
-      await stockService.increase(
-        conn,
-        businessId,
-        stockItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
-      );
-    }
 
     const product = await productsRepository.findById(productId, businessId, conn);
     return {
@@ -395,6 +387,15 @@ export async function update(businessId, userId, productId, body) {
           if (normalized !== existing.price) {
             variantChanges.price = { before: existing.price, after: normalized };
             await variantsRepository.updatePrice(upd.id, businessId, normalized, conn);
+          }
+        }
+
+        // El costo anterior queda en el movimiento: details.variantsUpdated[].changes.cost.before
+        if (upd.cost !== undefined) {
+          const normalized = normalizePrice(upd.cost);
+          if (normalized !== existing.cost) {
+            variantChanges.cost = { before: existing.cost, after: normalized };
+            await variantsRepository.updateCost(upd.id, businessId, normalized, conn);
           }
         }
 
@@ -498,7 +499,7 @@ export async function update(businessId, userId, productId, body) {
         nextSequence = afterSequence;
 
         const variantId = await variantsRepository.create(
-          { businessId, productId, code, price: normalizedPrice },
+          { businessId, productId, code, price: normalizedPrice, cost: normalizePrice(v.cost) },
           conn,
         );
         if (v.valueIds.length > 0) {
@@ -510,7 +511,6 @@ export async function update(businessId, userId, productId, body) {
           code,
           price: normalizedPrice,
           valueIds: v.valueIds,
-          initialStock: v.initialStock,
         });
       }
     }
@@ -536,19 +536,6 @@ export async function update(businessId, userId, productId, body) {
       },
       conn,
     );
-
-    const addedStockItems = variantsAdded
-      .filter((v) => v.initialStock > 0)
-      .map((v) => ({ variantId: v.variantId, quantity: v.initialStock, unitPrice: v.price }));
-
-    if (addedStockItems.length > 0) {
-      await movementsRepository.createItems(businessId, movementId, addedStockItems, conn);
-      await stockService.increase(
-        conn,
-        businessId,
-        addedStockItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
-      );
-    }
 
     const updatedProduct = await productsRepository.findById(productId, businessId, conn);
     return {
@@ -602,6 +589,7 @@ export async function list(businessId, { q, categoryId, active, stock, page, lim
         categoryName: item.categoryName,
         variantCount: item.variantCount,
         totalStock: item.totalStock,
+        outOfStockCount: item.outOfStockCount,
         stockStatus: item.totalStock === 0 ? 'out' : 'ok',
         minPrice: item.minPrice,
         maxPrice: item.maxPrice,
@@ -784,6 +772,7 @@ export async function searchVariants(businessId, { q, limit }) {
     label: labels.get(row.id) ?? '',
     code: row.code,
     price: row.price,
+    cost: row.cost,
     stock: row.stock,
   }));
 }
@@ -802,6 +791,7 @@ export async function getVariantByCode(businessId, code) {
       id: variant.id,
       code: variant.code,
       price: variant.price,
+      cost: variant.cost,
       stock: variant.stock,
       active: variant.active,
       values: values.map((v) => ({ attributeId: v.attributeId, attributeValueId: v.attributeValueId, value: v.value })),

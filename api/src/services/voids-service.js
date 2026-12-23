@@ -26,7 +26,7 @@ const SUPPORTED_TYPES = new Set([
 ]);
 
 const PRODUCT_FIELDS = ['name', 'categoryId', 'active'];
-const VARIANT_FIELDS = ['price', 'code', 'active'];
+const VARIANT_FIELDS = ['code', 'active'];
 
 const uniqueSorted = (ids) => [...new Set(ids)].sort((a, b) => a - b);
 
@@ -124,6 +124,37 @@ async function applyProductCreate(action, details, businessId, conn) {
   }
 }
 
+const MONEY_UPDATES = [
+  ['price', variantsRepository.updatePrice],
+  ['cost', variantsRepository.updateCost],
+];
+
+// Vuelve precio y costo al valor anterior (o al nuevo, al recuperar) solo si la variante todavía tiene
+// el valor que dejó este movimiento. Si alguien lo cambió después, queda el actual y se informa.
+async function applyMoneyChanges(action, variantsUpdated, businessId, conn) {
+  const [target, expected] = action === 'void' ? ['before', 'after'] : ['after', 'before'];
+  const ids = uniqueSorted(variantsUpdated.map((entry) => entry.variantId));
+  const variants = await variantsRepository.findByIdsForUpdate(ids, businessId, conn);
+  const byId = new Map(variants.map((variant) => [variant.id, variant]));
+  const notReverted = [];
+
+  for (const { variantId, changes } of variantsUpdated) {
+    for (const [field, update] of MONEY_UPDATES) {
+      const change = changes?.[field];
+      if (change === undefined || change.before === change.after) continue;
+
+      const known = change[target] !== undefined && change[expected] !== undefined;
+      if (!known || toCents(byId.get(variantId)[field]) !== toCents(change[expected])) {
+        notReverted.push({ entity: 'variant', id: variantId, field });
+        continue;
+      }
+      await update(variantId, businessId, change[target], conn);
+    }
+  }
+
+  return notReverted;
+}
+
 async function applyProductEdit(action, details, businessId, conn) {
   const side = action === 'void' ? 'before' : 'after';
   const notReverted = [];
@@ -139,13 +170,13 @@ async function applyProductEdit(action, details, businessId, conn) {
 
   for (const { variantId, changes } of ordered) {
     const { values, missing } = pickValues(changes, VARIANT_FIELDS, side);
-    if (values.price !== undefined) await variantsRepository.updatePrice(variantId, businessId, values.price, conn);
     if (values.code !== undefined) await variantsRepository.updateCode(variantId, businessId, values.code, conn);
     if (values.active !== undefined) {
       await variantsRepository.updateActive(variantId, businessId, values.active, conn);
     }
     notReverted.push(...missing.map((field) => ({ entity: 'variant', id: variantId, field })));
   }
+  notReverted.push(...(await applyMoneyChanges(action, updated, businessId, conn)));
 
   // Las variantes que creó la edición no se borran: se desactivan o reactivan.
   for (const { variantId } of details.variantsAdded ?? []) {
@@ -300,7 +331,7 @@ async function changeReturnInTransaction(conn, action, user, movement, reason) {
   await finalizeStatus(conn, action, user, movement, reason, at);
 
   const detail = await movementsService.hydrateMovement(businessId, movement.id, conn);
-  return isVoid ? { ...detail, partial: false, notReverted: [] } : detail;
+  return { ...detail, partial: false, notReverted: [] };
 }
 
 // Anula o recupera dentro de una transacción ya abierta, que tiene que ser READ COMMITTED:
@@ -353,6 +384,8 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
     await applyProductCreate(action, movement.details, businessId, conn);
   } else if (movement.type === MOVEMENT_TYPES.PRODUCT_EDIT) {
     notReverted = await applyProductEdit(action, movement.details, businessId, conn);
+  } else if (movement.type === MOVEMENT_TYPES.STOCK_IN) {
+    notReverted = await applyMoneyChanges(action, movement.details?.variantsUpdated ?? [], businessId, conn);
   } else if (sale) {
     await applySalePayments(action, sale, paymentIds, { businessId, userId, at }, conn);
   }
@@ -361,7 +394,7 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
   await finalizeStatus(conn, action, user, movement, reason, at, extraDetails);
 
   const detail = await movementsService.hydrateMovement(businessId, movementId, conn);
-  return action === 'void' ? { ...detail, partial: notReverted.length > 0, notReverted } : detail;
+  return { ...detail, partial: notReverted.length > 0, notReverted };
 }
 
 // Para anular o recuperar una venta desde otra operación (la devolución que generó un cambio),

@@ -1,4 +1,5 @@
 import * as productsService from '../services/products-service.js';
+import { hideCosts } from '../utils/hide-costs.js';
 
 export async function listProducts(req, res) {
   const result = await productsService.list(req.user.businessId, req.validated.query);
@@ -7,7 +8,7 @@ export async function listProducts(req, res) {
 
 export async function getProduct(req, res) {
   const product = await productsService.getById(req.user.businessId, req.validated.params.id);
-  res.status(200).json(product);
+  res.status(200).json(hideCosts(req.user, product));
 }
 
 export async function createProduct(req, res) {
@@ -27,10 +28,10 @@ export async function updateProduct(req, res) {
 
 export async function getVariantByCode(req, res) {
   const result = await productsService.getVariantByCode(req.user.businessId, req.validated.params.code);
-  res.status(200).json(result);
+  res.status(200).json(hideCosts(req.user, result));
 }
 
 export async function searchVariants(req, res) {
   const result = await productsService.searchVariants(req.user.businessId, req.validated.query);
-  res.status(200).json(result);
+  res.status(200).json(hideCosts(req.user, result));
 }

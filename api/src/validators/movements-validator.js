@@ -6,8 +6,6 @@ export { idParamSchema } from './catalog-validator.js';
 
 const MAX_QTY = 1_000_000;
 
-const unitCostSchema = wholePesosSchema;
-
 export function checkUniqueVariantIds(items, ctx) {
   const seen = new Set();
   items.forEach((item, index) => {
@@ -24,7 +22,9 @@ const stockItemSchema = z.object({
 });
 
 const stockInItemSchema = stockItemSchema.extend({
-  unitCost: unitCostSchema.optional(),
+  unitCost: wholePesosSchema,
+  // Precio de venta nuevo. Si no llega, el precio no cambia.
+  price: wholePesosSchema.optional(),
 });
 
 export const stockInSchema = z

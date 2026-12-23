@@ -58,17 +58,13 @@ export async function findPending(businessId, limit, conn = pool) {
   }));
 }
 
-// Productos activos sin stock: sus variantes activas suman 0 (misma regla que `stock=out` de GET /products).
+// Variantes activas, de productos activos, con stock 0. Cada variante cuenta por separado.
 export async function countOutOfStock(businessId, conn = pool) {
   const [rows] = await conn.query(
-    `SELECT COUNT(*) AS n FROM (
-       SELECT p.id
-       FROM products p
-       LEFT JOIN variants v ON v.business_id = p.business_id AND v.product_id = p.id AND v.active = 1
-       WHERE p.business_id = ? AND p.active = 1
-       GROUP BY p.id
-       HAVING COALESCE(SUM(v.stock), 0) = 0
-     ) t`,
+    `SELECT COUNT(*) AS n
+     FROM variants v
+     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+     WHERE v.business_id = ? AND v.active = 1 AND p.active = 1 AND v.stock = 0`,
     [businessId],
   );
   return Number(rows[0].n);

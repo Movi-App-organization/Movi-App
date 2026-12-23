@@ -48,19 +48,34 @@ function buildEvents(movement, sale) {
 
 const lineName = (item) => item.productName;
 
-// Líneas de ingreso y egreso, con el stock antes y después guardado en details.stockChanges.
+// Líneas de ingreso y egreso, con el stock antes y después. En un ingreso suma el costo de la línea,
+// y el costo y el precio anteriores. Los ingresos viejos no los tienen guardados: van en null.
 function stockLines(movement) {
   const changes = new Map((movement.details?.stockChanges ?? []).map((change) => [change.variantId, change]));
-  return movement.items.map((item) => ({
-    variantId: item.variantId,
-    name: lineName(item),
-    code: item.code,
-    values: item.values,
-    quantity: item.quantity,
-    unitCost: item.unitPrice,
-    stockBefore: changes.get(item.variantId)?.before ?? null,
-    stockAfter: changes.get(item.variantId)?.after ?? null,
-  }));
+  const updates = new Map((movement.details?.variantsUpdated ?? []).map((entry) => [entry.variantId, entry.changes]));
+  return movement.items.map((item) => {
+    const update = updates.get(item.variantId);
+    return {
+      variantId: item.variantId,
+      name: lineName(item),
+      code: item.code,
+      values: item.values,
+      quantity: item.quantity,
+      unitCost: item.unitPrice,
+      subtotalCost: item.unitPrice === null ? null : fromCents(toCents(item.unitPrice) * item.quantity),
+      costBefore: update?.cost?.before ?? null,
+      priceBefore: update?.price?.before ?? null,
+      priceAfter: update?.price?.after ?? null,
+      stockBefore: changes.get(item.variantId)?.before ?? null,
+      stockAfter: changes.get(item.variantId)?.after ?? null,
+    };
+  });
+}
+
+// Total del ingreso. Si a alguna línea le falta el costo (ingresos viejos), no hay total.
+function totalCost(lines) {
+  if (lines.some((line) => line.subtotalCost === null)) return null;
+  return fromCents(lines.reduce((sum, line) => sum + toCents(line.subtotalCost), 0));
 }
 
 async function productBlock(businessId, productId, conn) {
@@ -177,6 +192,9 @@ export async function getDetail(businessId, id, conn = pool) {
       break;
     }
     case MOVEMENT_TYPES.STOCK_IN:
+      result.lines = stockLines(movement);
+      result.totalCost = totalCost(result.lines);
+      break;
     case MOVEMENT_TYPES.STOCK_OUT:
       result.lines = stockLines(movement);
       break;

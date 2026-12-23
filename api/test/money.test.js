@@ -47,7 +47,7 @@ describe('pesos enteros: API', () => {
 
   it('precio de variante: acepta 100, "100" y "100.00"; rechaza centavos en alta y edición', async () => {
     const business = await createBusiness();
-    const variants = (price) => [{ valueIds: [business.valueIds[0]], price, initialStock: 0 }];
+    const variants = (price) => [{ valueIds: [business.valueIds[0]], price, cost: '50' }];
     for (const price of [100, '100', '100.00']) {
       const res = await request(business.admin, 'POST', '/products', { name: 'Remera', categoryId: business.categoryIds[0], variants: variants(price) });
       assert.equal(res.status, 201, JSON.stringify(res.body));

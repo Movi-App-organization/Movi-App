@@ -116,15 +116,32 @@ export async function request(user, method, path, body) {
   return { status: response.status, body: await response.json() };
 }
 
+// El alta nace sin stock: para los tests se pone directo en la base (un ingreso sumaría un movimiento
+// y cambiaría lo que prueban). `quantities` va en el orden de las variantes. Devuelve el mismo objeto
+// del alta, con el stock ya puesto.
+export async function loadStock(business, created, quantities) {
+  for (const [index, variant] of created.variants.entries()) {
+    await pool.query('UPDATE variants SET stock = ? WHERE business_id = ? AND id = ?', [
+      quantities[index],
+      business.id,
+      variant.id,
+    ]);
+  }
+  const current = await getProduct(business, created.id);
+  return Object.fromEntries(
+    Object.keys(created).map((key) => [key, key === 'movement' ? created.movement : current[key]]),
+  );
+}
+
 // Producto con dos variantes (talles S y M), 10 unidades cada una.
 export async function createProduct(business) {
   const res = await request(business.admin, 'POST', '/products', {
     name: 'Remera',
     categoryId: business.categoryIds[0],
-    variants: business.valueIds.slice(0, 2).map((valueId) => ({ valueIds: [valueId], price: '100.00', initialStock: 10 })),
+    variants: business.valueIds.slice(0, 2).map((valueId) => ({ valueIds: [valueId], price: '100.00', cost: '50' })),
   });
   assert.equal(res.status, 201, JSON.stringify(res.body));
-  return res.body;
+  return loadStock(business, res.body, [10, 10]);
 }
 
 export async function getProduct(business, productId) {
@@ -134,7 +151,9 @@ export async function getProduct(business, productId) {
 }
 
 export async function stockMovement(business, kind, items) {
-  const res = await request(business.admin, 'POST', `/movements/${kind}`, { reason: 'Movimiento de prueba', items });
+  // El ingreso exige costo: si el test no lo manda, va el mismo del alta (no cambia nada).
+  const lines = kind === 'stock-in' ? items.map((item) => ({ unitCost: '50', ...item })) : items;
+  const res = await request(business.admin, 'POST', `/movements/${kind}`, { reason: 'Movimiento de prueba', items: lines });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body;
 }

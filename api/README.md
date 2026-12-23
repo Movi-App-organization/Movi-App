@@ -72,7 +72,7 @@ Escritura (`POST`/`PATCH`): solo `admin`. Sin `DELETE` en esta etapa.
 
 ## Productos y variantes
 
-Crear producto: `admin` y `seller`. Editar: solo `admin`. Leer: ambos. Sin `DELETE` (se
+Crear y editar productos: solo `admin`. Leer: ambos. Los costos solo los recibe el `admin`. Sin `DELETE` (se
 desactiva con `active: false`).
 
 - `GET /api/v1/products?q=&categoryId=&active=&page=1&limit=20` → `{ items, page, limit, total }`
@@ -81,14 +81,17 @@ desactiva con `active: false`).
 - `POST /api/v1/products`
   ```json
   { "name": "Remera básica", "categoryId": 1, "variants": [
-    { "valueIds": [1, 3], "price": "9999.99", "initialStock": 10 }
+    { "valueIds": [1, 3], "price": 10000, "cost": 6000 }
   ] }
   ```
+  `price` y `cost` son obligatorios, en pesos enteros; `cost` puede ser 0. El producto nace con
+  stock 0 (`initialStock` da `400`): el stock se carga con un ingreso.
 - `PATCH /api/v1/products/:id` (`reason` obligatorio, 3–255 caracteres)
   ```json
-  { "reason": "Ajuste de precio y stock", "name": "Remera básica V2",
-    "variants": { "update": [{ "id": 1, "price": "10999.99", "stockAdjustment": 5 }] } }
+  { "reason": "Ajuste de precio, costo y stock", "name": "Remera básica V2",
+    "variants": { "update": [{ "id": 1, "price": 11000, "cost": 6500, "stockAdjustment": 5 }] } }
   ```
+  Las variantes nuevas (`variants.add`) llevan `price` y `cost`, sin stock.
 
 ```powershell
 curl http://localhost:3000/api/v1/products -H "Authorization: Bearer <token>"
@@ -100,20 +103,24 @@ curl http://localhost:3000/api/v1/categories -H "Authorization: Bearer <token>"
 
 ## Movimientos (ingreso, egreso, historial, anulación y papelera)
 
-Ingreso: `admin` y `seller`. Egreso: solo `admin`. Historial y detalle: ambos.
+Ingreso y egreso: solo `admin`. Historial y detalle: ambos (el vendedor, sin costos).
 
-- `POST /api/v1/movements/stock-in` `{ "reason": "Compra a proveedor", "items": [{ "variantId": 1, "quantity": 10, "unitCost": "500.00" }] }`
+- `POST /api/v1/movements/stock-in` `{ "reason": "Compra a proveedor", "items": [{ "variantId": 1, "quantity": 10, "unitCost": 500, "price": 900 }] }`
+  — `unitCost` es obligatorio y `price` (precio de venta nuevo) opcional, ambos en pesos enteros.
+  El producto toma ese costo y ese precio para todo su stock; no se promedia.
 - `POST /api/v1/movements/stock-out` `{ "reason": "Rotura", "items": [{ "variantId": 1, "quantity": 2 }] }`
 - `GET /api/v1/movements?type=&status=active&from=&to=&userId=&variantId=&page=1&limit=20`
 - `GET /api/v1/movements/:id` → detalle completo con `items` y sus `values`
 - `POST /api/v1/movements/:id/void` `{ "reason": "Cargado por error" }` (solo `admin`; motivo
   obligatorio, 3–255 caracteres)
 - `POST /api/v1/movements/:id/restore` `{ "reason": "..." }` (solo `admin`; body opcional)
-- `GET /api/v1/movements/trash?type=&from=&to=&userId=&variantId=&page=1&limit=20` (`admin` y
-  `seller`) → movimientos anulados, con `voided: { at, by, reason }`
+- `GET /api/v1/movements/trash?type=&from=&to=&userId=&variantId=&page=1&limit=20` (solo `admin`)
+  → movimientos anulados, con `voided: { at, by, reason }`
 
 Anular revierte el efecto del movimiento y recuperar lo vuelve a aplicar. En una venta, anular
-también anula sus cobros activos y recuperar reactiva esos mismos cobros. El detalle incluye
+también anula sus cobros activos y recuperar reactiva esos mismos cobros. En un ingreso o una
+edición, el costo y el precio vuelven al valor anterior solo si nadie los cambió después; lo que no
+se revirtió llega en `notReverted` (con `partial: true`), al anular y al recuperar. El detalle incluye
 `audit`, con quién anuló o recuperó, cuándo y por qué. Errores `409`:
 
 | Código | Cuándo |
@@ -132,7 +139,7 @@ también anula sus cobros activos y recuperar reactiva esos mismos cobros. El de
 (`-03:00`, fija). La base siempre guarda en UTC.
 
 ```powershell
-curl -X POST http://localhost:3000/api/v1/movements/stock-in -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{\"items\":[{\"variantId\":1,\"quantity\":10}]}'
+curl -X POST http://localhost:3000/api/v1/movements/stock-in -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{\"items\":[{\"variantId\":1,\"quantity\":10,\"unitCost\":500}]}'
 ```
 
 ## Ventas y cobros
