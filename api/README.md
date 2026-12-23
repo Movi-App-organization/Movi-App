@@ -120,8 +120,9 @@ Ingreso y egreso: solo `admin`. Historial y detalle: ambos (el vendedor, sin cos
 Anular revierte el efecto del movimiento y recuperar lo vuelve a aplicar. En una venta, anular
 también anula sus cobros activos y recuperar reactiva esos mismos cobros. En un ingreso o una
 edición, costo y precio los define el último movimiento activo que los fijó (un ingreso fija siempre
-el costo, y el precio solo si lo cambió). Si hay uno posterior no se tocan y llegan en `notReverted`
-(con `partial: true`); si no, anular vuelve al anterior activo, o al valor original si no queda ninguno. El detalle incluye
+los dos, aunque no cambien; una edición, solo lo que cambió). Si hay uno posterior no se tocan y llegan
+en `notReverted` (con `partial: true`); si no, anular vuelve al anterior activo, o al del alta si no
+queda ninguno. El detalle incluye
 `audit`, con quién anuló o recuperó, cuándo y por qué. Errores `409`:
 
 | Código | Cuándo |

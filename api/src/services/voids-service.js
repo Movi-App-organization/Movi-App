@@ -129,11 +129,11 @@ const MONEY_UPDATES = [
   ['cost', variantsRepository.updateCost],
 ];
 
-// ¿El movimiento fijó este valor? Un ingreso siempre fija el costo, aunque sea igual al que había.
-// El precio cuenta solo si cambió, y una edición guarda solo lo que cambió.
-function setsField(type, field, change) {
+// ¿El movimiento fijó este valor? Un ingreso siempre fija el costo y el precio, aunque sean iguales a
+// los que había. Una edición guarda solo lo que cambió.
+function setsField(type, change) {
   if (change === undefined) return false;
-  return change.before !== change.after || (type === MOVEMENT_TYPES.STOCK_IN && field === 'cost');
+  return change.before !== change.after || type === MOVEMENT_TYPES.STOCK_IN;
 }
 
 // Costo y precio al anular o recuperar. Manda el último movimiento activo que los fijó:
@@ -154,11 +154,11 @@ async function applyMoneyChanges(action, movement, businessId, conn) {
   for (const { variantId, changes } of variantsUpdated) {
     for (const [field, update] of MONEY_UPDATES) {
       const change = changes?.[field];
-      if (!setsField(movement.type, field, change)) continue;
+      if (!setsField(movement.type, change)) continue;
 
       const setters = history.flatMap((entry) => {
         const found = entry.details?.variantsUpdated?.find((v) => v.variantId === variantId)?.changes?.[field];
-        if (!setsField(entry.type, field, found)) return [];
+        if (!setsField(entry.type, found)) return [];
         return [{ id: entry.id, active: entry.status === 'active', before: found.before, after: found.after }];
       });
       const others = setters.filter((setter) => setter.active && setter.id !== movement.id);

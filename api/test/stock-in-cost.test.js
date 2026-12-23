@@ -201,11 +201,83 @@ describe('costo y precio en el ingreso', () => {
     await check(ctx, 'void', ingreso, ['50.00', []]);
   });
 
-  it('un ingreso que no cambió el precio no lo fija', async () => {
+  it('un ingreso sin precio también fija el precio que había', async () => {
     const ctx = await setup();
     const a = await enter(ctx, 50, { price: 120 });
-    await enter(ctx, 50);
-    await check(ctx, 'void', a, ['100.00', []], 'price');
+    const b = await enter(ctx, 50);
+    await check(ctx, 'void', a, ['120.00', informed(ctx.first, 'price')], 'price');
+    await check(ctx, 'void', b, ['100.00', []], 'price');
+  });
+
+  it('un ingreso que manda el mismo precio que había lo fija', async () => {
+    const ctx = await setup();
+    const a = await enter(ctx, 50, { price: 120 });
+    const b = await enter(ctx, 50, { price: 120 });
+    await check(ctx, 'void', a, ['120.00', informed(ctx.first, 'price')], 'price');
+    await check(ctx, 'void', b, ['100.00', []], 'price');
+  });
+
+  it('con una edición posterior, anular un ingreso deja el precio de la edición', async () => {
+    const ctx = await setup();
+    const a = await enter(ctx, 50, { price: 120 });
+    const b = await enter(ctx, 50);
+    const editId = await editProduct(ctx.business, ctx.product.id, {
+      variants: { update: [{ id: ctx.first.id, price: 150 }] },
+    });
+    await check(ctx, 'void', a, ['150.00', informed(ctx.first, 'price')], 'price');
+    await check(ctx, 'restore', a, ['150.00', informed(ctx.first, 'price')], 'price');
+    await check(ctx, 'void', b, ['150.00', []], 'price');
+    await check(ctx, 'restore', b, ['150.00', []], 'price');
+    await check(ctx, 'void', editId, ['120.00', []], 'price');
+  });
+
+  it('ingreso, edición de precio e ingreso: anular del último al primero vuelve hasta el alta', async () => {
+    const business = await createBusiness();
+    const created = ok(
+      await request(business.admin, 'POST', '/products', {
+        name: 'Campera',
+        categoryId: business.categoryIds[0],
+        variants: [{ valueIds: [business.valueIds[0]], price: 2000, cost: 1000 }],
+      }),
+      201,
+    );
+    const variantId = created.variants[0].id;
+    const enterStock = (unitCost, price) => stockMovement(business, 'stock-in', [{ variantId, quantity: 1, unitCost, price }]);
+    const values = async () => {
+      const [variant] = (await getProduct(business, created.id)).variants;
+      return [variant.cost, variant.price];
+    };
+
+    const a = await enterStock(1200, 2500);
+    const editId = await editProduct(business, created.id, { variants: { update: [{ id: variantId, price: 2800 }] } });
+    const b = await enterStock(1400, 3000);
+    assert.deepEqual(await values(), ['1400.00', '3000.00']);
+
+    ok(await voidMovement(business.admin, b.id));
+    assert.deepEqual(await values(), ['1200.00', '2800.00']);
+    ok(await voidMovement(business.admin, editId));
+    assert.deepEqual(await values(), ['1200.00', '2500.00']);
+    ok(await voidMovement(business.admin, a.id));
+    assert.deepEqual(await values(), ['1000.00', '2000.00']);
+  });
+
+  it('anular un ingreso mientras entra otro: queda el costo del nuevo y el stock cierra', async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const { business, first, stockIn, state } = await setup();
+      const a = await stockIn([{ variantId: first.id, quantity: 5, unitCost: 1200 }]);
+
+      const [voided, entered] = await Promise.all([
+        voidMovement(business.admin, a.id),
+        request(business.admin, 'POST', '/movements/stock-in', {
+          items: [{ variantId: first.id, quantity: 3, unitCost: 1400 }],
+        }),
+      ]);
+
+      ok(voided);
+      ok(entered, 201);
+      const { cost, stock } = (await state())[0];
+      assert.deepEqual([cost, stock], ['1400.00', 13], `ronda ${round}`);
+    }
   });
 
   it('dos ingresos con el costo que ya tenía: anular el primero no informa nada', async () => {
