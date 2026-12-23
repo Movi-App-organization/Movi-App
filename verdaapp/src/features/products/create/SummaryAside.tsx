@@ -11,7 +11,7 @@ function Row({ label, children }: { label: string; children: string }) {
 }
 
 /** Resumen lateral (solo desktop): se actualiza en vivo, "—" en lo que falta. */
-export function SummaryAside({ summary, withStock }: { summary: WizardSummary; withStock: boolean }) {
+export function SummaryAside({ summary }: { summary: WizardSummary }) {
   return (
     <Reveal
       index={3}
@@ -23,7 +23,6 @@ export function SummaryAside({ summary, withStock }: { summary: WizardSummary; w
         <Row label="Categoría">{summary.category}</Row>
         <Row label="Atributos">{summary.attributes}</Row>
         <Row label="Variantes">{summary.variants}</Row>
-        {withStock && <Row label="Unidades">{summary.units}</Row>}
       </dl>
     </Reveal>
   )

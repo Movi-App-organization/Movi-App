@@ -8,23 +8,28 @@ export function ProductEditContent({ detail: d }: { detail: ProductEditMovement 
   const n = d.changes.length
   return (
     <DetailLayout
-      hero={<HeroCard label={d.product.name} value={n === 1 ? '1 cambio' : `${n} cambios`} />}
+      // Al vendedor la API no le manda los cambios de costo: la edición puede llegarle sin ninguno.
+      hero={n === 0 ? null : <HeroCard label={d.product.name} value={n === 1 ? '1 cambio' : `${n} cambios`} />}
       main={
         <DetailSection title="Cambios">
-          <LinesTable
-            columns={[{ header: 'Campo' }, { header: 'Antes' }, { header: 'Después' }]}
-            rows={d.changes.map((c, i) => ({
-              key: i,
-              cells: [
-                <span key="f" className="font-semibold">{c.field}</span>,
-                <span key="b" className="text-text-muted">{c.before}</span>,
-                <span key="a" className="font-semibold">{c.after}</span>,
-              ],
-              title: c.field,
-              meta: `Antes: ${c.before}`,
-              right: c.after,
-            }))}
-          />
+          {n === 0 ? (
+            <p className="px-3.5 pb-3.5 pt-2 text-body-sm text-text-muted md:px-[18px] md:py-4">No hay cambios para mostrar.</p>
+          ) : (
+            <LinesTable
+              columns={[{ header: 'Campo' }, { header: 'Antes' }, { header: 'Después' }]}
+              rows={d.changes.map((c, i) => ({
+                key: i,
+                cells: [
+                  <span key="f" className="font-semibold">{c.field}</span>,
+                  <span key="b" className="text-text-muted">{c.before}</span>,
+                  <span key="a" className="font-semibold">{c.after}</span>,
+                ],
+                title: c.field,
+                meta: `Antes: ${c.before}`,
+                right: c.after,
+              }))}
+            />
+          )}
         </DetailSection>
       }
       aside={

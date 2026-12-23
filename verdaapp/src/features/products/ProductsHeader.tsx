@@ -1,5 +1,7 @@
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
+import { ROLES } from '../../auth/types'
+import { useAuth } from '../../auth/useAuth'
 import { PlusButton } from '../../components/ui/PlusButton'
 import { Skeleton } from '../../components/ui/Skeleton'
 import type { ProductTotals } from '../../types/products'
@@ -12,6 +14,8 @@ function summaryText(totals: ProductTotals | undefined) {
 
 export function ProductsHeader({ totals }: { totals: ProductTotals | undefined }) {
   const summary = summaryText(totals)
+  const { session } = useAuth()
+  const isAdmin = session?.role === ROLES.ADMIN
   return (
     <header className="flex items-end justify-between gap-4">
       <div className="min-w-0">
@@ -23,16 +27,20 @@ export function ProductsHeader({ totals }: { totals: ProductTotals | undefined }
         )}
       </div>
       {/* Mobile: botón cuadrado con "+". Desktop: botón completo. */}
-      <PlusButton to="/productos/nuevo" className="hidden h-11 px-[18px] text-body-sm md:inline-flex">
-        Registrar producto
-      </PlusButton>
-      <Link
-        to="/productos/nuevo"
-        aria-label="Registrar producto"
-        className="plus-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 md:hidden"
-      >
-        <Plus className="plus-ic h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden />
-      </Link>
+      {isAdmin && (
+        <>
+          <PlusButton to="/productos/nuevo" className="hidden h-11 px-[18px] text-body-sm md:inline-flex">
+            Registrar producto
+          </PlusButton>
+          <Link
+            to="/productos/nuevo"
+            aria-label="Registrar producto"
+            className="plus-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 md:hidden"
+          >
+            <Plus className="plus-ic h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden />
+          </Link>
+        </>
+      )}
     </header>
   )
 }

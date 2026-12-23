@@ -22,6 +22,7 @@ const rawDetail = (): RawProductDetail => ({
   variantCount: 2,
   totalStock: 10,
   stockStatus: 'ok',
+  outOfStockCount: 0,
   minPrice: '100.00',
   maxPrice: '150.00',
   attributes: [{ name: 'Talle', values: ['S', 'M'] }],
@@ -55,6 +56,7 @@ describe('mapListItem', () => {
       maxPrice: 150,
       totalStock: 10,
       stockStatus: 'ok',
+      outOfStockCount: 0,
     })
   })
   it('un producto sin variantes activas no trae precios', () => {

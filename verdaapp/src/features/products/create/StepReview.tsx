@@ -10,7 +10,6 @@ export type WizardSummary = {
   category: string
   attributes: string
   variants: string
-  units: string
 }
 
 function Item({ label, children, mobileOnly = false }: { label: string; children: string; mobileOnly?: boolean }) {
@@ -30,13 +29,11 @@ export function StepReview({
   missing,
   notice,
   created,
-  withStock,
 }: {
   summary: WizardSummary
   missing: boolean
   notice: CreateNotice | null
   created: CreatedProduct | undefined
-  withStock: boolean
 }) {
   const when = created?.createdAt ? formatDateTime(created.createdAt) : null
   return (
@@ -44,17 +41,14 @@ export function StepReview({
       <div className="hidden md:block">
         <h2 className="text-h2 font-bold text-text">Revisá y confirmá</h2>
         <p className="mt-1 text-body-sm text-text-muted">
-          {withStock
-            ? 'Se crea el producto y un ingreso inicial con estas cantidades.'
-            : 'Se crea el producto sin stock. Las unidades se registran con el ingreso.'}
+          Se crea el producto sin stock. Las unidades se registran con un ingreso.
         </p>
       </div>
 
-      <dl className="m-0 flex flex-col gap-2 rounded-card border border-border p-3.5 md:grid md:grid-cols-3 md:gap-3 md:border-0 md:p-0">
+      <dl className="m-0 flex flex-col gap-2 rounded-card border border-border p-3.5 md:grid md:grid-cols-2 md:gap-3 md:border-0 md:p-0">
         <Item label="Producto">{summary.name}</Item>
         <Item label="Categoría" mobileOnly>{summary.category}</Item>
         <Item label="Variantes">{summary.variants}</Item>
-        {withStock && <Item label="Unidades iniciales">{summary.units}</Item>}
       </dl>
 
       {missing && !created && (
@@ -63,7 +57,7 @@ export function StepReview({
           className="flex items-center gap-2.5 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-3 text-[13.5px] font-medium leading-snug text-warning-700"
         >
           <AlertTriangle className="hidden h-[18px] w-[18px] flex-none md:block" aria-hidden />
-          {withStock ? 'Faltan datos: completá nombre, categoría, precio y cantidad para confirmar.' : 'Faltan datos: completá nombre, categoría y precio para confirmar.'}
+          Faltan datos: completá nombre, categoría, costo y precio para confirmar.
         </div>
       )}
 
@@ -97,7 +91,10 @@ export function StepReview({
               </p>
             )}
           </div>
-          <ButtonLink to={`/productos/${created.id}`} variant="secondary" className="ml-auto max-md:hidden">
+          <ButtonLink to={`/ingreso?nuevo=${created.id}`} className="ml-auto max-md:hidden">
+            Cargar stock
+          </ButtonLink>
+          <ButtonLink to={`/productos/${created.id}`} variant="secondary" className="max-md:hidden">
             Ver producto
           </ButtonLink>
         </div>

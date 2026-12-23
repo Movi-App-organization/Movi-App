@@ -31,7 +31,7 @@ export async function createProduct(payload: CreateProductPayload): Promise<Crea
     name: payload.name,
     categoryId: Number(payload.categoryId),
     attributes: payload.attributes,
-    variants: payload.variants.map((v) => ({ values: v.values, price: v.price, initialStock: v.stock })),
+    variants: payload.variants.map((v) => ({ values: v.values, price: v.price, cost: v.cost })),
   }
   return mapCreatedProduct(await apiFetch<RawCreatedProduct>('/products', { method: 'POST', body }))
 }
@@ -45,6 +45,7 @@ export async function updateProduct(id: string, payload: UpdateProductPayload): 
       update: payload.variants.map((v) => ({
         id: Number(v.id),
         ...(v.price !== undefined ? { price: v.price } : {}),
+        ...(v.cost !== undefined ? { cost: v.cost } : {}),
         ...(v.stockAdjustment !== undefined ? { stockAdjustment: v.stockAdjustment } : {}),
       })),
     }

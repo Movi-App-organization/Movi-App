@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { StockBadge } from '../../components/ui/Badge'
+import { Badge, StockBadge } from '../../components/ui/Badge'
 import type { ProductListItem } from '../../types/products'
 import { formatPriceFrom } from '../../utils/format'
 import { AttributeChip } from './ProductsTable'
@@ -26,6 +26,11 @@ export function ProductCard({ product: p }: { product: ProductListItem }) {
           <AttributeChip key={a}>{a}</AttributeChip>
         ))}
         <span className="flex-1" />
+        {p.stockStatus === 'ok' && p.outOfStockCount > 0 && (
+          <Badge tone="warning" dot>
+            {p.outOfStockCount} sin stock
+          </Badge>
+        )}
         <StockBadge status={p.stockStatus}>{p.stockStatus === 'out' ? 'Agotado' : `${p.totalStock} u.`}</StockBadge>
       </div>
     </Link>

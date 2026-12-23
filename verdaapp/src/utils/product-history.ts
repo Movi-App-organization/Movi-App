@@ -33,6 +33,8 @@ function phrase(c: RawHistoryChange): string {
       return c.after ? 'Producto activado' : 'Producto desactivado'
     case 'price':
       return `Precio${on}: ${money(c.before)} → ${money(c.after)}`
+    case 'cost':
+      return `Costo${on}: ${money(c.before)} → ${money(c.after)}`
     case 'stock':
       return `Stock${on}: ${String(c.before)} → ${String(c.after)}`
     case 'code':

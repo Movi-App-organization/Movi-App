@@ -8,6 +8,7 @@ import { ApiError } from '../../lib/api'
 import { readInsufficientStock } from '../../lib/apiErrors'
 import { getErrorMessage } from '../../lib/errorMessage'
 import type { StockShortage, VoidedMovement } from '../../types/trash'
+import type { NotReverted } from '../../utils/not-reverted'
 import { pronounSuffix, restoreEffectText, shortageMessage } from './restoreEffect'
 
 /** Confirmación de "Recuperar": explica el efecto en el stock. Sin stock suficiente no se recupera. */
@@ -20,7 +21,7 @@ export function RestoreDialog({
   item: VoidedMovement
   refetch: () => Promise<unknown>
   onClose: () => void
-  onRestored: (item: VoidedMovement) => void
+  onRestored: (item: VoidedMovement, notReverted: NotReverted[]) => void
 }) {
   const uid = useId()
   const toast = useToast()
@@ -31,8 +32,8 @@ export function RestoreDialog({
   const confirm = async () => {
     setShortages(null)
     try {
-      await restore.mutateAsync(item.id)
-      onRestored(item)
+      const notReverted = await restore.mutateAsync(item.id)
+      onRestored(item, notReverted)
       onClose()
     } catch (err) {
       const found = readInsufficientStock(err)

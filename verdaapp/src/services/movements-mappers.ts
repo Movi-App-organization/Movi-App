@@ -50,6 +50,8 @@ export type RawPage<T> = { items: T[]; page: number; limit: number; total: numbe
 
 const money = (value: Money | null): number | null => (value === null ? null : parseApiMoney(value))
 
+const moneyOrNull = (v?: Money | null) => (v === undefined || v === null ? null : parseApiMoney(v))
+
 /** Texto de la fila: en las ventas, el cliente primero. */
 function rowDetail(raw: RawMovementRow): string {
   return raw.type === 'sale' && raw.customerName ? `${raw.customerName} · ${raw.detail}` : raw.detail
@@ -173,7 +175,18 @@ export type RawMovementDetail = {
   // devolución
   return?: RawReturn
   // ingreso y egreso
-  lines?: (Omit<RawItem, 'productName'> & { stockBefore: number | null; stockAfter: number | null; name: string })[]
+  lines?: (Omit<RawItem, 'productName'> & {
+    stockBefore: number | null
+    stockAfter: number | null
+    name: string
+    // Solo ingreso, y solo para el admin.
+    unitCost?: Money | null
+    subtotalCost?: Money | null
+    costBefore?: Money | null
+    priceBefore?: Money | null
+    priceAfter?: Money | null
+  })[]
+  totalCost?: Money | null
   // producto
   product?: { id: number; name: string | null }
   category?: string | null
@@ -246,6 +259,8 @@ export function mapProductChanges(changes: NonNullable<RawMovementDetail['change
         return { field: `Variante nueva${on}`, before: '—', after: `Precio ${moneyText(c.after)}` }
       case 'price':
         return { field: `Precio${on}`, before: moneyText(c.before), after: moneyText(c.after) }
+      case 'cost':
+        return { field: `Costo${on}`, before: moneyText(c.before), after: moneyText(c.after) }
       case 'stock':
         return { field: `Stock${on}`, before: textOf(c.before), after: textOf(c.after) }
       case 'code':
@@ -376,9 +391,24 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
         stockBefore: l.stockBefore,
         stockAfter: l.stockAfter,
       }))
-      return raw.type === 'stock_in'
-        ? { ...base, type: 'stock_in', lines }
-        : { ...base, type: 'stock_out', lines, reason: raw.reason ?? '' }
+      if (raw.type === 'stock_out') return { ...base, type: 'stock_out', lines, reason: raw.reason ?? '' }
+      return {
+        ...base,
+        type: 'stock_in',
+        lines: lines.map((line, i) => {
+          const l = (raw.lines ?? [])[i]
+          return {
+            ...line,
+            unitCost: moneyOrNull(l.unitCost),
+            subtotalCost: moneyOrNull(l.subtotalCost),
+            costBefore: moneyOrNull(l.costBefore),
+            priceBefore: moneyOrNull(l.priceBefore),
+            priceAfter: moneyOrNull(l.priceAfter),
+          }
+        }),
+        totalCost: moneyOrNull(raw.totalCost),
+        hasCosts: raw.totalCost !== undefined,
+      }
     }
     case 'product_edit':
       return {

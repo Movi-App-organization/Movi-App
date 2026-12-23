@@ -58,14 +58,14 @@ describe('getProduct', () => {
 })
 
 describe('createProduct', () => {
-  it('manda atributos y valores por nombre, y las unidades como initialStock', async () => {
+  it('manda atributos y valores por nombre, con costo y sin initialStock', async () => {
     const f = vi.fn().mockResolvedValue(json(201, rawProduct))
     vi.stubGlobal('fetch', f)
     const created = await createProduct({
       name: 'Remera',
       categoryId: '3',
       attributes: [{ name: 'Talle', values: ['S', 'M'] }],
-      variants: [{ values: { Talle: 'S' }, price: 100, stock: 4 }],
+      variants: [{ values: { Talle: 'S' }, price: 100, cost: 60 }],
     })
     const { init, body } = lastCall(f)
     expect(init.method).toBe('POST')
@@ -73,7 +73,7 @@ describe('createProduct', () => {
       name: 'Remera',
       categoryId: 3,
       attributes: [{ name: 'Talle', values: ['S', 'M'] }],
-      variants: [{ values: { Talle: 'S' }, price: 100, initialStock: 4 }],
+      variants: [{ values: { Talle: 'S' }, price: 100, cost: 60 }],
     })
     expect(created).toEqual({ id: 5, movementRef: 'P-0040', createdAt: '2026-12-01T10:00:00.000Z' })
   })
@@ -103,7 +103,7 @@ describe('buscador de variantes y categorías', () => {
     vi.stubGlobal('fetch', f)
     const res = await searchVariants('remera m')
     expect(Object.fromEntries(new URL(lastCall(f).url).searchParams)).toEqual({ q: 'remera m', limit: '20' })
-    expect(res).toEqual([{ variantId: 9, productName: 'Remera', label: 'S', code: 'x', stock: 0 }])
+    expect(res).toEqual([{ variantId: 9, productName: 'Remera', label: 'S', code: 'x', stock: 0, price: 100 }])
   })
   it('GET /categories', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(200, [{ id: 3, name: 'Remeras' }])))

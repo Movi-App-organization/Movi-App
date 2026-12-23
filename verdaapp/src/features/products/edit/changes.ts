@@ -31,7 +31,7 @@ export function rebase(base: EditBase, updated: UpdatedProduct): EditBase {
       categoryId: updated.product.categoryId,
       variants: base.product.variants.map((v) => {
         const next = byId.get(String(v.id))
-        return next ? { ...v, price: next.price, stock: next.stock } : v
+        return next ? { ...v, price: next.price, cost: next.cost, stock: next.stock } : v
       }),
     },
     lastHistoryId: updated.movementId !== undefined ? Number(updated.movementId) : base.lastHistoryId,
@@ -43,12 +43,17 @@ export function initialValues(base: EditBase): EditFormValues {
   return {
     name: product.name,
     categoryId: String(product.categoryId),
-    variants: product.variants.map((v) => ({ id: String(v.id), price: formatMoney(v.price), stock: String(v.stock) })),
+    variants: product.variants.map((v) => ({
+      id: String(v.id),
+      cost: v.cost === undefined ? '' : formatMoney(v.cost),
+      price: formatMoney(v.price),
+      stock: String(v.stock),
+    })),
     reason: '',
   }
 }
 
-export type VariantChange = { priceChanged: boolean; stockChanged: boolean }
+export type VariantChange = { costChanged: boolean; priceChanged: boolean; stockChanged: boolean }
 
 export type EditChanges = {
   name: boolean
@@ -62,6 +67,7 @@ export function diffChanges(product: ProductDetail, v: Partial<EditFormValues>):
   const variants: VariantChange[] = product.variants.map((orig, i) => {
     const cur = v.variants?.[i]
     return {
+      costChanged: !cur || parsePrice(cur.cost ?? '') !== orig.cost,
       priceChanged: !cur || parsePrice(cur.price ?? '') !== orig.price,
       stockChanged: !cur || parseQty(cur.stock ?? '') !== orig.stock,
     }
@@ -71,7 +77,7 @@ export function diffChanges(product: ProductDetail, v: Partial<EditFormValues>):
   const count =
     Number(name) +
     Number(category) +
-    variants.reduce((n, x) => n + Number(x.priceChanged) + Number(x.stockChanged), 0)
+    variants.reduce((n, x) => n + Number(x.costChanged) + Number(x.priceChanged) + Number(x.stockChanged), 0)
   return { name, category, variants, count }
 }
 
@@ -87,12 +93,14 @@ export function buildUpdatePayload(product: ProductDetail, values: EditFormValue
   product.variants.forEach((orig, i) => {
     const cur = values.variants[i]
     if (!cur) return
+    const cost = parsePrice(cur.cost)
     const price = parsePrice(cur.price)
     const stock = parseQty(cur.stock)
     const change: UpdateProductPayload['variants'][number] = { id: orig.id }
+    if (cost !== null && cost !== orig.cost) change.cost = cost
     if (price !== null && price !== orig.price) change.price = price
     if (stock !== null && stock !== orig.stock) change.stockAdjustment = stock - orig.stock
-    if (change.price !== undefined || change.stockAdjustment !== undefined) payload.variants.push(change)
+    if (change.cost !== undefined || change.price !== undefined || change.stockAdjustment !== undefined) payload.variants.push(change)
   })
   return payload
 }
@@ -106,17 +114,20 @@ export function summarizeChanges(product: ProductDetail, c: EditChanges, v: Part
   const lines: string[] = []
   if (c.name) lines.push('Nombre modificado')
   if (c.category) lines.push('Categoría modificada')
-  const priced = c.variants.flatMap((x, i) => (x.priceChanged ? [i] : []))
-  if (priced.length > 0) {
-    const pairs = new Set(priced.map((i) => `${product.variants[i].price}→${parsePrice(v.variants?.[i]?.price ?? '')}`))
-    const noun = priced.length === 1 ? 'precio modificado' : 'precios modificados'
-    let line = `${priced.length} ${noun}`
-    if (pairs.size === 1) {
-      const to = parsePrice(v.variants?.[priced[0]]?.price ?? '')
-      if (to !== null) line += `: ${formatMoney(product.variants[priced[0]].price)} → ${formatMoney(to)}`
-    }
+  /** "4 precios modificados", y el antes → después si todas cambiaron igual. */
+  const money = (field: 'cost' | 'price', changed: boolean[], one: string, many: string) => {
+    const idx = changed.flatMap((x, i) => (x ? [i] : []))
+    if (idx.length === 0) return
+    const typed = (i: number) => parsePrice(v.variants?.[i]?.[field] ?? '')
+    const pairs = new Set(idx.map((i) => `${product.variants[i][field]}→${typed(i)}`))
+    let line = `${idx.length} ${idx.length === 1 ? one : many}`
+    const from = product.variants[idx[0]][field]
+    const to = typed(idx[0])
+    if (pairs.size === 1 && from !== undefined && to !== null) line += `: ${formatMoney(from)} → ${formatMoney(to)}`
     lines.push(line)
   }
+  money('cost', c.variants.map((x) => x.costChanged), 'costo modificado', 'costos modificados')
+  money('price', c.variants.map((x) => x.priceChanged), 'precio modificado', 'precios modificados')
   const stocked = c.variants.filter((x) => x.stockChanged).length
   if (stocked > 0) lines.push(`${stocked} ${stocked === 1 ? 'cantidad modificada' : 'cantidades modificadas'}`)
   return lines

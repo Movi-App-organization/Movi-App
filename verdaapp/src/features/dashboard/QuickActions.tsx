@@ -16,13 +16,13 @@ type Action = {
 }
 
 const ACTIONS: Action[] = [
-  { to: '/ingreso', label: 'Ingreso', icon: ArrowDownToLine, tone: 'bg-success-50 text-success-700', gesture: 'up' },
+  { to: '/ingreso', label: 'Ingreso', icon: ArrowDownToLine, tone: 'bg-success-50 text-success-700', gesture: 'up', roles: [ROLES.ADMIN] },
   { to: '/egreso', label: 'Egreso', icon: ArrowUpFromLine, tone: 'bg-ink-100 text-ink-700', gesture: 'up', roles: [ROLES.ADMIN] },
   { to: '/devoluciones', label: 'Devolución', icon: RotateCcw, tone: 'bg-violet-50 text-violet-700', gesture: 'rotate' },
-  { to: '/productos/nuevo', label: 'Producto', icon: Package, tone: 'bg-primary-50 text-primary-700', gesture: 'scale' },
+  { to: '/productos/nuevo', label: 'Producto', icon: Package, tone: 'bg-primary-50 text-primary-700', gesture: 'scale', roles: [ROLES.ADMIN] },
 ]
 
-/** Sin estado vacío: son links fijos. Egreso solo lo ve el administrador (igual que la ruta). */
+/** Sin estado vacío: son links fijos. Cada rol ve solo lo que su ruta le deja abrir. */
 export function QuickActions({ index = 1 }: { index?: number }) {
   const { session } = useAuth()
   const actions = ACTIONS.filter((a) => !a.roles || (session && a.roles.includes(session.role)))

@@ -28,8 +28,11 @@ export function WizardFooter({
   if (created) {
     return (
       <footer className={`${box} md:hidden`}>
-        <ButtonLink to={`/productos/${created.id}`} size="lg" className="flex-1">
+        <ButtonLink to={`/productos/${created.id}`} variant="secondary" size="lg" className="flex-1">
           Ver producto
+        </ButtonLink>
+        <ButtonLink to={`/ingreso?nuevo=${created.id}`} size="lg" className="flex-1">
+          Cargar stock
         </ButtonLink>
       </footer>
     )

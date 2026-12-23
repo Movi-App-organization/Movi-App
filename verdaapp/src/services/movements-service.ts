@@ -1,4 +1,5 @@
 import { ApiError, apiFetch } from '../lib/api'
+import type { NotReverted } from '../utils/not-reverted'
 import type { AddPaymentPayload, MovementDetail, VoidPayload } from '../types/movement-detail'
 import type { MovementsPage, MovementUser, SearchMovementsParams } from '../types/movements'
 import { mapMovementDetail, mapMovementsPage, mapUsers } from './movements-mappers'
@@ -56,6 +57,11 @@ export async function markSaleDelivered(saleId: string | number): Promise<void> 
   await apiFetch(`/sales/${encodeURIComponent(String(saleId))}/deliver`, { method: 'POST' })
 }
 
-export async function voidMovement(id: string | number, payload: VoidPayload): Promise<void> {
-  await apiFetch(`/movements/${encodeURIComponent(String(id))}/void`, { method: 'POST', body: { reason: payload.reason } })
+/** Devuelve lo que no se pudo revertir (vacío si volvió todo). */
+export async function voidMovement(id: string | number, payload: VoidPayload): Promise<NotReverted[]> {
+  const raw = await apiFetch<{ notReverted?: NotReverted[] } | null>(`/movements/${encodeURIComponent(String(id))}/void`, {
+    method: 'POST',
+    body: { reason: payload.reason },
+  })
+  return raw?.notReverted ?? []
 }

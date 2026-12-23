@@ -25,6 +25,8 @@ export type ProductListItem = {
   maxPrice: number
   totalStock: number
   stockStatus: StockStatus
+  /** Variantes activas en 0. */
+  outOfStockCount: number
 }
 
 export type ProductTotals = { products: number; variants: number; units: number }
@@ -46,6 +48,8 @@ export type ProductVariant = {
   code: string
   values: Record<string, string>
   price: number
+  /** Solo le llega al admin. */
+  cost?: number
   stock: number
 }
 

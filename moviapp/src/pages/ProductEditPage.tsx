@@ -379,7 +379,14 @@ export function ProductEditPage() {
   const product = useProduct(id)
   const cats = useCategories()
 
-  const loading = product.isLoading || cats.isLoading
+  // El formulario toma una foto del producto al abrir: tiene que ser la recién pedida, no la del caché.
+  const loading = product.isLoading || !product.isFetchedAfterMount || cats.isLoading
+  const failed = product.error ?? cats.error
+  // Una vez abierto el formulario, un refresco de fondo que falle no lo cierra ni borra lo escrito.
+  const [openedId, setOpenedId] = useState<string>()
+  const opened = openedId !== undefined && openedId === id
+  if (!opened && !loading && !failed && product.data) setOpenedId(id)
+
   if (loading) {
     return (
       <div className="p-4 md:p-0">
@@ -387,12 +394,12 @@ export function ProductEditPage() {
       </div>
     )
   }
-  if (product.error || cats.error) {
+  if (failed && !opened) {
     return (
       <div className="p-4 md:p-0">
         <Card>
           <ErrorState
-            description={getErrorMessage(product.error ?? cats.error, 'Revisá tu conexión e intentá de nuevo.')}
+            description={getErrorMessage(failed, 'Revisá tu conexión e intentá de nuevo.')}
             onRetry={() => {
               void product.refetch()
               void cats.refetch()

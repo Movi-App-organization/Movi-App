@@ -7,6 +7,9 @@ export type VariantResult = {
   label: string
   code: string
   stock: number
+  /** Costo y precio de venta actuales. El costo solo le llega al admin. */
+  cost?: number
+  price?: number
 }
 
 export type StockLine = VariantResult & {
@@ -17,7 +20,11 @@ export type StockLine = VariantResult & {
 
 export type StockItemPayload = { variantId: string | number; quantity: number }
 
-export type StockInPayload = { items: StockItemPayload[] }
+/** Línea del ingreso: lo cargado va como texto, igual que en los demás campos de dinero. */
+export type StockInLine = StockLine & { newCost: string; newPrice: string }
+export type StockInItemPayload = StockItemPayload & { unitCost: number; price?: number }
+
+export type StockInPayload = { items: StockInItemPayload[] }
 
 export type StockOutPayload = {
   /** Motivo + (detalle ? " · " + detalle : ""). Máximo 255 caracteres. */

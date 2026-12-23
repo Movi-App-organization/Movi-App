@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { formatMoney } from '../utils/format'
+import { describeHistory } from '../utils/product-history'
 import { MoneyFormatError } from '../utils/money'
 import {
   dedupeById,
@@ -16,6 +18,8 @@ const row = (extra: Partial<RawMovementRow> = {}): RawMovementRow => ({
   userName: 'Ana', createdAt: '2026-12-18T13:00:00.000Z', customerName: 'Juana', paymentStatus: 'partial',
   deliveryStatus: 'pending', balance: '5000.00', ...extra,
 })
+
+const noCosts = { unitCost: null, subtotalCost: null, costBefore: null, priceBefore: null, priceAfter: null }
 
 const base = {
   id: 7, ref: 'V-0007', status: 'active', reason: null, createdAt: '2026-12-18T13:00:00.000Z',
@@ -166,9 +170,39 @@ describe('mapMovementDetail', () => {
     } as unknown as RawMovementDetail)
     if (d.type !== 'stock_in') throw new Error('tipo')
     expect(d.lines).toEqual([
-      { name: 'Remera · M', code: 'C1', quantity: 5, stockBefore: 10, stockAfter: 15 },
-      { name: 'Buzo', code: 'C2', quantity: 1, stockBefore: null, stockAfter: null },
+      { name: 'Remera · M', code: 'C1', quantity: 5, stockBefore: 10, stockAfter: 15, ...noCosts },
+      { name: 'Buzo', code: 'C2', quantity: 1, stockBefore: null, stockAfter: null, ...noCosts },
     ])
+    // Sin totalCost en la respuesta: es la vista del vendedor.
+    expect(d.hasCosts).toBe(false)
+  })
+
+  const costLine = { variantId: 1, code: 'C1', name: 'Remera', values: [], quantity: 5, stockBefore: 10, stockAfter: 15 }
+
+  it('ingreso con costos', () => {
+    const d = mapMovementDetail({
+      ...base, type: 'stock_in', totalCost: '6000.00',
+      lines: [{ ...costLine, unitCost: '1200.00', subtotalCost: '6000.00', costBefore: '1000.00', priceBefore: '2000.00', priceAfter: '2500.00' }],
+    } as unknown as RawMovementDetail)
+    if (d.type !== 'stock_in') throw new Error('tipo')
+    expect(d.lines[0]).toMatchObject({ unitCost: 1200, subtotalCost: 6000, costBefore: 1000, priceBefore: 2000, priceAfter: 2500 })
+    expect([d.totalCost, d.hasCosts]).toEqual([6000, true])
+  })
+
+  it('ingreso viejo: los montos quedan en null y no se inventa un total', () => {
+    const d = mapMovementDetail({
+      ...base, type: 'stock_in', totalCost: null,
+      lines: [{ ...costLine, unitCost: null, subtotalCost: null, costBefore: null, priceBefore: null, priceAfter: null }],
+    } as unknown as RawMovementDetail)
+    if (d.type !== 'stock_in') throw new Error('tipo')
+    expect(d.lines[0]).toMatchObject(noCosts)
+    expect([d.totalCost, d.hasCosts]).toEqual([null, true])
+  })
+
+  it('el cambio de costo se rotula y va en pesos, en el detalle y en el historial', () => {
+    const change = { field: 'cost', variantLabel: 'M', before: '1000.00', after: '1200.00' }
+    expect(mapProductChanges([change])).toEqual([{ field: 'Costo · M', before: formatMoney(1000), after: formatMoney(1200) }])
+    expect(describeHistory({ type: 'product_edit', units: 0, changes: [change] })).toBe(`Costo M: ${formatMoney(1000)} → ${formatMoney(1200)}`)
   })
 
   it('egreso: lleva el motivo', () => {

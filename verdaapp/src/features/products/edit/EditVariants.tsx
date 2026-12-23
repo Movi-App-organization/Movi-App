@@ -31,18 +31,38 @@ export function EditVariants({
   changes: VariantChange[]
   control: Control<EditFormValues>
   register: UseFormRegister<EditFormValues>
-  errors: { price?: string; stock?: string }[]
+  errors: { cost?: string; price?: string; stock?: string }[]
 }) {
   const desktop = useIsDesktop()
   const label = (v: ProductVariant) =>
     attributes.length ? attributes.map((a) => v.values[a.name]).join(' · ') : 'Variante única'
 
-  const price = (i: number, v: ProductVariant, cls: string) => (
+  const cost = (i: number, v: ProductVariant, cls: string, id?: string) => (
+    <Controller
+      control={control}
+      name={`variants.${i}.cost`}
+      render={({ field }) => (
+        <MoneyInput
+          id={id}
+          ref={field.ref}
+          name={field.name}
+          value={field.value}
+          onValueChange={field.onChange}
+          onBlur={field.onBlur}
+          aria-label={`Costo ${label(v)}`}
+          aria-invalid={Boolean(errors[i]?.cost)}
+          className={`${inputClass(Boolean(errors[i]?.cost), `tabular-nums ${cls}`)} ${changes[i]?.costChanged && !errors[i]?.cost ? chg : ''}`}
+        />
+      )}
+    />
+  )
+  const price = (i: number, v: ProductVariant, cls: string, id?: string) => (
     <Controller
       control={control}
       name={`variants.${i}.price`}
       render={({ field }) => (
         <MoneyInput
+          id={id}
           ref={field.ref}
           name={field.name}
           value={field.value}
@@ -55,8 +75,9 @@ export function EditVariants({
       )}
     />
   )
-  const stock = (i: number, v: ProductVariant, cls: string) => (
+  const stock = (i: number, v: ProductVariant, cls: string, id?: string) => (
     <input
+      id={id}
       {...register(`variants.${i}.stock`)}
       inputMode="numeric"
       aria-label={`Cantidad ${label(v)}`}
@@ -77,11 +98,11 @@ export function EditVariants({
         <table className="w-full border-collapse">
           <thead>
             <tr>
-              {['Variante', 'Código', 'Precio', 'Cantidad', ''].map((h, i) => (
+              {['Variante', 'Código', 'Costo', 'Precio', 'Cantidad', ''].map((h, i) => (
                 <th
                   key={i}
                   scope="col"
-                  className={`border-b border-border bg-ink-50 px-3.5 py-[11px] text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${i === 2 ? 'w-[190px]' : i === 3 ? 'w-[150px]' : i === 4 ? 'w-[90px]' : ''}`}
+                  className={`border-b border-border bg-ink-50 px-3.5 py-[11px] text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${i === 2 || i === 3 ? 'w-[160px]' : i === 4 ? 'w-[120px]' : i === 5 ? 'w-[90px]' : ''}`}
                 >
                   {h || <span className="sr-only">Estado</span>}
                 </th>
@@ -94,6 +115,10 @@ export function EditVariants({
                 <td className="px-3.5 py-2.5 text-body-sm font-semibold">{label(v)}</td>
                 <td className="px-3.5 py-2.5 font-mono text-[12.5px]">{v.code}</td>
                 <td className="px-3.5 py-2.5 align-top">
+                  {cost(i, v, 'md:h-9')}
+                  {errors[i]?.cost && <p className="mt-1 text-[12px] text-danger-700">{errors[i].cost}</p>}
+                </td>
+                <td className="px-3.5 py-2.5 align-top">
                   {price(i, v, 'md:h-9')}
                   {errors[i]?.price && <p className="mt-1 text-[12px] text-danger-700">{errors[i].price}</p>}
                 </td>
@@ -101,7 +126,7 @@ export function EditVariants({
                   {stock(i, v, 'md:h-9')}
                   {errors[i]?.stock && <p className="mt-1 text-[12px] text-danger-700">{errors[i].stock}</p>}
                 </td>
-                <td className="px-3.5 py-2.5">{(changes[i]?.priceChanged || changes[i]?.stockChanged) && <EditedMark />}</td>
+                <td className="px-3.5 py-2.5">{(changes[i]?.costChanged || changes[i]?.priceChanged || changes[i]?.stockChanged) && <EditedMark />}</td>
               </tr>
             ))}
           </tbody>
@@ -109,7 +134,7 @@ export function EditVariants({
       ) : (
         <ul className="mt-2.5 flex flex-col gap-2.5">
           {variants.map((v, i) => {
-            const edited = changes[i]?.priceChanged || changes[i]?.stockChanged
+            const edited = changes[i]?.costChanged || changes[i]?.priceChanged || changes[i]?.stockChanged
             return (
               <li
                 key={v.id}
@@ -123,12 +148,24 @@ export function EditVariants({
                   {edited && <EditedMark />}
                 </div>
                 <div className="mt-2 flex gap-2">
-                  <div className="min-w-0 flex-1">{price(i, v, '!h-10 !text-sm')}</div>
-                  <div className="w-[88px]">{stock(i, v, '!h-10 !px-2 text-center !text-sm')}</div>
+                  {(
+                    [
+                      ['Costo', 'mc', cost, 'min-w-0 flex-1', '!h-10 !text-sm'],
+                      ['Precio', 'mp', price, 'min-w-0 flex-1', '!h-10 !text-sm'],
+                      ['Cant.', 'ms', stock, 'w-[72px]', '!h-10 !px-2 text-center !text-sm'],
+                    ] as const
+                  ).map(([text, key, input, width, cls]) => (
+                    <div key={key} className={width}>
+                      <label htmlFor={`${key}-${v.id}`} className="mb-1 block text-[12.5px] font-semibold text-ink-700">
+                        {text}
+                      </label>
+                      {input(i, v, cls, `${key}-${v.id}`)}
+                    </div>
+                  ))}
                 </div>
-                {(errors[i]?.price || errors[i]?.stock) && (
+                {(errors[i]?.cost || errors[i]?.price || errors[i]?.stock) && (
                   <p role="alert" className="mt-1 text-[12px] text-danger-700">
-                    {[errors[i]?.price, errors[i]?.stock].filter(Boolean).join(' ')}
+                    {[errors[i]?.cost, errors[i]?.price, errors[i]?.stock].filter(Boolean).join(' ')}
                   </p>
                 )}
               </li>

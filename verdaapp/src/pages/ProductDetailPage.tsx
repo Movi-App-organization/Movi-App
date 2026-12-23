@@ -39,7 +39,8 @@ export function ProductDetailPage() {
   const [tab, setTab] = useState<'variants' | 'history'>('variants')
   const { session } = useAuth()
   // Editar: solo admin, y nunca un producto dado de baja.
-  const canEdit = session?.role === ROLES.ADMIN && data?.active === true
+  const isAdmin = session?.role === ROLES.ADMIN
+  const canEdit = isAdmin && data?.active === true
 
   if (isLoading) return <DetailSkeleton />
 
@@ -103,9 +104,11 @@ export function ProductDetailPage() {
                 Editar
               </ButtonLink>
             )}
-            <ButtonLink to={`/ingreso?producto=${p.id}`} variant="secondary" icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}>
-              Cargar ingreso
-            </ButtonLink>
+            {isAdmin && (
+              <ButtonLink to={`/ingreso?producto=${p.id}`} variant="secondary" icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}>
+                Cargar ingreso
+              </ButtonLink>
+            )}
           </div>
         </Reveal>
 
@@ -119,14 +122,16 @@ export function ProductDetailPage() {
           <ProductStats product={p} />
         </Reveal>
 
-        <ButtonLink
-          to={`/ingreso?producto=${p.id}`}
-          variant="secondary"
-          icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}
-          className="md:hidden"
-        >
-          Cargar ingreso
-        </ButtonLink>
+        {isAdmin && (
+          <ButtonLink
+            to={`/ingreso?producto=${p.id}`}
+            variant="secondary"
+            icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}
+            className="md:hidden"
+          >
+            Cargar ingreso
+          </ButtonLink>
+        )}
 
         {/* Mobile: tabs Variantes / Historial */}
         <div role="tablist" className="flex gap-1 rounded-xl bg-ink-100 p-1 md:hidden">

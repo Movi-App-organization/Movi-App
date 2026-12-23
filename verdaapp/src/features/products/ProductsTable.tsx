@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
-import { StockBadge } from '../../components/ui/Badge'
+import { Badge, StockBadge } from '../../components/ui/Badge'
 import type { ProductListItem } from '../../types/products'
 import { formatPriceFrom } from '../../utils/format'
 
@@ -59,7 +59,13 @@ export function ProductsTable({ items }: { items: ProductListItem[] }) {
               <td className="whitespace-nowrap px-4 py-3.5 text-right text-body-sm font-semibold tabular-nums">{formatPriceFrom(p.price, p.maxPrice)}</td>
               <td className="px-4 py-3.5 text-right text-body-sm font-bold tabular-nums">{p.totalStock} u.</td>
               <td className="px-4 py-3.5">
-                <StockBadge status={p.stockStatus} />
+                {p.stockStatus === 'ok' && p.outOfStockCount > 0 ? (
+                  <Badge tone="warning" dot>
+                    {p.outOfStockCount} sin stock
+                  </Badge>
+                ) : (
+                  <StockBadge status={p.stockStatus} />
+                )}
               </td>
               <td className="px-4 py-3.5">
                 <Link

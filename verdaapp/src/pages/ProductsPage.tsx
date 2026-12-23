@@ -1,5 +1,7 @@
 import { Package, SearchX } from 'lucide-react'
 import { useSearchParams } from 'react-router'
+import { ROLES } from '../auth/types'
+import { useAuth } from '../auth/useAuth'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
@@ -33,6 +35,8 @@ export function ProductsPage() {
   const list = useProducts(filters)
   const { items, total, totals, isLoading, error, refetch } = list
   const cats = useCategories()
+  const { session } = useAuth()
+  const isAdmin = session?.role === ROLES.ADMIN
   const more = useInfiniteScroll(() => void list.fetchNextPage(), list.hasNextPage && !list.isFetchingNextPage && !list.isFetchNextPageError)
 
   const hasFilters = filters.q !== '' || filters.categoryId !== null || filters.stock !== null
@@ -96,11 +100,17 @@ export function ProductsPage() {
                 <EmptyState
                   icon={Package}
                   title="No hay productos"
-                  description="Registrá el primero para empezar a controlar el stock y vender."
+                  description={
+                    isAdmin
+                      ? 'Registrá el primero para empezar a controlar el stock y vender.'
+                      : 'Todavía no hay productos cargados.'
+                  }
                   action={
-                    <PlusButton to="/productos/nuevo" className="mt-2 inline-flex h-12 px-5 text-body md:h-11 md:text-body-sm">
-                      Registrar producto
-                    </PlusButton>
+                    isAdmin ? (
+                      <PlusButton to="/productos/nuevo" className="mt-2 inline-flex h-12 px-5 text-body md:h-11 md:text-body-sm">
+                        Registrar producto
+                      </PlusButton>
+                    ) : undefined
                   }
                 />
               )}

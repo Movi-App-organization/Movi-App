@@ -16,7 +16,7 @@ import type { RawHistoryChange } from '../utils/product-history'
 /* Formas reales de la API (backend.md). Solo este archivo las conoce: las pantallas usan src/types. */
 
 type RawValue = { attributeName: string; value: string }
-type RawVariant = { id: number; code: string; price: string; stock: number; active: boolean; values: RawValue[] }
+type RawVariant = { id: number; code: string; price: string; cost?: string; stock: number; active: boolean; values: RawValue[] }
 type RawAttribute = { name: string; values: string[] }
 
 type RawProductBase = {
@@ -28,6 +28,7 @@ type RawProductBase = {
   variantCount: number
   totalStock: number
   stockStatus: 'ok' | 'out'
+  outOfStockCount: number
   minPrice: string | null
   maxPrice: string | null
   attributes: RawAttribute[]
@@ -83,6 +84,7 @@ export function mapListItem(raw: RawProductBase): ProductListItem {
     maxPrice: price(raw.maxPrice),
     totalStock: raw.totalStock,
     stockStatus: raw.stockStatus,
+    outOfStockCount: raw.outOfStockCount,
   }
 }
 
@@ -96,6 +98,7 @@ function mapVariant(raw: RawVariant): ProductVariant {
     code: raw.code,
     values: Object.fromEntries(raw.values.map((v) => [v.attributeName, v.value])),
     price: parseApiMoney(raw.price),
+    ...(raw.cost !== undefined ? { cost: parseApiMoney(raw.cost) } : {}),
     stock: raw.stock,
   }
 }
@@ -148,7 +151,12 @@ export function mapUpdatedProduct(raw: RawUpdatedProduct): UpdatedProduct {
       name: raw.name,
       category: raw.categoryName ?? '',
       categoryId: raw.categoryId,
-      variants: raw.variants.filter((v) => v.active).map((v) => ({ id: v.id, price: parseApiMoney(v.price), stock: v.stock })),
+      variants: raw.variants.filter((v) => v.active).map((v) => ({
+        id: v.id,
+        price: parseApiMoney(v.price),
+        ...(v.cost !== undefined ? { cost: parseApiMoney(v.cost) } : {}),
+        stock: v.stock,
+      })),
     },
   }
 }

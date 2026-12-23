@@ -96,7 +96,21 @@ export type ReturnMovement = Base & {
 /** `null` si el movimiento no guardó el stock de esa línea (movimientos viejos). */
 export type StockLineView = { name: string; code: string; quantity: number; stockBefore: number | null; stockAfter: number | null }
 
-export type StockInMovement = Base & { type: 'stock_in'; lines: StockLineView[] }
+/** Montos `null` en los ingresos de antes de los costos. */
+export type StockInLineView = StockLineView & {
+  unitCost: number | null
+  subtotalCost: number | null
+  costBefore: number | null
+  priceBefore: number | null
+  priceAfter: number | null
+}
+export type StockInMovement = Base & {
+  type: 'stock_in'
+  lines: StockInLineView[]
+  totalCost: number | null
+  /** false para el vendedor: la API no le manda costos. */
+  hasCosts: boolean
+}
 export type StockOutMovement = Base & { type: 'stock_out'; lines: StockLineView[]; reason: string }
 
 export type ProductChangeView = { field: string; before: string; after: string }

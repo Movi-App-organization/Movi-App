@@ -12,6 +12,7 @@ import { ApiError } from '../../lib/api'
 import { readInsufficientStock } from '../../lib/apiErrors'
 import { getErrorMessage } from '../../lib/errorMessage'
 import type { EntityRef, MovementDetail } from '../../types/movement-detail'
+import { notRevertedText } from '../../utils/not-reverted'
 import { useShake } from '../stock/shared/useShake'
 import type { VoidBlock } from './detailState'
 import { DialogShell } from '../../components/ui/DialogShell'
@@ -59,9 +60,9 @@ export function VoidDialog({
   const submit = form.handleSubmit(
     async (values) => {
       try {
-        await mutation.mutateAsync({ reason: values.reason })
+        const notReverted = await mutation.mutateAsync({ reason: values.reason })
         onVoided?.()
-        toast.show(labels.done, 'success')
+        toast.show([labels.done, notRevertedText(notReverted)].filter(Boolean).join('. '), 'success')
         onClose()
       } catch (err) {
         const kind = err instanceof ApiError && err.status === 409 ? CONFLICT_CODES[err.code] : undefined

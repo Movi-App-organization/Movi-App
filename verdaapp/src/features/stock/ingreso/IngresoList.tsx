@@ -1,7 +1,11 @@
 import { ArrowDownToLine } from 'lucide-react'
-import type { StockLine } from '../../../types/stock'
+import { inputClass } from '../../../components/ui/fieldStyles'
+import { MoneyInput } from '../../../components/ui/MoneyInput'
+import type { StockInLine } from '../../../types/stock'
+import { formatMoney } from '../../../utils/format'
 import { StockEmpty } from '../shared/StockEmpty'
 import { StockItem } from '../shared/StockItem'
+import { costError, lineCost } from './stockIn'
 
 export function IngresoList({
   lines,
@@ -9,12 +13,16 @@ export function IngresoList({
   readOnly,
   onQuantity,
   onRemove,
+  showErrors,
+  onCost,
 }: {
-  lines: StockLine[]
+  lines: StockInLine[]
   lastAdded: string | null
   readOnly: boolean
-  onQuantity: (id: StockLine['variantId'], n: number) => void
-  onRemove: (id: StockLine['variantId']) => void
+  onQuantity: (id: StockInLine['variantId'], n: number) => void
+  onRemove: (id: StockInLine['variantId']) => void
+  showErrors: boolean
+  onCost: (id: StockInLine['variantId'], value: string) => void
 }) {
   return (
     <section
@@ -50,6 +58,30 @@ export function IngresoList({
               }
               onQuantity={(n) => onQuantity(l.variantId, n)}
               onRemove={() => onRemove(l.variantId)}
+              extra={
+                <div className="flex items-start justify-between gap-3 md:justify-end md:gap-6">
+                  <div className="w-[150px]">
+                    <label htmlFor={`cost-${l.variantId}`} className="mb-1 block text-[12.5px] font-semibold text-ink-700">
+                      Costo por unidad
+                    </label>
+                    <MoneyInput
+                      id={`cost-${l.variantId}`}
+                      value={l.newCost}
+                      onValueChange={(v) => onCost(l.variantId, v)}
+                      readOnly={readOnly}
+                      aria-invalid={showErrors && Boolean(costError(l))}
+                      className={inputClass(showErrors && Boolean(costError(l)), '!h-10 !text-sm tabular-nums')}
+                    />
+                    {showErrors && costError(l) && (
+                      <p role="alert" className="mt-1 text-[12px] text-danger-700">{costError(l)}</p>
+                    )}
+                  </div>
+                  <div className="text-right md:w-[130px]">
+                    <p className="mb-1 text-[12.5px] text-text-muted">Subtotal</p>
+                    <p className="leading-10 text-body-sm font-bold tabular-nums">{formatMoney(lineCost(l))}</p>
+                  </div>
+                </div>
+              }
             />
           ))}
         </ul>
