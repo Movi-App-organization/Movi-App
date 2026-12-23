@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ProductDetail } from '../../../types/products'
-import { buildUpdatePayload, diffChanges, initialValues, openBase, rebase } from './changes'
+import { buildUpdatePayload, diffChanges, initialValues, openBase, rebase, summarizeChanges } from './changes'
 import type { EditFormValues } from './editSchema'
+import { formatMoney } from '../../../utils/format'
 
 const product = (stocks: [number, number] = [8, 12]): ProductDetail => ({
   id: 1448,
@@ -17,8 +18,8 @@ const product = (stocks: [number, number] = [8, 12]): ProductDetail => ({
   soldThisMonth: 0,
   attributes: [{ name: 'Talle', values: ['S', 'M'] }],
   variants: [
-    { id: 10, code: '00144801', values: { Talle: 'S' }, price: 100, stock: stocks[0] },
-    { id: 11, code: '00144802', values: { Talle: 'M' }, price: 100, stock: stocks[1] },
+    { id: 10, code: '00144801', values: { Talle: 'S' }, price: 100, cost: 60, stock: stocks[0] },
+    { id: 11, code: '00144802', values: { Talle: 'M' }, price: 100, cost: 60, stock: stocks[1] },
   ],
   history: [
     { id: 90, ref: 'P-0090', type: 'product_edit', status: 'active', detail: '', userId: 7, userName: 'Ana', reason: 'x', units: 0, createdAt: '2026-12-02T12:00:00.000Z' },
@@ -26,12 +27,12 @@ const product = (stocks: [number, number] = [8, 12]): ProductDetail => ({
   ],
 })
 
-const typed = (base: ReturnType<typeof openBase>, patch: Partial<EditFormValues> & { stocks?: string[]; prices?: string[] }): EditFormValues => {
+const typed = (base: ReturnType<typeof openBase>, patch: Partial<EditFormValues> & { stocks?: string[]; prices?: string[]; costs?: string[] }): EditFormValues => {
   const v = initialValues(base)
   return {
     ...v,
     ...patch,
-    variants: v.variants.map((x, i) => ({ ...x, stock: patch.stocks?.[i] ?? x.stock, price: patch.prices?.[i] ?? x.price })),
+    variants: v.variants.map((x, i) => ({ ...x, stock: patch.stocks?.[i] ?? x.stock, price: patch.prices?.[i] ?? x.price, cost: patch.costs?.[i] ?? x.cost })),
     reason: patch.reason ?? 'Conteo físico',
   }
 }
@@ -77,6 +78,18 @@ describe('buildUpdatePayload', () => {
   })
 })
 
+describe('costo', () => {
+  it('cambiar solo el costo manda solo el costo, y lo resume', () => {
+    const base = openBase(product())
+    const values = typed(base, { costs: ['75', '75'] })
+    expect(buildUpdatePayload(base.product, values).variants).toEqual([{ id: 10, cost: 75 }, { id: 11, cost: 75 }])
+    const changes = diffChanges(base.product, values)
+    expect(changes.count).toBe(2)
+    expect(changes.variants.map((v) => [v.costChanged, v.priceChanged])).toEqual([[true, false], [true, false]])
+    expect(summarizeChanges(base.product, changes, values)).toEqual([`2 costos modificados: ${formatMoney(60)} → ${formatMoney(75)}`])
+  })
+})
+
 describe('openBase y rebase', () => {
   it('recuerda el último movimiento conocido', () => {
     expect(openBase(product()).lastHistoryId).toBe(90)
@@ -88,11 +101,11 @@ describe('openBase y rebase', () => {
     const next = rebase(base, {
       movementId: 91,
       movementRef: 'P-0091',
-      product: { name: 'Remera premium', category: 'Buzos', categoryId: 4, variants: [{ id: 10, price: 150, stock: 5 }, { id: 11, price: 100, stock: 12 }] },
+      product: { name: 'Remera premium', category: 'Buzos', categoryId: 4, variants: [{ id: 10, price: 150, cost: 70, stock: 5 }, { id: 11, price: 100, cost: 60, stock: 12 }] },
     })
     expect(next.product.name).toBe('Remera premium')
     expect(next.product.categoryId).toBe(4)
-    expect(next.product.variants.map((v) => [v.price, v.stock])).toEqual([[150, 5], [100, 12]])
+    expect(next.product.variants.map((v) => [v.cost, v.price, v.stock])).toEqual([[70, 150, 5], [60, 100, 12]])
     expect(next.lastHistoryId).toBe(91)
     // Sin cambios nuevos, no hay nada para mandar.
     expect(buildUpdatePayload(next.product, typed(next, {})).variants).toEqual([])

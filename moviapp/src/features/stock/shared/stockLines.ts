@@ -15,10 +15,10 @@ export function addOrIncrement(lines: StockLine[], v: VariantResult): StockLine[
   return lines.map((l, j) => (j === i ? { ...l, quantity: Math.min(MAX_QTY, l.quantity + 1) } : l))
 }
 
-export const setQuantity = (lines: StockLine[], id: string | number, quantity: number): StockLine[] =>
+export const setQuantity = <T extends StockLine>(lines: T[], id: string | number, quantity: number): T[] =>
   lines.map((l) => (sameVariant(l.variantId, id) ? { ...l, quantity: Math.min(MAX_QTY, Math.max(1, quantity)) } : l))
 
-export const removeLine = (lines: StockLine[], id: string | number): StockLine[] =>
+export const removeLine = <T extends StockLine>(lines: T[], id: string | number): T[] =>
   lines.filter((l) => !sameVariant(l.variantId, id))
 
 /**

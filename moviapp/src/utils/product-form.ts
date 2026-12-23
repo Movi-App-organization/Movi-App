@@ -50,7 +50,7 @@ export type WizardState = {
   /** Variantes desmarcadas (por defecto, todas marcadas). */
   excluded: Record<string, true>
   prices: Record<string, string>
-  stocks: Record<string, string>
+  costs: Record<string, string>
 }
 
 export const INITIAL_WIZARD: WizardState = {
@@ -60,10 +60,10 @@ export const INITIAL_WIZARD: WizardState = {
   attributes: [],
   excluded: {},
   prices: {},
-  stocks: {},
+  costs: {},
 }
 
-export const STEP_LABELS = ['Datos básicos', 'Atributos', 'Variantes', 'Precio y cantidad', 'Revisión'] as const
+export const STEP_LABELS = ['Datos básicos', 'Atributos', 'Variantes', 'Costo y precio', 'Revisión'] as const
 
 /* ---------- Variantes ---------- */
 
@@ -123,8 +123,7 @@ export function selectedCombos(state: WizardState): Combo[] {
 /** Clave de campo → mensaje. */
 export type FieldErrors = Record<string, string>
 
-/** `withStock` = false cuando el alta viene del Ingreso: ahí las unidades se registran con el ingreso. */
-export function validateStep(state: WizardState, step: number, withStock = true): FieldErrors {
+export function validateStep(state: WizardState, step: number): FieldErrors {
   const e: FieldErrors = {}
   if (step === 1) {
     const name = state.name.trim()
@@ -147,21 +146,20 @@ export function validateStep(state: WizardState, step: number, withStock = true)
   }
   if (step === 4) {
     for (const c of selectedCombos(state)) {
+      const cost = (state.costs[c.key] ?? '').trim()
+      if (!cost) e[`cost:${c.key}`] = 'Ingresá el costo.'
+      else if (parsePrice(cost) === null) e[`cost:${c.key}`] = 'Costo inválido.'
       const price = (state.prices[c.key] ?? '').trim()
       if (!price) e[`price:${c.key}`] = 'Ingresá el precio.'
       else if (parsePrice(price) === null) e[`price:${c.key}`] = 'Precio inválido.'
-      if (!withStock) continue
-      const stock = (state.stocks[c.key] ?? '').trim()
-      if (!stock) e[`stock:${c.key}`] = 'Ingresá la cantidad.'
-      else if (parseQty(stock) === null) e[`stock:${c.key}`] = 'Solo números enteros.'
     }
   }
   return e
 }
 
 /** Primer paso con errores, o null. */
-export function firstInvalidStep(state: WizardState, withStock = true): number | null {
-  for (let s = 1; s <= 4; s++) if (Object.keys(validateStep(state, s, withStock)).length > 0) return s
+export function firstInvalidStep(state: WizardState): number | null {
+  for (let s = 1; s <= 4; s++) if (Object.keys(validateStep(state, s)).length > 0) return s
   return null
 }
 
@@ -171,11 +169,11 @@ export function wizardHasData(state: WizardState): boolean {
     state.categoryId !== '' ||
     state.attributes.length > 0 ||
     Object.values(state.prices).some((v) => v.trim() !== '') ||
-    Object.values(state.stocks).some((v) => v.trim() !== '')
+    Object.values(state.costs).some((v) => v.trim() !== '')
   )
 }
 
-export function buildCreatePayload(state: WizardState, withStock = true): CreateProductPayload {
+export function buildCreatePayload(state: WizardState): CreateProductPayload {
   const attributes = state.attributes.map((a) => ({ name: a.name.trim(), values: a.values.map((v) => v.label) }))
   return {
     name: state.name.trim(),
@@ -184,7 +182,7 @@ export function buildCreatePayload(state: WizardState, withStock = true): Create
     variants: selectedCombos(state).map((c) => ({
       values: c.values,
       price: parsePrice(state.prices[c.key] ?? '') ?? 0,
-      stock: withStock ? (parseQty(state.stocks[c.key] ?? '') ?? 0) : 0,
+      cost: parsePrice(state.costs[c.key] ?? '') ?? 0,
     })),
   }
 }

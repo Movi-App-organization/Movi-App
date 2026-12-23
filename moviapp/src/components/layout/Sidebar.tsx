@@ -2,6 +2,7 @@ import { ArrowDownToLine, ChevronUp, PanelLeftClose, PanelLeftOpen, Plus } from 
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
+import { ROLES } from '../../auth/types'
 import { BusinessLogo } from '../ui/BusinessLogo'
 import { visibleNavItems } from './navItems'
 import { roleLabel } from './userInfo'
@@ -47,14 +48,16 @@ export function Sidebar({ businessName, businessLogo }: { businessName: string; 
           <Plus className="plus-ic h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
           {!collapsed && <span>Nueva venta</span>}
         </Link>
-        <Link
-          to="/ingreso"
-          className="ing-btn flex h-10 items-center justify-center gap-2 rounded-control border border-border bg-surface text-body-sm font-semibold text-text"
-          aria-label="Ingreso"
-        >
-          <ArrowDownToLine className="ing-ic h-[18px] w-[18px] text-success-700" aria-hidden />
-          {!collapsed && <span>Ingreso</span>}
-        </Link>
+        {session?.role === ROLES.ADMIN && (
+          <Link
+            to="/ingreso"
+            className="ing-btn flex h-10 items-center justify-center gap-2 rounded-control border border-border bg-surface text-body-sm font-semibold text-text"
+            aria-label="Ingreso"
+          >
+            <ArrowDownToLine className="ing-ic h-[18px] w-[18px] text-success-700" aria-hidden />
+            {!collapsed && <span>Ingreso</span>}
+          </Link>
+        )}
       </div>
 
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto" aria-label="Secciones">

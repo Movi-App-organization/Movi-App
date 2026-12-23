@@ -2,12 +2,18 @@ import { Check } from 'lucide-react'
 import { Button } from '../../../components/ui/Button'
 import { Reveal } from '../../../components/ui/Reveal'
 import type { StockMovementResult } from '../../../types/stock'
+import { formatMoney } from '../../../utils/format'
 import { ConfirmedCard } from '../shared/ConfirmedCard'
+import type { InStep } from './stockIn'
 
 type Props = {
   count: number
   newCount: number
   units: number
+  step: InStep
+  cost: number
+  onContinue: () => void
+  onBack: () => void
   confirmed: StockMovementResult | undefined
   saving: boolean
   /** Mensaje del último intento fallido (de `getErrorMessage`), o null. */
@@ -31,6 +37,22 @@ function FinishButton({ count, saving, onFinish }: Pick<Props, 'count' | 'saving
       icon={saving ? undefined : <Check className="cta-ic h-5 w-5 md:h-[18px] md:w-[18px]" strokeWidth={2.4} aria-hidden />}
     >
       Finalizar ingreso
+    </Button>
+  )
+}
+
+function ContinueButton({ count, onContinue }: Pick<Props, 'count' | 'onContinue'>) {
+  return (
+    <Button size="lg" className="w-full md:h-12 md:text-body" disabled={count === 0} onClick={onContinue}>
+      Continuar a precios
+    </Button>
+  )
+}
+
+function BackButton({ saving, onBack, className }: Pick<Props, 'saving' | 'onBack'> & { className: string }) {
+  return (
+    <Button variant="secondary" onClick={onBack} disabled={saving} className={className}>
+      Volver a productos
     </Button>
   )
 }
@@ -64,13 +86,24 @@ export function IngresoAside(p: Props) {
             +{p.units}
           </dd>
         </div>
+        <div className="flex items-center justify-between">
+          <dt className="font-semibold">Costo total</dt>
+          <dd className="m-0 text-[22px] font-extrabold tabular-nums">{formatMoney(p.cost)}</dd>
+        </div>
       </dl>
       {p.confirmed ? (
         <ConfirmedCard noun="Ingreso" sign="+" result={p.confirmed} />
       ) : (
         <>
           {p.error && failBox(p.error)}
-          <FinishButton count={p.count} saving={p.saving} onFinish={p.onFinish} />
+          {p.step === 1 ? (
+            <ContinueButton count={p.count} onContinue={p.onContinue} />
+          ) : (
+            <>
+              <FinishButton count={p.count} saving={p.saving} onFinish={p.onFinish} />
+              <BackButton saving={p.saving} onBack={p.onBack} className="w-full" />
+            </>
+          )}
           {p.count === 0 && <p className="text-center text-[12.5px] text-text-muted">Agregá al menos un producto.</p>}
           <Button variant="ghost" onClick={p.onCancel} disabled={p.saving} className="w-full text-ink-700 hover:bg-ink-100">
             Cancelar ingreso
@@ -98,8 +131,21 @@ export function IngresoFooter(p: Props) {
               +{p.units} u.
             </span>
           </div>
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm text-ink-600">Costo total</span>
+            <span className="text-[17px] font-extrabold tabular-nums">{formatMoney(p.cost)}</span>
+          </div>
           {p.error && failBox(p.error)}
-          <FinishButton count={p.count} saving={p.saving} onFinish={p.onFinish} />
+          {p.step === 1 ? (
+            <ContinueButton count={p.count} onContinue={p.onContinue} />
+          ) : (
+            <div className="flex gap-2.5">
+              <BackButton saving={p.saving} onBack={p.onBack} className="flex-none !px-3" />
+              <div className="min-w-0 flex-1 whitespace-nowrap [&_button]:!px-2">
+                <FinishButton count={p.count} saving={p.saving} onFinish={p.onFinish} />
+              </div>
+            </div>
+          )}
           {p.count === 0 && <p className="text-center text-[12.5px] text-text-muted">Agregá al menos un producto.</p>}
         </>
       )}

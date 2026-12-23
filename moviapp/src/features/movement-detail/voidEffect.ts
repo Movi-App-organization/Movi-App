@@ -27,7 +27,8 @@ export function voidEffectText(d: MovementDetail): string {
     }
     case 'stock_in': {
       const n = sum(d.lines.map((l) => l.quantity))
-      return n === 1 ? 'Se descuenta 1 unidad del stock.' : `Se descuentan las ${n} unidades del stock.`
+      const stock = n === 1 ? 'Se descuenta 1 unidad del stock.' : `Se descuentan las ${n} unidades del stock.`
+      return `${stock} El costo y el precio quedan en los del último movimiento activo.`
     }
     case 'stock_out': {
       const n = sum(d.lines.map((l) => l.quantity))

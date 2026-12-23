@@ -31,20 +31,20 @@ const lastCall = (f: ReturnType<typeof vi.fn>) => {
 }
 
 describe('createStockIn', () => {
-  it('manda POST /movements/stock-in con variantId numérico (aunque venga como texto) y sin reason', async () => {
+  it('manda POST /movements/stock-in con variantId numérico, unitCost siempre, price solo si viene y sin reason', async () => {
     const f = vi.fn().mockResolvedValue(json(201, rawMovement))
     vi.stubGlobal('fetch', f)
-    const result = await createStockIn({ items: [{ variantId: '9', quantity: 12 }, { variantId: 10, quantity: 1 }] })
+    const result = await createStockIn({ items: [{ variantId: '9', quantity: 12, unitCost: 0 }, { variantId: 10, quantity: 1, unitCost: 60, price: 150 }] })
     const { url, init, body } = lastCall(f)
     expect(new URL(url).pathname).toBe('/api/v1/movements/stock-in')
     expect(init.method).toBe('POST')
-    expect(body).toEqual({ items: [{ variantId: 9, quantity: 12 }, { variantId: 10, quantity: 1 }] })
+    expect(body).toEqual({ items: [{ variantId: 9, quantity: 12, unitCost: 0 }, { variantId: 10, quantity: 1, unitCost: 60, price: 150 }] })
     expect(result).toEqual({ id: 58, ref: 'I-0058', createdAt: '2026-12-18T13:00:00.000Z', units: 12 })
   })
 
   it('un corte de red es "sin confirmar": NetworkError con maybeSaved y el mensaje de revisar el historial', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    const err = await createStockIn({ items: [{ variantId: 9, quantity: 1 }] }).catch((e) => e)
+    const err = await createStockIn({ items: [{ variantId: 9, quantity: 1, unitCost: 60 }] }).catch((e) => e)
     expect(err).toBeInstanceOf(NetworkError)
     expect(isUnconfirmed(err)).toBe(true)
     expect(getErrorMessage(err)).toBe(NOT_CONFIRMED_MESSAGE)
@@ -52,7 +52,7 @@ describe('createStockIn', () => {
 
   it('422 de variante inactiva: el mensaje de la API, y no es "sin confirmar"', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(422, { error: { code: 'VARIANT_INACTIVE', message: 'No se puede ingresar stock a variantes inactivas' } })))
-    const err = await createStockIn({ items: [{ variantId: 9, quantity: 1 }] }).catch((e) => e)
+    const err = await createStockIn({ items: [{ variantId: 9, quantity: 1, unitCost: 60 }] }).catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect(isUnconfirmed(err)).toBe(false)
     expect(getErrorMessage(err)).toBe('No se puede ingresar stock a variantes inactivas')

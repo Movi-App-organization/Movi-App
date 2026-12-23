@@ -21,7 +21,7 @@ function buildStats(d: Dashboard): Stat[] {
     { key: 'sold', label: 'Vendido hoy', value: formatMoney(d.soldToday), empty: d.soldToday === 0, note: 'No hay ventas hoy', to: '/movimientos' },
     { key: 'sales', label: 'Ventas de hoy', value: String(d.salesToday), empty: d.salesToday === 0, note: 'No hay ventas hoy', to: '/movimientos' },
     { key: 'pending', label: 'Ventas pendientes', value: String(d.pendingCount), empty: d.pendingCount === 0, note: 'No hay ventas pendientes', to: '/movimientos?tipo=pending' },
-    { key: 'out', label: 'Productos sin stock', shortLabel: 'Sin stock', value: String(d.outOfStockCount), empty: d.outOfStockCount === 0, note: 'Todo con stock', to: '/productos?stock=out' },
+    { key: 'out', label: 'Variantes sin stock', shortLabel: 'Sin stock', value: String(d.outOfStockCount), empty: d.outOfStockCount === 0, note: 'Todo con stock', to: '/productos?stock=out' },
   ]
 }
 

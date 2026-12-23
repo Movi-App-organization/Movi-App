@@ -7,7 +7,22 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Reveal } from '../components/ui/Reveal'
 import { IngresoFooter, IngresoAside } from '../features/stock/ingreso/IngresoSummary'
 import { IngresoList } from '../features/stock/ingreso/IngresoList'
-import { addOrIncrement, parseLines, removeLine, setQuantity, totalUnits } from '../features/stock/shared/stockLines'
+import { IngresoPrices } from '../features/stock/ingreso/IngresoPrices'
+import {
+  addInLine,
+  buildStockInPayload,
+  costError,
+  EMPTY_IN,
+  fillCurrent,
+  isInEmpty,
+  parseInDraft,
+  patchInLine,
+  priceError,
+  toInLine,
+  totalCost,
+} from '../features/stock/ingreso/stockIn'
+import type { InDraft, InStep } from '../features/stock/ingreso/stockIn'
+import { removeLine, setQuantity, totalUnits } from '../features/stock/shared/stockLines'
 import { CreateInlineLink, VariantSearch } from '../features/stock/shared/VariantSearch'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useStockDraft } from '../hooks/useStockDraft'
@@ -16,17 +31,8 @@ import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
 import { getErrorMessage } from '../lib/errorMessage'
 import { isUnconfirmed } from '../lib/saveFeedback'
 import { getProduct } from '../services/products-service'
-import type { StockLine, VariantResult } from '../types/stock'
-
-const CREATE_URL = '/productos/nuevo?volver=ingreso'
-
-type Draft = { items: StockLine[] }
-const EMPTY: Draft = { items: [] }
-const parseDraft = (raw: unknown): Draft | null => {
-  const items = parseLines((raw as { items?: unknown } | null)?.items)
-  return items ? { items } : null
-}
-const isEmpty = (d: Draft) => d.items.length === 0
+import { searchVariants } from '../services/stock-service'
+import type { StockInLine, VariantResult } from '../types/stock'
 
 export function StockInPage() {
   const navigate = useNavigate()
@@ -35,9 +41,17 @@ export function StockInPage() {
   const [params, setParams] = useSearchParams()
   // Viene de una venta sin stock: se ofrece volver (la venta quedó guardada en su borrador).
   const [backToSale] = useState(() => params.get('volver') === 'venta')
-  const [draft, setDraft, discard] = useStockDraft<Draft>('ingreso', EMPTY, parseDraft, isEmpty)
+  const createUrl = `/productos/nuevo?volver=ingreso${backToSale ? '&desde=venta' : ''}`
+  const [draft, setDraft, discard] = useStockDraft<InDraft>('ingreso', EMPTY_IN, parseInDraft, isInEmpty)
   const lines = draft.items
-  const setLines = (fn: (l: StockLine[]) => StockLine[]) => setDraft((d) => ({ items: fn(d.items) }))
+  const step = draft.step
+  const setLines = (fn: (l: StockInLine[]) => StockInLine[]) => setDraft((d) => ({ ...d, items: fn(d.items) }))
+  const [showErrors, setShowErrors] = useState(false)
+  const goStep = (next: InStep) => {
+    setShowErrors(false)
+    setDraft((d) => ({ ...d, step: next }))
+    window.scrollTo({ top: 0 })
+  }
   const [lastAdded, setLastAdded] = useState<string | null>(null)
   const [cancelAsk, setCancelAsk] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -72,21 +86,25 @@ export function StockInPage() {
       .then((p) => {
         if (!p) throw new Error('not found')
         if (nuevo) {
-          setLines((cur) => {
+          setDraft((d) => {
             const attrs = p.attributes
             const fresh = p.variants
-              .filter((v) => !cur.some((l) => String(l.variantId) === String(v.id)))
-              .map<StockLine>((v) => ({
-                variantId: v.id,
-                productName: p.name,
-                label: attrs.map((a) => v.values[a.name]).filter(Boolean).join(' · '),
-                code: v.code,
-                // El producto se creó sin stock: las unidades entran con este ingreso.
-                stock: 0,
-                quantity: 1,
-                isNew: true,
-              }))
-            return [...fresh, ...cur]
+              .filter((v) => !d.items.some((l) => String(l.variantId) === String(v.id)))
+              .map((v) =>
+                toInLine(
+                  {
+                    variantId: v.id,
+                    productName: p.name,
+                    label: attrs.map((a) => v.values[a.name]).filter(Boolean).join(' · '),
+                    code: v.code,
+                    stock: v.stock,
+                    cost: v.cost,
+                    price: v.price,
+                  },
+                  true,
+                ),
+              )
+            return { items: [...fresh, ...d.items], step: 1 }
           })
           setLastAdded(null)
         } else {
@@ -97,16 +115,28 @@ export function StockInPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nuevo, producto])
 
+  // Un borrador de antes de los costos: se traen los actuales, una sola vez.
+  useEffect(() => {
+    const missing = lines.filter((l) => l.cost === undefined)
+    if (missing.length === 0) return
+    void Promise.all(
+      missing.map((l) =>
+        qc.fetchQuery({ queryKey: ['variants', l.code], queryFn: () => searchVariants(l.code), staleTime: 0 }).catch(() => []),
+      ),
+    ).then((found) => setLines((cur) => fillCurrent(cur, found.flat())))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const add = useCallback((v: VariantResult) => {
     setNotice('')
     setLastAdded(String(v.variantId))
-    setLines((cur) => addOrIncrement(cur, v))
+    setLines((cur) => addInLine(cur, v))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const send = () => {
     stockIn.mutate(
-      { items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) },
+      buildStockInPayload(lines),
       {
         // El borrador se borra solo con éxito confirmado (o al cancelar).
         onSuccess: () => {
@@ -118,8 +148,15 @@ export function StockInPage() {
     )
   }
 
+  const toPrices = () => {
+    if (lines.length === 0) return
+    if (lines.some(costError)) return setShowErrors(true)
+    goStep(2)
+  }
+
   const finish = () => {
     if (lines.length === 0 || stockIn.isPending) return
+    if (lines.some((l) => costError(l) || priceError(l))) return setShowErrors(true)
     if (unconfirmed) setAskRepeat(true)
     else send()
   }
@@ -128,6 +165,10 @@ export function StockInPage() {
     count: lines.length,
     newCount: lines.filter((l) => l.isNew).length,
     units: totalUnits(lines),
+    step,
+    cost: totalCost(lines),
+    onContinue: toPrices,
+    onBack: () => goStep(1),
     confirmed,
     saving: stockIn.isPending,
     error: stockIn.isError ? getErrorMessage(stockIn.error) : null,
@@ -135,7 +176,10 @@ export function StockInPage() {
     onCancel: () => (lines.length ? setCancelAsk(true) : navigate('/')),
   }
 
-  const search = confirmed ? null : (
+  const stepLabel = step === 1 ? 'Paso 1 de 2 · Productos y costos' : 'Paso 2 de 2 · Precios de venta'
+  const readOnly = Boolean(confirmed) || stockIn.isPending
+
+  const search = confirmed || step === 2 ? null : (
     <VariantSearch
       key={prefill}
       actionLabel="Sumar"
@@ -143,7 +187,7 @@ export function StockInPage() {
       placeholder={desktop ? 'Buscá por código o referencia, o escaneá la etiqueta' : 'Buscá o escaneá un producto'}
       initialQuery={prefill}
       onPick={add}
-      createLink={<CreateInlineLink to={CREATE_URL} />}
+      createLink={<CreateInlineLink to={createUrl} />}
     />
   )
 
@@ -162,8 +206,9 @@ export function StockInPage() {
           <h1 className="flex-1 text-[17px] font-bold text-text">Ingreso de productos</h1>
         </div>
         {!desktop && search}
-        {!confirmed && (
-          <Link to={CREATE_URL} className="flex items-center gap-1.5 text-sm font-semibold text-primary-700">
+        <p className="text-[13px] font-medium text-text-muted">{stepLabel}</p>
+        {!confirmed && step === 1 && (
+          <Link to={createUrl} className="flex items-center gap-1.5 text-sm font-semibold text-primary-700">
             <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
             Crear producto nuevo sin salir
           </Link>
@@ -177,10 +222,11 @@ export function StockInPage() {
           <p className="mt-1 text-body-sm text-text-muted">
             Armá la lista de reposiciones y productos nuevos. Se confirma todo junto.
           </p>
+          <p className="mt-1 text-body-sm font-semibold text-ink-700">{stepLabel}</p>
         </div>
-        {!confirmed && (
+        {!confirmed && step === 1 && (
           <ButtonLink
-            to={CREATE_URL}
+            to={createUrl}
             variant="secondary"
             className="addc text-primary-700"
             icon={<Plus className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />}
@@ -190,7 +236,7 @@ export function StockInPage() {
         )}
       </Reveal>
 
-      <div className="flex flex-wrap items-start gap-6 p-4 pb-44 md:p-0">
+      <div className="flex flex-wrap items-start gap-6 p-4 pb-56 md:p-0">
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-3.5 md:gap-4">
           {backToSale && (
             <Link to="/ventas/nueva" className="flex items-center gap-1.5 text-body-sm font-semibold text-primary-700">
@@ -205,13 +251,24 @@ export function StockInPage() {
             </p>
           )}
           <Reveal index={2}>
-            <IngresoList
-              lines={lines}
-              lastAdded={lastAdded}
-              readOnly={Boolean(confirmed) || stockIn.isPending}
-              onQuantity={(id, n) => setLines((cur) => setQuantity(cur, id, n))}
-              onRemove={(id) => setLines((cur) => removeLine(cur, id))}
-            />
+            {step === 1 ? (
+              <IngresoList
+                lines={lines}
+                lastAdded={lastAdded}
+                readOnly={readOnly}
+                showErrors={showErrors}
+                onQuantity={(id, n) => setLines((cur) => setQuantity(cur, id, n))}
+                onRemove={(id) => setLines((cur) => removeLine(cur, id))}
+                onCost={(id, newCost) => setLines((cur) => patchInLine(cur, id, { newCost }))}
+              />
+            ) : (
+              <IngresoPrices
+                lines={lines}
+                readOnly={readOnly}
+                showErrors={showErrors}
+                onPrice={(id, newPrice) => setLines((cur) => patchInLine(cur, id, { newPrice }))}
+              />
+            )}
           </Reveal>
         </div>
         {desktop && <IngresoAside {...summary} />}

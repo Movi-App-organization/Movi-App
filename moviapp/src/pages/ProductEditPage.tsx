@@ -144,8 +144,9 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
   const guard = useUnsavedGuard(dirty)
 
   const reasonErr = errors.reason?.message
-  const variantErrors = (errors.variants ?? []) as { price?: { message?: string }; stock?: { message?: string } }[]
+  const variantErrors = (errors.variants ?? []) as { cost?: { message?: string }; price?: { message?: string }; stock?: { message?: string } }[]
   const flatVariantErrors = base.product.variants.map((_, i) => ({
+    cost: variantErrors[i]?.cost?.message,
     price: variantErrors[i]?.price?.message,
     stock: variantErrors[i]?.stock?.message,
   }))

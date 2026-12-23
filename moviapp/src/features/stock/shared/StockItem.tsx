@@ -18,6 +18,7 @@ export function StockItem({
   readOnly = false,
   onQuantity,
   onRemove,
+  extra,
 }: {
   line: StockLine
   /** "Stock: antes → después" (ingreso) o "Disponible N" (egreso). */
@@ -29,6 +30,8 @@ export function StockItem({
   readOnly?: boolean
   onQuantity: (n: number) => void
   onRemove: () => void
+  /** Fila extra debajo (ingreso: costo y subtotal). */
+  extra?: ReactNode
 }) {
   const uid = useId()
   const [draft, setDraft] = useState<string | null>(null)
@@ -130,6 +133,8 @@ export function StockItem({
           </button>
         </div>
       </div>
+
+      {extra && <div className="md:order-last md:basis-full">{extra}</div>}
 
       {error && (
         <p

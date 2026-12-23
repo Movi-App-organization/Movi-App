@@ -1,5 +1,6 @@
 import { apiFetch } from '../lib/api'
 import type { ListVoidedParams, VoidedPage } from '../types/trash'
+import type { NotReverted } from '../utils/not-reverted'
 import { mapVoidedPage } from './movements-mappers'
 import type { RawPage, RawTrashRow } from './movements-mappers'
 import { MOVEMENTS_PAGE_SIZE } from './movements-service'
@@ -12,6 +13,11 @@ export async function listVoided(params: ListVoidedParams): Promise<VoidedPage> 
   return mapVoidedPage(await apiFetch<RawPage<RawTrashRow>>(`/movements/trash?${query.toString()}`))
 }
 
-export async function restoreMovement(id: string | number): Promise<void> {
-  await apiFetch(`/movements/${encodeURIComponent(String(id))}/restore`, { method: 'POST', body: {} })
+/** Devuelve lo que no se pudo recuperar (vacío si volvió todo). */
+export async function restoreMovement(id: string | number): Promise<NotReverted[]> {
+  const raw = await apiFetch<{ notReverted?: NotReverted[] } | null>(`/movements/${encodeURIComponent(String(id))}/restore`, {
+    method: 'POST',
+    body: {},
+  })
+  return raw?.notReverted ?? []
 }

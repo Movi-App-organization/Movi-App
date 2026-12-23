@@ -17,6 +17,8 @@ import { VoidedCard } from '../features/trash/VoidedCard'
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll'
 import { useVoided } from '../hooks/useVoided'
 import type { TrashTypeFilter, VoidedMovement } from '../types/trash'
+import { notRevertedText } from '../utils/not-reverted'
+import type { NotReverted } from '../utils/not-reverted'
 
 export function TrashPage() {
   const navigate = useNavigate()
@@ -48,9 +50,9 @@ export function TrashPage() {
 
   const sentinel = useInfiniteScroll(() => void fetchNextPage(), !!hasNextPage && !isFetchingNextPage)
 
-  const onRestored = (item: VoidedMovement) => {
+  const onRestored = (item: VoidedMovement, notReverted: NotReverted[]) => {
     setLeaving((prev) => new Set(prev).add(item.id))
-    toast.show(`${item.ref} recuperado`, 'success', {
+    toast.show([`${item.ref} recuperado`, notRevertedText(notReverted)].filter(Boolean).join('. '), 'success', {
       action: { label: 'Ver', onClick: () => navigate(`/movimientos/${item.id}`) },
     })
   }

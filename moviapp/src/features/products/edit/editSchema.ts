@@ -7,6 +7,12 @@ const price = z
   .min(1, 'Ingresá el precio.')
   .refine((v) => parsePrice(v) !== null, 'Precio inválido.')
 
+const cost = z
+  .string()
+  .trim()
+  .min(1, 'Ingresá el costo.')
+  .refine((v) => parsePrice(v) !== null, 'Costo inválido.')
+
 const qty = z
   .string()
   .trim()
@@ -16,7 +22,7 @@ const qty = z
 export const editSchema = z.object({
   name: z.string().trim().min(1, 'Escribí el nombre del producto.').max(150, 'Máximo 150 caracteres.'),
   categoryId: z.string().min(1, 'Elegí una categoría.'),
-  variants: z.array(z.object({ id: z.string(), price, stock: qty })),
+  variants: z.array(z.object({ id: z.string(), cost, price, stock: qty })),
   reason: z
     .string()
     .trim()

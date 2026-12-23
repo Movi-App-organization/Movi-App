@@ -21,6 +21,10 @@ export function VariantsTable({
   variants: ProductVariant[]
   className?: string
 }) {
+  // Al vendedor la API no le manda costos: sin columna.
+  const showCost = variants.some((v) => v.cost !== undefined)
+  const money = (n: number | undefined) => (n === undefined ? '—' : formatMoney(n))
+
   return (
     <section className={`overflow-hidden rounded-card border border-border bg-surface shadow-sh-1 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-ink-100 px-3.5 py-3 md:px-[18px] md:py-4">
@@ -53,6 +57,7 @@ export function VariantsTable({
                     </th>
                   ))}
                   <th className={th}>Código</th>
+                  {showCost && <th className={`${th} !text-right`}>Costo</th>}
                   <th className={`${th} !text-right`}>Precio</th>
                   <th className={`${th} !text-right`}>Stock</th>
                 </tr>
@@ -66,6 +71,7 @@ export function VariantsTable({
                       </td>
                     ))}
                     <td className="px-4 py-3 font-mono text-[12.5px]">{v.code}</td>
+                    {showCost && <td className="px-4 py-3 text-right text-body-sm tabular-nums">{money(v.cost)}</td>}
                     <td className="px-4 py-3 text-right text-body-sm tabular-nums">{formatMoney(v.price)}</td>
                     <td className="px-4 py-3 text-right">{stockBadge(v.stock)}</td>
                   </tr>
@@ -82,7 +88,10 @@ export function VariantsTable({
                   <p className="text-body-sm font-semibold text-text">
                     {attributes.map((a) => v.values[a.name]).join(' · ')}
                   </p>
-                  <p className="font-mono text-[11.5px] text-text-muted">{v.code}</p>
+                  <p className="font-mono text-[11.5px] text-text-muted">
+                    {v.code}
+                    {showCost && ` · Costo ${money(v.cost)}`}
+                  </p>
                 </div>
                 {stockBadge(v.stock)}
               </li>

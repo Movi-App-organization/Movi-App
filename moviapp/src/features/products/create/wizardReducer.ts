@@ -13,15 +13,15 @@ export type WizardAction =
   | { type: 'removeValue'; attrId: string; id: string }
   | { type: 'toggleCombo'; key: string }
   | { type: 'setPrice'; key: string; value: string }
-  | { type: 'setStock'; key: string; value: string }
-  | { type: 'applyAll'; price: string; stock: string }
+  | { type: 'setCost'; key: string; value: string }
+  | { type: 'applyAll'; price: string; cost: string }
 
-/** Descarta precios/cantidades/exclusiones de variantes que ya no existen. */
+/** Descarta precios/costos/exclusiones de variantes que ya no existen. */
 function prune(s: WizardState): WizardState {
   const valid = new Set(buildCombos(s.attributes).map((c) => c.key))
   const keep = <T,>(m: Record<string, T>) =>
     Object.fromEntries(Object.entries(m).filter(([k]) => valid.has(k))) as Record<string, T>
-  return { ...s, excluded: keep(s.excluded), prices: keep(s.prices), stocks: keep(s.stocks) }
+  return { ...s, excluded: keep(s.excluded), prices: keep(s.prices), costs: keep(s.costs) }
 }
 
 const mapAttr = (s: WizardState, id: string, fn: (a: WizardAttribute) => WizardAttribute): WizardState => ({
@@ -46,7 +46,7 @@ export function wizardReducer(s: WizardState, a: WizardAction): WizardState {
     case 'addValue':
       return prune(mapAttr(s, a.attrId, (x) => ({ ...x, values: [...x.values, { id: a.id, label: a.label }] })))
     case 'renameValue':
-      // La clave de variante usa el id del valor: renombrar conserva selección, precio y cantidad.
+      // La clave de variante usa el id del valor: renombrar conserva selección, precio y costo.
       return mapAttr(s, a.attrId, (x) => ({
         ...x,
         values: x.values.map((v) => (v.id === a.id ? { ...v, label: a.label } : v)),
@@ -61,17 +61,17 @@ export function wizardReducer(s: WizardState, a: WizardAction): WizardState {
     }
     case 'setPrice':
       return { ...s, prices: { ...s.prices, [a.key]: a.value } }
-    case 'setStock':
-      return { ...s, stocks: { ...s.stocks, [a.key]: a.value } }
+    case 'setCost':
+      return { ...s, costs: { ...s.costs, [a.key]: a.value } }
     case 'applyAll': {
       const prices = { ...s.prices }
-      const stocks = { ...s.stocks }
+      const costs = { ...s.costs }
       for (const c of buildCombos(s.attributes)) {
         if (s.excluded[c.key]) continue
         if (a.price.trim()) prices[c.key] = a.price
-        if (a.stock.trim()) stocks[c.key] = a.stock
+        if (a.cost.trim()) costs[c.key] = a.cost
       }
-      return { ...s, prices, stocks }
+      return { ...s, prices, costs }
     }
   }
 }

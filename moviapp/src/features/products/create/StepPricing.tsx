@@ -4,7 +4,7 @@ import { inputClass } from '../../../components/ui/fieldStyles'
 import { MoneyInput } from '../../../components/ui/MoneyInput'
 import { formatMoney } from '../../../utils/format'
 import { useIsDesktop } from '../../../hooks/useMediaQuery'
-import { parsePrice, parseQty, selectedCombos } from '../../../utils/product-form'
+import { parsePrice, selectedCombos } from '../../../utils/product-form'
 import type { Combo, FieldErrors, WizardState } from '../../../utils/product-form'
 import type { WizardAction } from './wizardReducer'
 
@@ -15,62 +15,48 @@ const err = (id: string, e?: string) =>
     </p>
   ) : null
 
-function ApplyAll({ dispatch, withStock }: { dispatch: (a: WizardAction) => void; withStock: boolean }) {
+function ApplyAll({ dispatch }: { dispatch: (a: WizardAction) => void }) {
+  const [cost, setCost] = useState('')
   const [price, setPrice] = useState('')
-  const [stock, setStock] = useState('')
   const [error, setError] = useState('')
 
   const apply = () => {
-    if (!withStock && !price.trim()) return setError('Escribí un precio para aplicar.')
-    if (!price.trim() && !stock.trim()) return setError('Escribí un precio o una cantidad para aplicar.')
+    if (!cost.trim() && !price.trim()) return setError('Escribí un costo o un precio para aplicar.')
+    if (cost.trim() && parsePrice(cost) === null) return setError('Costo inválido.')
     if (price.trim() && parsePrice(price) === null) return setError('Precio inválido.')
-    if (stock.trim() && parseQty(stock) === null) return setError('La cantidad debe ser un entero.')
     setError('')
-    const n = parsePrice(price)
-    dispatch({ type: 'applyAll', price: n !== null && Number.isInteger(n) ? formatMoney(n) : price, stock: stock.trim() })
+    const asMoney = (text: string) => {
+      const n = parsePrice(text)
+      return n !== null && Number.isInteger(n) ? formatMoney(n) : text
+    }
+    dispatch({ type: 'applyAll', cost: asMoney(cost), price: asMoney(price) })
   }
+
+  const field = (id: string, short: string, long: string, value: string, set: (v: string) => void) => (
+    <div className="flex min-w-0 flex-1 flex-col gap-1 md:w-[180px] md:flex-none">
+      <label htmlFor={id} className="text-[12.5px] font-semibold text-ink-700 md:text-[13px]">
+        <span className="md:hidden">{short}</span>
+        <span className="hidden md:inline">{long}</span>
+      </label>
+      <MoneyInput
+        id={id}
+        value={value}
+        onValueChange={(v) => {
+          set(v)
+          setError('')
+        }}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? 'all-err' : undefined}
+        className={inputClass(Boolean(error), 'tabular-nums md:h-[42px]')}
+      />
+    </div>
+  )
 
   return (
     <div className="rounded-xl border border-dashed border-ink-300 bg-app p-3 md:p-3.5">
       <div className="flex flex-wrap items-end gap-2 md:gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1 md:w-[180px] md:flex-none">
-          <label htmlFor="all-price" className="text-[12.5px] font-semibold text-ink-700 md:text-[13px]">
-            <span className="md:hidden">Precio</span>
-            <span className="hidden md:inline">Precio para todas</span>
-          </label>
-          <MoneyInput
-            id="all-price"
-            value={price}
-            onValueChange={(v) => {
-              setPrice(v)
-              setError('')
-            }}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'all-err' : undefined}
-            className={inputClass(Boolean(error), 'tabular-nums md:h-[42px]')}
-          />
-        </div>
-        {withStock && (
-        <div className="flex w-20 flex-col gap-1 md:w-[140px]">
-          <label htmlFor="all-stock" className="text-[12.5px] font-semibold text-ink-700 md:text-[13px]">
-            <span className="md:hidden">Cant.</span>
-            <span className="hidden md:inline">Cantidad</span>
-          </label>
-          <input
-            id="all-stock"
-            inputMode="numeric"
-            placeholder="0"
-            value={stock}
-            onChange={(e) => {
-              setStock(e.target.value)
-              setError('')
-            }}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'all-err' : undefined}
-            className={inputClass(Boolean(error), 'tabular-nums')}
-          />
-        </div>
-        )}
+        {field('all-cost', 'Costo', 'Costo para todas', cost, setCost)}
+        {field('all-price', 'Precio', 'Precio para todas', price, setPrice)}
         <Button variant="secondary" onClick={apply} className="h-12 text-primary-700 md:h-10">
           <span className="md:hidden">A todas</span>
           <span className="hidden md:inline">Aplicar a todas</span>
@@ -89,19 +75,32 @@ export function StepPricing({
   state,
   errors,
   dispatch,
-  withStock,
 }: {
   state: WizardState
   errors: FieldErrors
   dispatch: (a: WizardAction) => void
-  withStock: boolean
 }) {
   const desktop = useIsDesktop()
   const combos = selectedCombos(state)
 
-  const priceInput = (c: Combo, cls: string) => (
+  const costInput = (c: Combo, cls: string, id?: string) => (
     <>
       <MoneyInput
+        id={id}
+        value={state.costs[c.key] ?? ''}
+        onValueChange={(v) => dispatch({ type: 'setCost', key: c.key, value: v })}
+        aria-label={`Costo ${c.label}`}
+        aria-invalid={Boolean(errors[`cost:${c.key}`])}
+        aria-describedby={desktop && errors[`cost:${c.key}`] ? `ce-${c.key}` : undefined}
+        className={cls}
+      />
+      {desktop && err(`ce-${c.key}`, errors[`cost:${c.key}`])}
+    </>
+  )
+  const priceInput = (c: Combo, cls: string, id?: string) => (
+    <>
+      <MoneyInput
+        id={id}
         value={state.prices[c.key] ?? ''}
         onValueChange={(v) => dispatch({ type: 'setPrice', key: c.key, value: v })}
         aria-label={`Precio ${c.label}`}
@@ -112,44 +111,25 @@ export function StepPricing({
       {desktop && err(`pe-${c.key}`, errors[`price:${c.key}`])}
     </>
   )
-  const stockInput = (c: Combo, cls: string) => (
-    <>
-      <input
-        inputMode="numeric"
-        placeholder="0"
-        value={state.stocks[c.key] ?? ''}
-        onChange={(e) => dispatch({ type: 'setStock', key: c.key, value: e.target.value })}
-        aria-label={`Cantidad ${c.label}`}
-        aria-invalid={Boolean(errors[`stock:${c.key}`])}
-        aria-describedby={desktop && errors[`stock:${c.key}`] ? `se-${c.key}` : undefined}
-        className={cls}
-      />
-      {desktop && err(`se-${c.key}`, errors[`stock:${c.key}`])}
-    </>
-  )
 
   return (
     <div className="step-in flex flex-col gap-3 md:gap-4">
       <div className="hidden md:block">
-        <h2 className="text-h2 font-bold text-text">Precio y cantidad</h2>
-        <p className="mt-1 text-body-sm text-text-muted">
-          {withStock
-            ? 'La cantidad entra como ingreso inicial de stock.'
-            : 'Las unidades se cargan con el ingreso, no al crear el producto.'}
-        </p>
+        <h2 className="text-h2 font-bold text-text">Costo y precio</h2>
+        <p className="mt-1 text-body-sm text-text-muted">El producto se crea sin stock. Las unidades se cargan con un ingreso.</p>
       </div>
-      <ApplyAll dispatch={dispatch} withStock={withStock} />
+      <ApplyAll dispatch={dispatch} />
 
       {desktop ? (
         <div className="overflow-hidden rounded-xl border border-border">
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                {(withStock ? ['Variante', 'Precio', 'Cantidad'] : ['Variante', 'Precio']).map((h, i) => (
+                {['Variante', 'Precio de costo', 'Precio de venta'].map((h, i) => (
                   <th
                     key={h}
                     scope="col"
-                    className={`border-b border-border bg-ink-50 px-3.5 py-[11px] text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${i === 1 ? 'w-[170px]' : i === 2 ? 'w-[150px]' : ''}`}
+                    className={`border-b border-border bg-ink-50 px-3.5 py-[11px] text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${i > 0 ? 'w-[170px]' : ''}`}
                   >
                     {h}
                   </th>
@@ -160,10 +140,8 @@ export function StepPricing({
               {combos.map((c) => (
                 <tr key={c.key} className="border-b border-ink-100 last:border-b-0">
                   <td className="px-3.5 py-2.5 text-body-sm font-semibold">{c.label}</td>
+                  <td className="px-3.5 py-2.5 align-top">{costInput(c, inputClass(Boolean(errors[`cost:${c.key}`]), 'tabular-nums md:h-9'))}</td>
                   <td className="px-3.5 py-2.5 align-top">{priceInput(c, inputClass(Boolean(errors[`price:${c.key}`]), 'tabular-nums md:h-9'))}</td>
-                  {withStock && (
-                    <td className="px-3.5 py-2.5 align-top">{stockInput(c, inputClass(Boolean(errors[`stock:${c.key}`]), 'tabular-nums md:h-9'))}</td>
-                  )}
                 </tr>
               ))}
             </tbody>
@@ -173,16 +151,24 @@ export function StepPricing({
         <ul>
           {combos.map((c) => (
             <li key={c.key} className="border-b border-ink-100 py-2.5">
-              <div className="flex items-center gap-2">
+              <p className="text-sm font-semibold">{c.label}</p>
+              <div className="mt-1.5 flex gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{c.label}</p>
+                  <label htmlFor={`mc-${c.key}`} className="mb-1 block text-[12.5px] font-semibold text-ink-700">
+                    Precio de costo
+                  </label>
+                  {costInput(c, inputClass(Boolean(errors[`cost:${c.key}`]), '!h-[38px] !px-2.5 !text-sm tabular-nums'), `mc-${c.key}`)}
                 </div>
-                <div className="w-[104px]">{priceInput(c, inputClass(Boolean(errors[`price:${c.key}`]), '!h-[38px] !px-2.5 !text-sm tabular-nums'))}</div>
-                {withStock && <div className="w-[52px]">{stockInput(c, inputClass(Boolean(errors[`stock:${c.key}`]), '!h-[38px] !px-0 text-center !text-sm tabular-nums'))}</div>}
+                <div className="min-w-0 flex-1">
+                  <label htmlFor={`mp-${c.key}`} className="mb-1 block text-[12.5px] font-semibold text-ink-700">
+                    Precio de venta
+                  </label>
+                  {priceInput(c, inputClass(Boolean(errors[`price:${c.key}`]), '!h-[38px] !px-2.5 !text-sm tabular-nums'), `mp-${c.key}`)}
+                </div>
               </div>
-              {(errors[`price:${c.key}`] || (withStock && errors[`stock:${c.key}`])) && (
+              {(errors[`cost:${c.key}`] || errors[`price:${c.key}`]) && (
                 <p role="alert" className="mt-1 text-[12px] text-danger-700">
-                  {[errors[`price:${c.key}`], withStock ? errors[`stock:${c.key}`] : undefined].filter(Boolean).join(' ')}
+                  {[errors[`cost:${c.key}`], errors[`price:${c.key}`]].filter(Boolean).join(' ')}
                 </p>
               )}
             </li>

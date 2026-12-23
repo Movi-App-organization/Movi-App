@@ -27,7 +27,6 @@ import {
   buildCreatePayload,
   firstInvalidStep,
   INITIAL_WIZARD,
-  parseQty,
   selectedCombos,
   validateStep,
   wizardHasData,
@@ -42,13 +41,14 @@ async function getProductSummary(id: number | string) {
 function Wizard({
   categories,
   fromIngreso,
+  fromSale,
 }: {
   categories: ReturnType<typeof useCategories>['categories']
   fromIngreso: boolean
+  /** El ingreso venía de una venta: al volver se conserva "Volver a la venta". */
+  fromSale: boolean
 }) {
   const navigate = useNavigate()
-  // Si el alta viene del Ingreso, las unidades se registran con el ingreso (un solo movimiento).
-  const withStock = !fromIngreso
   const [state, dispatch] = useReducer(wizardReducer, INITIAL_WIZARD)
   const [showErrors, setShowErrors] = useState(false)
   const [focusTick, setFocusTick] = useState(0)
@@ -64,13 +64,13 @@ function Wizard({
 
   const guard = useUnsavedGuard(wizardHasData(state) && !created)
 
-  const errors = showErrors ? validateStep(state, state.step, withStock) : {}
+  const errors = showErrors ? validateStep(state, state.step) : {}
   const category = categories.find((c) => String(c.id) === state.categoryId)
 
   // Alta desde el Ingreso: al crear, se vuelve y la variante nueva entra a la lista.
   useEffect(() => {
-    if (fromIngreso && created) navigate(`/ingreso?nuevo=${created.id}`, { replace: true })
-  }, [fromIngreso, created, navigate])
+    if (fromIngreso && created) navigate(`/ingreso?nuevo=${created.id}${fromSale ? '&volver=venta' : ''}`, { replace: true })
+  }, [fromIngreso, fromSale, created, navigate])
 
   // Foco al primer campo con error tras un intento fallido de avanzar.
   useEffect(() => {
@@ -86,7 +86,7 @@ function Wizard({
   }
 
   const next = () => {
-    if (Object.keys(validateStep(state, state.step, withStock)).length > 0) {
+    if (Object.keys(validateStep(state, state.step)).length > 0) {
       setShowErrors(true)
       setFocusTick((t) => t + 1)
       return
@@ -94,9 +94,9 @@ function Wizard({
     goto(state.step + 1)
   }
 
-  const invalidStep = firstInvalidStep(state, withStock)
+  const invalidStep = firstInvalidStep(state)
   const send = () => {
-    const payload = buildCreatePayload(state, withStock)
+    const payload = buildCreatePayload(state)
     attemptedAt.current = nowMs()
     setMaybeCreated(null)
     create.mutate(payload, {
@@ -148,14 +148,11 @@ function Wizard({
 
   const combos = selectedCombos(state)
   const hasAttributes = buildCombos(state.attributes).length > 0 && state.attributes.some((a) => a.values.length > 0)
-  const units = combos.reduce((sum, c) => sum + (parseQty(state.stocks[c.key] ?? '') ?? 0), 0)
-  const anyStock = combos.some((c) => parseQty(state.stocks[c.key] ?? '') !== null)
   const summary: WizardSummary = {
     name: state.name.trim() || '—',
     category: category?.name ?? '—',
     attributes: state.attributes.length ? state.attributes.map((a) => a.name.trim() || '…').join(' · ') : '—',
     variants: String(hasAttributes ? combos.length : 1),
-    units: anyStock ? String(units) : '—',
   }
 
   return (
@@ -183,13 +180,7 @@ function Wizard({
               <StepVariants state={state} errors={errors} dispatch={dispatch} />
             )}
             {state.step === 4 && (
-              <StepPricing
-                state={state}
-               
-                errors={errors}
-                dispatch={dispatch}
-                withStock={withStock}
-              />
+              <StepPricing state={state} errors={errors} dispatch={dispatch} />
             )}
             {state.step === 5 && (
               <StepReview
@@ -197,7 +188,6 @@ function Wizard({
                 missing={invalidStep !== null}
                 notice={notice}
                 created={created}
-                withStock={withStock}
               />
             )}
           </div>
@@ -214,7 +204,7 @@ function Wizard({
           />
         </section>
 
-        <SummaryAside summary={summary} withStock={withStock} />
+        <SummaryAside summary={summary} />
       </div>
 
       {askRepeat && (
@@ -247,7 +237,9 @@ function Wizard({
 }
 
 export function ProductCreatePage() {
-  const fromIngreso = useSearchParams()[0].get('volver') === 'ingreso'
+  const [params] = useSearchParams()
+  const fromIngreso = params.get('volver') === 'ingreso'
+  const fromSale = params.get('desde') === 'venta'
   const { categories, isLoading, error, refetch } = useCategories()
 
   if (isLoading) {
@@ -266,5 +258,5 @@ export function ProductCreatePage() {
       </div>
     )
   }
-  return <Wizard categories={categories} fromIngreso={fromIngreso} />
+  return <Wizard categories={categories} fromIngreso={fromIngreso} fromSale={fromSale} />
 }

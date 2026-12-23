@@ -6,8 +6,8 @@ export type CreateProductPayload = {
   name: string
   categoryId: string | number
   attributes: { name: string; values: string[] }[]
-  /** `stock` son las unidades iniciales de la variante. */
-  variants: { values: Record<string, string>; price: number; stock: number }[]
+  /** El producto nace sin stock: las unidades se cargan con un ingreso. */
+  variants: { values: Record<string, string>; price: number; cost: number }[]
 }
 
 export type CreatedProduct = {
@@ -22,7 +22,7 @@ export type UpdateProductPayload = {
   reason: string
   name?: string
   categoryId?: string | number
-  variants: { id: string | number; price?: number; stockAdjustment?: number }[]
+  variants: { id: string | number; price?: number; cost?: number; stockAdjustment?: number }[]
 }
 
 export type UpdatedProduct = {
@@ -35,6 +35,6 @@ export type UpdatedProduct = {
     name: string
     category: string
     categoryId: string | number
-    variants: { id: string | number; price: number; stock: number }[]
+    variants: { id: string | number; price: number; cost?: number; stock: number }[]
   }
 }
