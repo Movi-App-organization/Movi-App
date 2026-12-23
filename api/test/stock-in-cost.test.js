@@ -145,4 +145,101 @@ describe('costo y precio en el ingreso', () => {
     assert.equal(res.status, 422, JSON.stringify(res.body));
     assert.deepEqual((await other.state())[0], untouched);
   });
+
+  // Anula o recupera y devuelve [valor de `field` en la variante, notReverted].
+  const change = (ctx, action, movementId, field = 'cost', index = 0) => async () => {
+    const run = action === 'void' ? voidMovement : restoreMovement;
+    const body = ok(await run(ctx.business.admin, movementId));
+    return [(await ctx.state())[index][field], body.notReverted];
+  };
+  const check = async (ctx, action, movement, expected, field, index) =>
+    assert.deepEqual(await change(ctx, action, movement.id ?? movement, field, index)(), expected);
+  const informed = (variant, field = 'cost') => [{ entity: 'variant', id: variant.id, field }];
+  const enter = (ctx, unitCost, extra = {}) => ctx.stockIn([{ variantId: ctx.first.id, quantity: 1, unitCost, ...extra }]);
+
+  it('dos ingresos con el mismo costo: anular el primero deja el del segundo', async () => {
+    const ctx = await setup();
+    const a = await enter(ctx, 70);
+    const b = await enter(ctx, 70);
+    await check(ctx, 'void', a, ['70.00', informed(ctx.first)]);
+    await check(ctx, 'void', b, ['50.00', []]);
+  });
+
+  it('anular en desorden no deja el costo de un ingreso anulado', async () => {
+    const ctx = await setup();
+    const a = await enter(ctx, 70);
+    const b = await enter(ctx, 90);
+    await check(ctx, 'void', a, ['90.00', informed(ctx.first)]);
+    await check(ctx, 'void', b, ['50.00', []]);
+  });
+
+  it('anular en orden inverso vuelve paso a paso', async () => {
+    const ctx = await setup();
+    const a = await enter(ctx, 70);
+    const b = await enter(ctx, 90);
+    await check(ctx, 'void', b, ['70.00', []]);
+    await check(ctx, 'void', a, ['50.00', []]);
+  });
+
+  it('recuperar en desorden respeta el ingreso más nuevo', async () => {
+    const ctx = await setup();
+    const a = await enter(ctx, 70);
+    const b = await enter(ctx, 90);
+    await check(ctx, 'void', b, ['70.00', []]);
+    await check(ctx, 'void', a, ['50.00', []]);
+    await check(ctx, 'restore', b, ['90.00', []]);
+    await check(ctx, 'restore', a, ['90.00', informed(ctx.first)]);
+  });
+
+  it('edición y después ingreso: al anular los dos vuelve al original', async () => {
+    const ctx = await setup();
+    const editId = await editProduct(ctx.business, ctx.product.id, {
+      variants: { update: [{ id: ctx.first.id, cost: 80 }] },
+    });
+    const ingreso = await enter(ctx, 90);
+    await check(ctx, 'void', editId, ['90.00', informed(ctx.first)]);
+    await check(ctx, 'void', ingreso, ['50.00', []]);
+  });
+
+  it('un ingreso que no cambió el precio no lo fija', async () => {
+    const ctx = await setup();
+    const a = await enter(ctx, 50, { price: 120 });
+    await enter(ctx, 50);
+    await check(ctx, 'void', a, ['100.00', []], 'price');
+  });
+
+  it('dos ingresos con el costo que ya tenía: anular el primero no informa nada', async () => {
+    const ctx = await setup();
+    const a = await enter(ctx, 50);
+    await enter(ctx, 50);
+    await check(ctx, 'void', a, ['50.00', []]);
+  });
+
+  it('con dos variantes, solo se conserva la que tiene un ingreso posterior', async () => {
+    const ctx = await setup();
+    const a = await ctx.stockIn([
+      { variantId: ctx.first.id, quantity: 1, unitCost: 70 },
+      { variantId: ctx.second.id, quantity: 1, unitCost: 70 },
+    ]);
+    await ctx.stockIn([{ variantId: ctx.second.id, quantity: 1, unitCost: 90 }]);
+    await check(ctx, 'void', a, ['50.00', informed(ctx.second)]);
+    assert.equal((await ctx.state())[1].cost, '90.00');
+  });
+
+  it('los movimientos de otro negocio no influyen', async () => {
+    const ctx = await setup();
+    const other = await setup();
+    const a = await enter(ctx, 70);
+    await enter(other, 90);
+    // Edición posterior de otro negocio que nombra este producto y esta variante.
+    const details = {
+      productId: ctx.product.id,
+      variantsUpdated: [{ variantId: ctx.first.id, changes: { cost: { before: '70.00', after: '99.00' } } }],
+    };
+    await pool.query(
+      "INSERT INTO movements (business_id, user_id, type, reason, details) VALUES (?, ?, 'product_edit', 'Ajena', ?)",
+      [other.business.id, other.business.admin.id, JSON.stringify(details)],
+    );
+    await check(ctx, 'void', a, ['50.00', []]);
+  });
 });

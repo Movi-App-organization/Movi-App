@@ -129,33 +129,58 @@ const MONEY_UPDATES = [
   ['cost', variantsRepository.updateCost],
 ];
 
-// Vuelve precio y costo al valor anterior (o al nuevo, al recuperar) solo si la variante todavía tiene
-// el valor que dejó este movimiento. Si alguien lo cambió después, queda el actual y se informa.
-async function applyMoneyChanges(action, variantsUpdated, businessId, conn) {
-  const [target, expected] = action === 'void' ? ['before', 'after'] : ['after', 'before'];
-  const ids = uniqueSorted(variantsUpdated.map((entry) => entry.variantId));
-  const variants = await variantsRepository.findByIdsForUpdate(ids, businessId, conn);
-  const byId = new Map(variants.map((variant) => [variant.id, variant]));
+// ¿El movimiento fijó este valor? Un ingreso siempre fija el costo, aunque sea igual al que había.
+// El precio cuenta solo si cambió, y una edición guarda solo lo que cambió.
+function setsField(type, field, change) {
+  if (change === undefined) return false;
+  return change.before !== change.after || (type === MOVEMENT_TYPES.STOCK_IN && field === 'cost');
+}
+
+// Costo y precio al anular o recuperar. Manda el último movimiento activo que los fijó:
+// - si hay uno posterior a este, no se tocan, y se informa lo que este había cambiado;
+// - si no, al recuperar vale el de este movimiento y al anular, el del último activo anterior. Si no
+//   queda ninguno, el original: lo que había antes del primer cambio.
+async function applyMoneyChanges(action, movement, businessId, conn) {
+  const variantsUpdated = movement.details?.variantsUpdated ?? [];
+  if (variantsUpdated.length === 0) return [];
+
+  const variantIds = uniqueSorted(variantsUpdated.map((entry) => entry.variantId));
+  const variants = await variantsRepository.findByIdsForUpdate(variantIds, businessId, conn);
+  const productIds = uniqueSorted(variants.map((variant) => variant.productId));
+  // Se lee con las variantes ya bloqueadas: ve lo último que confirmó cualquier otra operación.
+  const history = await movementsRepository.findCostAndPriceHistory(businessId, productIds, variantIds, conn);
   const notReverted = [];
 
   for (const { variantId, changes } of variantsUpdated) {
     for (const [field, update] of MONEY_UPDATES) {
       const change = changes?.[field];
-      if (change === undefined || change.before === change.after) continue;
+      if (!setsField(movement.type, field, change)) continue;
 
-      const known = change[target] !== undefined && change[expected] !== undefined;
-      if (!known || toCents(byId.get(variantId)[field]) !== toCents(change[expected])) {
-        notReverted.push({ entity: 'variant', id: variantId, field });
+      const setters = history.flatMap((entry) => {
+        const found = entry.details?.variantsUpdated?.find((v) => v.variantId === variantId)?.changes?.[field];
+        if (!setsField(entry.type, field, found)) return [];
+        return [{ id: entry.id, active: entry.status === 'active', before: found.before, after: found.after }];
+      });
+      const others = setters.filter((setter) => setter.active && setter.id !== movement.id);
+
+      let value;
+      if (!others.some((setter) => setter.id > movement.id)) {
+        value = action === 'restore' ? change.after : (others.at(-1)?.after ?? setters[0].before);
+      }
+
+      if (value === undefined) {
+        if (change.before !== change.after) notReverted.push({ entity: 'variant', id: variantId, field });
         continue;
       }
-      await update(variantId, businessId, change[target], conn);
+      await update(variantId, businessId, value, conn);
     }
   }
 
   return notReverted;
 }
 
-async function applyProductEdit(action, details, businessId, conn) {
+async function applyProductEdit(action, movement, businessId, conn) {
+  const { details } = movement;
   const side = action === 'void' ? 'before' : 'after';
   const notReverted = [];
 
@@ -176,7 +201,7 @@ async function applyProductEdit(action, details, businessId, conn) {
     }
     notReverted.push(...missing.map((field) => ({ entity: 'variant', id: variantId, field })));
   }
-  notReverted.push(...(await applyMoneyChanges(action, updated, businessId, conn)));
+  notReverted.push(...(await applyMoneyChanges(action, movement, businessId, conn)));
 
   // Las variantes que creó la edición no se borran: se desactivan o reactivan.
   for (const { variantId } of details.variantsAdded ?? []) {
@@ -383,9 +408,9 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
   if (movement.type === MOVEMENT_TYPES.PRODUCT_CREATE) {
     await applyProductCreate(action, movement.details, businessId, conn);
   } else if (movement.type === MOVEMENT_TYPES.PRODUCT_EDIT) {
-    notReverted = await applyProductEdit(action, movement.details, businessId, conn);
+    notReverted = await applyProductEdit(action, movement, businessId, conn);
   } else if (movement.type === MOVEMENT_TYPES.STOCK_IN) {
-    notReverted = await applyMoneyChanges(action, movement.details?.variantsUpdated ?? [], businessId, conn);
+    notReverted = await applyMoneyChanges(action, movement, businessId, conn);
   } else if (sale) {
     await applySalePayments(action, sale, paymentIds, { businessId, userId, at }, conn);
   }

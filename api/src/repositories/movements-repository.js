@@ -106,6 +106,26 @@ export async function hasLaterActiveEdit(businessId, productId, movementId, conn
   return rows.length > 0;
 }
 
+// Ediciones e ingresos que tocan estas variantes, activos y anulados, del más viejo al más nuevo.
+// Son los únicos movimientos que cambian el costo o el precio.
+export async function findCostAndPriceHistory(businessId, productIds, variantIds, conn) {
+  const products = productIds.map(() => '?').join(',');
+  const variants = variantIds.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT m.id, m.type, m.status, m.details FROM movements m
+     WHERE m.business_id = ? AND (
+       (m.type = 'product_edit' AND ${DETAILS_PRODUCT_ID} IN (${products}))
+       OR (m.type = 'stock_in' AND EXISTS (
+         SELECT 1 FROM movement_items mi
+         WHERE mi.business_id = m.business_id AND mi.movement_id = m.id AND mi.variant_id IN (${variants})
+       ))
+     )
+     ORDER BY m.id`,
+    [businessId, ...productIds, ...variantIds],
+  );
+  return rows;
+}
+
 // Ids de las devoluciones activas de una venta (vacío si no tiene).
 export async function findActiveReturnIds(businessId, saleId, conn) {
   const [rows] = await conn.query(

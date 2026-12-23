@@ -110,6 +110,9 @@ export async function stockIn(businessId, userId, { reason, items }) {
       price: item.price !== undefined ? normalizePrice(item.price) : undefined,
     }));
 
+    // Se bloquean antes de crear el movimiento: así el orden de los ids es el orden real de los cambios.
+    await variantsRepository.findByIdsForUpdate(items.map((item) => item.variantId), businessId, conn);
+
     const movementId = await movementsRepository.create(
       { businessId, userId, type: MOVEMENT_TYPES.STOCK_IN, reason: reason ?? null, details: null },
       conn,
