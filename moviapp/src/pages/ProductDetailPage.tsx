@@ -106,7 +106,7 @@ export function ProductDetailPage() {
             )}
             {isAdmin && (
               <ButtonLink to={`/ingreso?producto=${p.id}`} variant="secondary" icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}>
-                Cargar ingreso
+                Cargar compra
               </ButtonLink>
             )}
           </div>
@@ -129,7 +129,7 @@ export function ProductDetailPage() {
             icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}
             className="md:hidden"
           >
-            Cargar ingreso
+            Cargar compra
           </ButtonLink>
         )}
 

@@ -4,7 +4,7 @@ export const TYPE_CHIPS: { value: MovementTypeFilter; label: string }[] = [
   { value: 'all', label: 'Todos' },
   { value: 'sale', label: 'Ventas' },
   { value: 'return', label: 'Devoluciones' },
-  { value: 'stock_in', label: 'Ingresos' },
+  { value: 'stock_in', label: 'Compras' },
   { value: 'stock_out', label: 'Egresos' },
   { value: 'product', label: 'Productos' },
   { value: 'pending', label: 'Pendientes' },

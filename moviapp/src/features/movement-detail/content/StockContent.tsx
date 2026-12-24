@@ -1,6 +1,6 @@
 import type { StockInMovement, StockOutMovement } from '../../../types/movement-detail'
 import { DataCard, DetailLayout, DetailSection, HeroCard, LinesTable, Mono, TimelineCard, TotalsFooter } from '../DetailPieces'
-import type { LineRow } from '../DetailPieces'
+import type { FootRow, LineRow } from '../DetailPieces'
 import type { Tone } from '../tone'
 import { formatMoney } from '../../../utils/format'
 import { signedUnits, userItem } from './shared'
@@ -14,7 +14,29 @@ const amount = (n: number | null) => (n === null ? '—' : formatMoney(n))
 const change = (before: number | null, after: number | null) =>
   before !== null && after !== null && before !== after ? `${formatMoney(before)} → ${formatMoney(after)}` : amount(after)
 
+/** Como `change`, pero si no entra en la celda se parte en la flecha y nunca entre el "$" y el número. */
+const splitChange = (before: number | null, after: number | null) =>
+  before !== null && after !== null && before !== after ? (
+    <>
+      <span className="whitespace-nowrap">{formatMoney(before)} →</span> <span className="whitespace-nowrap">{formatMoney(after)}</span>
+    </>
+  ) : (
+    <span className="whitespace-nowrap">{amount(after)}</span>
+  )
+
 type StockDetail = StockInMovement | StockOutMovement
+
+/** Mercadería, cada adicional, el ajuste por unidad y el gasto real. Sin adicionales, solo el total. */
+const costTotals = (d: StockInMovement): FootRow[] => [
+  ...(d.extraCosts.length > 0
+    ? [
+        { label: 'Mercadería', value: amount(d.totalCost) },
+        ...d.extraCosts.map((e) => ({ label: e.concept, value: formatMoney(e.amount) })),
+        { label: 'Adicional por unidad', value: amount(d.extraPerUnit) },
+      ]
+    : []),
+  { label: 'Total de la compra', value: amount(d.purchaseTotal), big: true },
+]
 
 function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetail; sign: 1 | -1; tone: Tone; heroLabel: string }) {
   const total = d.lines.reduce((a, l) => a + l.quantity, 0) * sign
@@ -27,17 +49,39 @@ function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetai
     return {
       key: i,
       cells: [
-        <span key="n" className="font-semibold">{l.name}</span>,
-        <Mono key="c">{l.code}</Mono>,
+        // En la compra el código va debajo del nombre, para que la tabla entre sin desplazarse.
+        ...(d.type === 'stock_in'
+          ? [
+              <div key="n">
+                <span className="block font-semibold">{l.name}</span>
+                <span className="block whitespace-nowrap text-text-muted">
+                  <Mono>{l.code}</Mono>
+                </span>
+              </div>,
+            ]
+          : [<span key="n" className="font-semibold">{l.name}</span>, <Mono key="c">{l.code}</Mono>]),
         <span key="q" className={`font-bold ${color}`}>{qty}</span>,
-        stockRange(l),
+        d.type === 'stock_in' && l.stockBefore !== null && l.stockAfter !== null ? (
+          <div key="s">
+            <span className="whitespace-nowrap">{l.stockBefore} →</span> <span className="whitespace-nowrap">{l.stockAfter}</span>
+          </div>
+        ) : (
+          stockRange(l)
+        ),
         ...(costs
-          ? [change(costs.costBefore, costs.unitCost), amount(costs.subtotalCost), change(costs.priceBefore, costs.priceAfter)]
+          ? [
+              <div key="f">
+                {splitChange(costs.costBefore, costs.finalCost)}
+                <span className="block whitespace-nowrap text-[12px] text-text-muted">Compra {amount(costs.unitCost)}</span>
+              </div>,
+              <span key="t" className="whitespace-nowrap">{amount(costs.finalSubtotal)}</span>,
+              <div key="p">{splitChange(costs.priceBefore, costs.priceAfter)}</div>,
+            ]
           : []),
       ],
       title: l.name,
       meta: costs
-        ? `${l.code} · stock ${stockRange(l)} · costo ${change(costs.costBefore, costs.unitCost)} · subtotal ${amount(costs.subtotalCost)}`
+        ? `${l.code} · stock ${stockRange(l)} · compra ${amount(costs.unitCost)} · costo final ${change(costs.costBefore, costs.finalCost)} · total ${amount(costs.finalSubtotal)}`
         : `${l.code} · stock ${stockRange(l)}`,
       right: <span className={color}>{qty}</span>,
     }
@@ -57,15 +101,16 @@ function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetai
       main={
         <DetailSection title="Productos">
           <LinesTable
+            compact={d.type === 'stock_in'}
             columns={[
               { header: 'Producto' },
-              { header: 'Código' },
+              ...(d.type === 'stock_in' ? [] : [{ header: 'Código' }]),
               { header: 'Cant.', right: true },
               { header: 'Stock', right: true },
               ...(costLines
                 ? [
-                    { header: 'Costo', right: true },
-                    { header: 'Subtotal', right: true },
+                    { header: 'Costo final', right: true },
+                    { header: 'Total', right: true },
                     { header: 'Precio de venta', right: true },
                   ]
                 : []),
@@ -74,8 +119,8 @@ function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetai
           />
           <TotalsFooter
             rows={[
-              { label: 'Total', value: signedUnits(total), tone, big: true },
-              ...(d.type === 'stock_in' && d.hasCosts ? [{ label: 'Costo total', value: amount(d.totalCost), big: true }] : []),
+              { label: d.type === 'stock_in' ? 'Unidades' : 'Total', value: signedUnits(total), tone, big: true },
+              ...(d.type === 'stock_in' && d.hasCosts ? costTotals(d) : []),
             ]}
           />
         </DetailSection>
@@ -91,7 +136,7 @@ function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetai
 }
 
 export const StockInContent = ({ detail }: { detail: StockInMovement }) => (
-  <StockContent detail={detail} sign={1} tone="success" heroLabel="Unidades ingresadas" />
+  <StockContent detail={detail} sign={1} tone="success" heroLabel="Unidades compradas" />
 )
 export const StockOutContent = ({ detail }: { detail: StockOutMovement }) => (
   <StockContent detail={detail} sign={-1} tone="danger" heroLabel="Unidades descontadas" />

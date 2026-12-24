@@ -55,7 +55,9 @@ export function DetailSection({ title, children }: { title: ReactNode; children:
   )
 }
 
-export function LinesTable({ columns, rows }: { columns: Col[]; rows: LineRow[] }) {
+/** `compact`: menos margen y celdas que pueden partirse, para tablas anchas que tienen que entrar. */
+export function LinesTable({ columns, rows, compact = false }: { columns: Col[]; rows: LineRow[]; compact?: boolean }) {
+  const px = compact ? 'px-2 first:pl-4 last:pr-4' : 'px-4'
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
@@ -65,7 +67,7 @@ export function LinesTable({ columns, rows }: { columns: Col[]; rows: LineRow[] 
               {columns.map((c) => (
                 <th
                   key={c.header}
-                  className={`whitespace-nowrap border-b border-border bg-ink-50 px-4 py-3 text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${c.right ? 'text-right' : 'text-left'}`}
+                  className={`${compact ? 'align-bottom' : 'whitespace-nowrap'} border-b border-border bg-ink-50 ${px} py-3 text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${c.right ? 'text-right' : 'text-left'}`}
                 >
                   {c.header}
                 </th>
@@ -76,7 +78,7 @@ export function LinesTable({ columns, rows }: { columns: Col[]; rows: LineRow[] 
             {rows.map((r) => (
               <tr key={r.key} className="border-b border-ink-100 last:border-b-0">
                 {r.cells.map((cell, i) => (
-                  <td key={i} className={`px-4 py-[13px] text-body-sm tabular-nums ${i > 0 ? 'whitespace-nowrap' : ''} ${columns[i]?.right ? 'text-right' : 'text-left'}`}>
+                  <td key={i} className={`${px} py-[13px] text-body-sm tabular-nums ${i > 0 && !compact ? 'whitespace-nowrap' : ''} ${columns[i]?.right ? 'text-right' : 'text-left'}`}>
                     {cell}
                   </td>
                 ))}
@@ -105,8 +107,8 @@ export type FootRow = { label: string; value: string; tone?: Tone; big?: boolean
 export function TotalsFooter({ rows }: { rows: FootRow[] }) {
   return (
     <div className="mx-3.5 mb-3.5 flex flex-col gap-2.5 border-t border-ink-100 pt-3 text-body-sm md:m-0 md:items-end md:border-0 md:px-[18px] md:py-4">
-      {rows.map((r) => (
-        <div key={r.label} className="flex items-baseline justify-between md:justify-end md:gap-10">
+      {rows.map((r, i) => (
+        <div key={i} className="flex items-baseline justify-between md:justify-end md:gap-10">
           <span className={r.big ? 'font-bold text-text' : 'text-ink-600'}>{r.label}</span>
           <span
             className={`font-bold tabular-nums md:text-right ${r.big ? 'md:w-40 md:text-2xl md:font-extrabold' : 'md:w-[120px] md:font-normal'} ${toneClass(r.tone)} ${r.big ? STRIKE : ''}`}

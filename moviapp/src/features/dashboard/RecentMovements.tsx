@@ -29,7 +29,7 @@ export function RecentMovements({
       empty={{
         icon: Activity,
         title: 'No hay movimientos',
-        description: 'Las ventas, ingresos y egresos que registres aparecen acá.',
+        description: 'Las ventas, compras y egresos que registres aparecen acá.',
       }}
     >
       {/* Desktop muestra 6, mobile 4 */}

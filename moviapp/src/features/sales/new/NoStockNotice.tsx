@@ -5,7 +5,7 @@ import { ButtonLink } from '../../../components/ui/Button'
 
 export const STOCK_RETURN_URL = '/ingreso?volver=venta'
 
-/** Producto sin stock: no se agrega. Al admin le ofrece cargar el ingreso; la venta queda guardada para seguir. */
+/** Producto sin stock: no se agrega. Al admin le ofrece cargar la compra; la venta queda guardada para seguir. */
 export function NoStockNotice({ name, onClose }: { name: string; onClose: () => void }) {
   const { session } = useAuth()
   const isAdmin = session?.role === ROLES.ADMIN
@@ -18,15 +18,15 @@ export function NoStockNotice({ name, onClose }: { name: string; onClose: () => 
         <p className="text-body-sm font-bold text-warning-800">{name} no tiene stock</p>
         {isAdmin ? (
           <p className="hidden text-[13px] text-warning-700 md:block">
-            Si lo tenés en el local, cargá el ingreso y la venta queda guardada para seguir.
+            Si lo tenés en el local, cargá la compra y la venta queda guardada para seguir.
           </p>
         ) : (
-          <p className="text-[13px] text-warning-700">Pedile a un administrador que cargue el ingreso.</p>
+          <p className="text-[13px] text-warning-700">Pedile a un administrador que cargue la compra.</p>
         )}
       </div>
       {isAdmin && (
         <ButtonLink to={STOCK_RETURN_URL} variant="secondary" className="max-md:order-3 max-md:w-full max-md:basis-full">
-          Cargar ingreso y volver a la venta
+          Cargar compra y volver a la venta
         </ButtonLink>
       )}
       <button
