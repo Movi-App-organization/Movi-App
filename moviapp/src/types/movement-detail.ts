@@ -103,17 +103,11 @@ export type StockInLineView = StockLineView & {
   costBefore: number | null
   priceBefore: number | null
   priceAfter: number | null
-  finalCost: number | null
-  finalSubtotal: number | null
 }
 export type StockInMovement = Base & {
   type: 'stock_in'
   lines: StockInLineView[]
   totalCost: number | null
-  extraCosts: { concept: string; amount: number }[]
-  extraPerUnit: number | null
-  /** Gasto real: mercadería + adicionales. */
-  purchaseTotal: number | null
   /** false para el vendedor: la API no le manda costos. */
   hasCosts: boolean
 }

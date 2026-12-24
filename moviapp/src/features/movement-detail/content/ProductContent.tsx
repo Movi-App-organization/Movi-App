@@ -80,7 +80,7 @@ export function ProductCreateContent({ detail: d }: { detail: ProductCreateMovem
                 label: 'Stock',
                 value: d.stockEntry ? (
                   <>
-                    Entró con la compra{' '}
+                    Entró con el ingreso{' '}
                     <Link to={movementLink(d.stockEntry.id)} className="font-mono font-semibold text-primary-700 hover:underline">
                       {d.stockEntry.ref}
                     </Link>

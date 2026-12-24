@@ -52,10 +52,10 @@ export function Sidebar({ businessName, businessLogo }: { businessName: string; 
           <Link
             to="/ingreso"
             className="ing-btn flex h-10 items-center justify-center gap-2 rounded-control border border-border bg-surface text-body-sm font-semibold text-text"
-            aria-label="Compra"
+            aria-label="Ingreso"
           >
             <ArrowDownToLine className="ing-ic h-[18px] w-[18px] text-success-700" aria-hidden />
-            {!collapsed && <span>Compra</span>}
+            {!collapsed && <span>Ingreso</span>}
           </Link>
         )}
       </div>

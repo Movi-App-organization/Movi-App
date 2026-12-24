@@ -46,7 +46,7 @@ export function voidEffectText(d: MovementDetail): string {
 const VOID_LABEL: Record<MovementDetail['type'], { action: string; done: string }> = {
   sale: { action: 'Anular venta', done: 'Venta anulada' },
   return: { action: 'Anular devolución', done: 'Devolución anulada' },
-  stock_in: { action: 'Anular compra', done: 'Compra anulada' },
+  stock_in: { action: 'Anular ingreso', done: 'Ingreso anulado' },
   stock_out: { action: 'Anular egreso', done: 'Egreso anulado' },
   product_edit: { action: 'Anular edición', done: 'Edición anulada' },
   product_create: { action: 'Anular alta', done: 'Alta anulada' },

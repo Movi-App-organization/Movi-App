@@ -5,14 +5,14 @@ import { readInsufficientStock } from '../lib/apiErrors'
 import { getErrorMessage, NOT_CONFIRMED_MESSAGE } from '../lib/errorMessage'
 import { isUnconfirmed } from '../lib/saveFeedback'
 import { memoryStorage } from '../test/memoryStorage'
-import { createStockIn, createStockOut, searchVariants } from './stock-service'
+import { createStockIn, createStockOut } from './stock-service'
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 // La API devuelve el movimiento completo: el servicio se queda con id, ref, createdAt y units.
 const rawMovement = {
-  id: 58, ref: 'C-0058', type: 'stock_in', status: 'active', reason: null, createdAt: '2026-12-18T13:00:00.000Z',
+  id: 58, ref: 'I-0058', type: 'stock_in', status: 'active', reason: null, createdAt: '2026-12-18T13:00:00.000Z',
   user: { id: 1, name: 'Admin' }, items: [{ variantId: 9, quantity: 12 }], units: 12,
 }
 
@@ -39,7 +39,7 @@ describe('createStockIn', () => {
     expect(new URL(url).pathname).toBe('/api/v1/movements/stock-in')
     expect(init.method).toBe('POST')
     expect(body).toEqual({ items: [{ variantId: 9, quantity: 12, unitCost: 0 }, { variantId: 10, quantity: 1, unitCost: 60, price: 150 }] })
-    expect(result).toEqual({ id: 58, ref: 'C-0058', createdAt: '2026-12-18T13:00:00.000Z', units: 12 })
+    expect(result).toEqual({ id: 58, ref: 'I-0058', createdAt: '2026-12-18T13:00:00.000Z', units: 12 })
   })
 
   it('un corte de red es "sin confirmar": NetworkError con maybeSaved y el mensaje de revisar el historial', async () => {
@@ -51,36 +51,11 @@ describe('createStockIn', () => {
   })
 
   it('422 de variante inactiva: el mensaje de la API, y no es "sin confirmar"', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(422, { error: { code: 'VARIANT_INACTIVE', message: 'No se pueden comprar variantes inactivas' } })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(422, { error: { code: 'VARIANT_INACTIVE', message: 'No se puede ingresar stock a variantes inactivas' } })))
     const err = await createStockIn({ items: [{ variantId: 9, quantity: 1, unitCost: 60 }] }).catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect(isUnconfirmed(err)).toBe(false)
-    expect(getErrorMessage(err)).toBe('No se pueden comprar variantes inactivas')
-  })
-})
-
-describe('compra con adicionales', () => {
-  const items = [{ variantId: 9, quantity: 1, unitCost: 60 }]
-  const sent = async (payload: Parameters<typeof createStockIn>[0]) => {
-    const f = vi.fn().mockResolvedValue(json(201, rawMovement))
-    vi.stubGlobal('fetch', f)
-    await createStockIn(payload)
-    return lastCall(f).body
-  }
-
-  it('manda extraCosts si hay, y no manda la clave si no hay', async () => {
-    const extraCosts = [{ concept: 'Envío', amount: 500 }]
-    expect(await sent({ items, extraCosts })).toEqual({ items, extraCosts })
-    expect(await sent({ items })).not.toHaveProperty('extraCosts')
-    expect(await sent({ items, extraCosts: [] })).not.toHaveProperty('extraCosts')
-  })
-
-  it('searchVariants lee purchaseCost, y no lo inventa', async () => {
-    const hit = { variantId: 1, productName: 'Remera', label: 'M', code: 'C1', stock: 3, price: '2000.00' }
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(200, [{ ...hit, cost: '1200.00', purchaseCost: '1000.00' }, { ...hit, variantId: 2 }])))
-    const [admin, seller] = await searchVariants('C')
-    expect(admin).toMatchObject({ cost: 1200, purchaseCost: 1000 })
-    expect(seller).not.toHaveProperty('purchaseCost')
+    expect(getErrorMessage(err)).toBe('No se puede ingresar stock a variantes inactivas')
   })
 })
 

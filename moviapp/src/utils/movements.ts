@@ -14,7 +14,7 @@ type Meta = { label: string; feminine: boolean; icon: LucideIcon; tone: string }
 
 const META: Record<MovementType, Meta> = {
   sale: { label: 'Venta', feminine: true, icon: ShoppingBag, tone: 'bg-primary-50 text-primary-700' },
-  stock_in: { label: 'Compra', feminine: true, icon: ArrowDownToLine, tone: 'bg-success-50 text-success-700' },
+  stock_in: { label: 'Ingreso', feminine: false, icon: ArrowDownToLine, tone: 'bg-success-50 text-success-700' },
   stock_out: { label: 'Egreso', feminine: false, icon: ArrowUpFromLine, tone: 'bg-danger-50 text-danger-700' },
   return: { label: 'Devolución', feminine: true, icon: RotateCcw, tone: 'bg-violet-50 text-violet-700' },
   product_create: { label: 'Alta de producto', feminine: true, icon: PackagePlus, tone: 'bg-cyan-50 text-cyan-700' },

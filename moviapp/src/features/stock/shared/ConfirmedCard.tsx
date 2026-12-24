@@ -6,14 +6,14 @@ import { formatDateTime } from '../../../utils/format'
 // "Ver movimiento" lleva a /movimientos/:id (conectado a la API desde la Fase 4).
 const SHOW_MOVEMENT_LINK = true
 
-/** Confirmado: check animado, "Compra C-xxxx registrada", fecha, hora y unidades (y "Ver movimiento" desde la Fase 4). */
+/** Confirmado: check animado, "Ingreso I-xxxx registrado", fecha, hora y unidades (y "Ver movimiento" desde la Fase 4). */
 export function ConfirmedCard({
   noun,
   sign,
   result,
   compact = false,
 }: {
-  noun: 'Compra' | 'Egreso'
+  noun: 'Ingreso' | 'Egreso'
   sign: '+' | '−'
   result: StockMovementResult
   /** Mobile: tarjeta horizontal en el pie. */
@@ -30,7 +30,7 @@ export function ConfirmedCard({
           <SuccessMark size={36} />
           <div className="min-w-0 flex-1">
             <p className="font-bold text-success-800">
-              {noun} {result.ref} {noun === 'Compra' ? 'registrada' : 'registrado'}
+              {noun} {result.ref} registrado
             </p>
             <p className="text-[12.5px] tabular-nums text-success-700">{detail}</p>
           </div>
@@ -47,7 +47,7 @@ export function ConfirmedCard({
     <div role="status" className="flex flex-col items-center gap-2.5 rounded-xl bg-success-50 p-[18px] text-center">
       <SuccessMark size={56} />
       <p className="font-bold text-success-800">
-        {noun} {result.ref} {noun === 'Compra' ? 'registrada' : 'registrado'}
+        {noun} {result.ref} registrado
       </p>
       <p className="text-[13px] tabular-nums text-success-700">{detail}</p>
       {SHOW_MOVEMENT_LINK && (

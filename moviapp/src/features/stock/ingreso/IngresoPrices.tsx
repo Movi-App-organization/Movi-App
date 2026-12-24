@@ -4,7 +4,7 @@ import type { StockInLine } from '../../../types/stock'
 import { formatMoney } from '../../../utils/format'
 import { parsePrice } from '../../../utils/product-form'
 import { lineName } from '../shared/stockLines'
-import { finalCost, priceError } from './stockIn'
+import { priceError } from './stockIn'
 
 /** Paso 2: costo anterior y nuevo, y el precio de venta para cambiarlo a mano. */
 export function IngresoPrices({
@@ -12,13 +12,11 @@ export function IngresoPrices({
   readOnly,
   showErrors,
   onPrice,
-  perUnit,
 }: {
   lines: StockInLine[]
   readOnly: boolean
   showErrors: boolean
   onPrice: (id: StockInLine['variantId'], value: string) => void
-  perUnit: number
 }) {
   return (
     <section
@@ -27,12 +25,11 @@ export function IngresoPrices({
     >
       <div className="md:border-b md:border-ink-100 md:px-[18px] md:py-3.5">
         <h2 className="text-base font-bold text-text">Precios de venta</h2>
-        <p className="mt-0.5 text-[13px] text-text-muted">El costo final y el precio se aplican a todo el stock del producto.</p>
+        <p className="mt-0.5 text-[13px] text-text-muted">El costo y el precio se aplican a todo el stock del producto.</p>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0 md:gap-0">
         {lines.map((l) => {
-          const purchase = parsePrice(l.newCost)
-          const cost = purchase === null ? null : finalCost(l, perUnit)
+          const cost = parsePrice(l.newCost)
           const price = parsePrice(l.newPrice)
           const error = showErrors ? priceError(l) : undefined
           const costChanged = l.cost !== undefined && cost !== null && cost !== l.cost
@@ -48,16 +45,11 @@ export function IngresoPrices({
               </div>
               <div className="flex items-start justify-between gap-4 md:gap-6">
                 <div className="md:w-[190px]">
-                  <p className="mb-1 text-[12.5px] text-text-muted">Costo final</p>
+                  <p className="mb-1 text-[12.5px] text-text-muted">Costo</p>
                   <p className="text-body-sm tabular-nums md:leading-10">
                     {costChanged && l.cost !== undefined && <span className="text-text-muted">{formatMoney(l.cost)} → </span>}
                     <strong>{cost === null ? '—' : formatMoney(cost)}</strong>
                   </p>
-                  {purchase !== null && perUnit > 0 && (
-                    <p className="text-[12px] tabular-nums text-text-muted">
-                      {formatMoney(purchase)} de compra + {formatMoney(perUnit)} de adicionales
-                    </p>
-                  )}
                 </div>
                 <div className="w-[150px]">
                   <label htmlFor={`price-${l.variantId}`} className="mb-1 block text-[12.5px] font-semibold text-ink-700">

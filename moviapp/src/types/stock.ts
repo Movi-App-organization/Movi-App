@@ -9,8 +9,6 @@ export type VariantResult = {
   stock: number
   /** Costo y precio de venta actuales. El costo solo le llega al admin. */
   cost?: number
-  /** Último costo de compra, sin adicionales. Solo le llega al admin. */
-  purchaseCost?: number
   price?: number
 }
 
@@ -26,10 +24,7 @@ export type StockItemPayload = { variantId: string | number; quantity: number }
 export type StockInLine = StockLine & { newCost: string; newPrice: string }
 export type StockInItemPayload = StockItemPayload & { unitCost: number; price?: number }
 
-/** Costo adicional de la compra (envío, embalaje). El monto va como texto mientras se edita. */
-export type ExtraCost = { id: string; concept: string; amount: string }
-export type ExtraCostPayload = { concept: string; amount: number }
-export type StockInPayload = { items: StockInItemPayload[]; extraCosts?: ExtraCostPayload[] }
+export type StockInPayload = { items: StockInItemPayload[] }
 
 export type StockOutPayload = {
   /** Motivo + (detalle ? " · " + detalle : ""). Máximo 255 caracteres. */

@@ -19,7 +19,7 @@ const row = (extra: Partial<RawMovementRow> = {}): RawMovementRow => ({
   deliveryStatus: 'pending', balance: '5000.00', ...extra,
 })
 
-const noCosts = { unitCost: null, subtotalCost: null, costBefore: null, priceBefore: null, priceAfter: null, finalCost: null, finalSubtotal: null }
+const noCosts = { unitCost: null, subtotalCost: null, costBefore: null, priceBefore: null, priceAfter: null }
 
 const base = {
   id: 7, ref: 'V-0007', status: 'active', reason: null, createdAt: '2026-12-18T13:00:00.000Z',
@@ -197,35 +197,6 @@ describe('mapMovementDetail', () => {
     if (d.type !== 'stock_in') throw new Error('tipo')
     expect(d.lines[0]).toMatchObject(noCosts)
     expect([d.totalCost, d.hasCosts]).toEqual([null, true])
-  })
-
-  const purchase = (extra: Record<string, unknown>, line: Record<string, unknown> = {}) => {
-    const d = mapMovementDetail({ ...base, type: 'stock_in', lines: [{ ...costLine, ...line }], ...extra } as unknown as RawMovementDetail)
-    if (d.type !== 'stock_in') throw new Error('tipo')
-    return d
-  }
-
-  it('compra con adicionales: costo final, cada adicional y el gasto real', () => {
-    const d = purchase(
-      {
-        totalCost: '5000.00', extraPerUnit: '100.00', purchaseTotal: '5520.00',
-        extraCosts: [{ id: 1, concept: 'Envío', amount: '500.00' }, { id: 2, concept: 'Envío', amount: '20.00' }],
-      },
-      { unitCost: '1000.00', finalCost: '1100.00', finalSubtotal: '5500.00' },
-    )
-    expect(d.lines[0]).toMatchObject({ unitCost: 1000, finalCost: 1100, finalSubtotal: 5500 })
-    expect(d.extraCosts).toEqual([{ concept: 'Envío', amount: 500 }, { concept: 'Envío', amount: 20 }])
-    expect([d.totalCost, d.extraPerUnit, d.purchaseTotal]).toEqual([5000, 100, 5520])
-  })
-
-  it('compra sin adicionales: la lista queda vacía', () => {
-    const d = purchase({ totalCost: '5000.00', extraCosts: [], extraPerUnit: '0.00', purchaseTotal: '5000.00' })
-    expect([d.extraCosts, d.extraPerUnit, d.purchaseTotal]).toEqual([[], 0, 5000])
-  })
-
-  it('compra vista por el vendedor: sin montos', () => {
-    const d = purchase({})
-    expect([d.hasCosts, d.extraCosts, d.extraPerUnit, d.purchaseTotal, d.lines[0].finalCost]).toEqual([false, [], null, null, null])
   })
 
   it('el cambio de costo se rotula y va en pesos, en el detalle y en el historial', () => {

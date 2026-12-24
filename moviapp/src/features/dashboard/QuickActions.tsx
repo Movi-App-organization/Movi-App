@@ -16,7 +16,7 @@ type Action = {
 }
 
 const ACTIONS: Action[] = [
-  { to: '/ingreso', label: 'Compra', icon: ArrowDownToLine, tone: 'bg-success-50 text-success-700', gesture: 'up', roles: [ROLES.ADMIN] },
+  { to: '/ingreso', label: 'Ingreso', icon: ArrowDownToLine, tone: 'bg-success-50 text-success-700', gesture: 'up', roles: [ROLES.ADMIN] },
   { to: '/egreso', label: 'Egreso', icon: ArrowUpFromLine, tone: 'bg-ink-100 text-ink-700', gesture: 'up', roles: [ROLES.ADMIN] },
   { to: '/devoluciones', label: 'Devolución', icon: RotateCcw, tone: 'bg-violet-50 text-violet-700', gesture: 'rotate' },
   { to: '/productos/nuevo', label: 'Producto', icon: Package, tone: 'bg-primary-50 text-primary-700', gesture: 'scale', roles: [ROLES.ADMIN] },

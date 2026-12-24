@@ -185,13 +185,8 @@ export type RawMovementDetail = {
     costBefore?: Money | null
     priceBefore?: Money | null
     priceAfter?: Money | null
-    finalCost?: Money | null
-    finalSubtotal?: Money | null
   })[]
   totalCost?: Money | null
-  extraCosts?: { id: number; concept: string; amount: Money }[]
-  extraPerUnit?: Money
-  purchaseTotal?: Money | null
   // producto
   product?: { id: number; name: string | null }
   category?: string | null
@@ -208,7 +203,7 @@ const labelOf = (item: RawItem) => {
 const CREATED_TITLE: Record<MovementType, string> = {
   sale: 'Venta registrada',
   return: 'Devolución registrada',
-  stock_in: 'Compra registrada',
+  stock_in: 'Ingreso registrado',
   stock_out: 'Egreso registrado',
   product_create: 'Producto creado',
   product_edit: 'Producto editado',
@@ -409,14 +404,9 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
             costBefore: moneyOrNull(l.costBefore),
             priceBefore: moneyOrNull(l.priceBefore),
             priceAfter: moneyOrNull(l.priceAfter),
-            finalCost: moneyOrNull(l.finalCost),
-            finalSubtotal: moneyOrNull(l.finalSubtotal),
           }
         }),
         totalCost: moneyOrNull(raw.totalCost),
-        extraCosts: (raw.extraCosts ?? []).map((e) => ({ concept: e.concept, amount: parseApiMoney(e.amount) })),
-        extraPerUnit: moneyOrNull(raw.extraPerUnit),
-        purchaseTotal: moneyOrNull(raw.purchaseTotal),
         hasCosts: raw.totalCost !== undefined,
       }
     }
