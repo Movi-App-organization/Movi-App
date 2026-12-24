@@ -7,6 +7,7 @@ import * as variantsRepository from '../repositories/variants-repository.js';
 import * as productsRepository from '../repositories/products-repository.js';
 import * as categoriesRepository from '../repositories/categories-repository.js';
 import * as usersRepository from '../repositories/users-repository.js';
+import * as purchasesRepository from '../repositories/purchases-repository.js';
 import * as movementsService from './movements-service.js';
 import * as salesService from './sales-service.js';
 import * as returnsService from './returns-service.js';
@@ -55,6 +56,7 @@ function stockLines(movement) {
   const updates = new Map((movement.details?.variantsUpdated ?? []).map((entry) => [entry.variantId, entry.changes]));
   return movement.items.map((item) => {
     const update = updates.get(item.variantId);
+    const finalCost = update?.cost?.after ?? item.unitPrice;
     return {
       variantId: item.variantId,
       name: lineName(item),
@@ -63,6 +65,8 @@ function stockLines(movement) {
       quantity: item.quantity,
       unitCost: item.unitPrice,
       subtotalCost: item.unitPrice === null ? null : fromCents(toCents(item.unitPrice) * item.quantity),
+      finalCost,
+      finalSubtotal: finalCost === null ? null : fromCents(toCents(finalCost) * item.quantity),
       costBefore: update?.cost?.before ?? null,
       priceBefore: update?.price?.before ?? null,
       priceAfter: update?.price?.after ?? null,
@@ -194,6 +198,11 @@ export async function getDetail(businessId, id, conn = pool) {
     case MOVEMENT_TYPES.STOCK_IN:
       result.lines = stockLines(movement);
       result.totalCost = totalCost(result.lines);
+      result.extraCosts = await purchasesRepository.findExtraCosts(movement.id, businessId, conn);
+      result.extraTotal = fromCents(result.extraCosts.reduce((sum, cost) => sum + toCents(cost.amount), 0));
+      result.extraPerUnit = movement.details?.extraPerUnit ?? '0.00';
+      result.purchaseTotal =
+        result.totalCost === null ? null : fromCents(toCents(result.totalCost) + toCents(result.extraTotal));
       break;
     case MOVEMENT_TYPES.STOCK_OUT:
       result.lines = stockLines(movement);

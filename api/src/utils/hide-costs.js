@@ -1,6 +1,9 @@
 import { ROLES, MOVEMENT_TYPES } from '../constants/enums.js';
 
-const COST_KEYS = new Set(['cost', 'unitCost', 'subtotalCost', 'totalCost', 'costBefore']);
+const COST_KEYS = new Set([
+  'cost', 'unitCost', 'subtotalCost', 'totalCost', 'costBefore',
+  'purchaseCost', 'finalCost', 'finalSubtotal', 'extraCosts', 'extraTotal', 'extraPerUnit', 'purchaseTotal',
+]);
 
 function withoutCosts(value) {
   if (Array.isArray(value)) {

@@ -102,7 +102,7 @@ describe('costo por variante', () => {
       const res = await request(business.admin, 'POST', '/products', byIds(business, { cost: 50, initialStock }));
       assert.equal(res.status, 400, JSON.stringify(res.body));
       assert.equal(res.body.error.details[0].path, 'variants.0.initialStock');
-      assert.equal(res.body.error.details[0].message, 'El stock se carga con un ingreso');
+      assert.equal(res.body.error.details[0].message, 'El stock se carga con una compra de productos');
     }
     assert.equal(await countProducts(business), 1);
   });
@@ -231,7 +231,7 @@ describe('costo por variante', () => {
     ];
     // Rastros de costo en cualquier nivel: las claves, el cambio `cost` del historial y los dos
     // valores que solo existen como costo en este test (60.00 y 80.00).
-    const leak = /"(cost|unitCost|subtotalCost|totalCost|costBefore)":|"field":"cost"|"(60|80)\.00"/;
+    const leak = /"(cost|unitCost|subtotalCost|totalCost|costBefore|purchaseCost|finalCost|finalSubtotal|extraCosts|extraTotal|extraPerUnit|purchaseTotal)":|"field":"cost"|"(60|80)\.00"/;
     for (const path of paths) {
       const res = ok(await request(business.seller, 'GET', path));
       assert.doesNotMatch(JSON.stringify(res), leak, path);

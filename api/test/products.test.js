@@ -47,7 +47,7 @@ describe('referencias de movimientos', () => {
   it('un solo helper para todos los prefijos', () => {
     assert.equal(movementRef('sale', 3235), 'V-3235');
     assert.equal(movementRef('return', 7), 'D-0007');
-    assert.equal(movementRef('stock_in', 58), 'I-0058');
+    assert.equal(movementRef('stock_in', 58), 'C-0058');
     assert.equal(movementRef('stock_out', 13), 'E-0013');
     assert.equal(movementRef('product_create', 30), 'P-0030');
     assert.equal(movementRef('product_edit', 31), 'P-0031');

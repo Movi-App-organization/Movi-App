@@ -30,7 +30,7 @@ before(startServer);
 after(stopServer);
 
 describe('ingreso y egreso de stock (Fase 2)', () => {
-  it('el ingreso devuelve ref I-xxxx y units con varias líneas, y suma el stock', async () => {
+  it('el ingreso devuelve ref C-xxxx y units con varias líneas, y suma el stock', async () => {
     const business = await createBusiness();
     const product = await createProduct(business);
     const [a, b] = product.variants;
@@ -43,7 +43,7 @@ describe('ingreso y egreso de stock (Fase 2)', () => {
     });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.type, 'stock_in');
-    assert.equal(res.body.ref, `I-${String(res.body.id).padStart(4, '0')}`);
+    assert.equal(res.body.ref, `C-${String(res.body.id).padStart(4, '0')}`);
     assert.equal(res.body.units, 12);
     assert.equal(typeof res.body.units, 'number');
     // El resto de la respuesta no cambia.

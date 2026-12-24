@@ -59,7 +59,7 @@ vive en `repository`.
 | **categories** | `categories-routes.js` | `categories-controller.js` | `categories-service.js` | `categories-repository.js` | `catalog-validator.js` |
 | **attributes** | `attributes-routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes-controller.js` | `attributes-service.js` | `attributes-repository.js` | `catalog-validator.js` |
 | **products** | `products-routes.js` (`/products`), `variants-routes.js` (`/variants/by-code/:code`) | `products-controller.js` | `products-service.js`, `stock-service.js` | `products-repository.js`, `variants-repository.js`, `movements-repository.js` | `products-validator.js` |
-| **movements** (ingreso, egreso, historial ✅; anular, recuperar y papelera ✅, también devoluciones ✅) | `movements-routes.js` | `movements-controller.js`, `voids-controller.js` | `movements-service.js`, `voids-service.js` | `movements-repository.js`, `variants-repository.js`, `products-repository.js` | `movements-validator.js`, `voids-validator.js` |
+| **movements** (compra de productos, egreso, historial ✅; anular, recuperar y papelera ✅, también devoluciones ✅) | `movements-routes.js` | `movements-controller.js`, `voids-controller.js` | `movements-service.js`, `voids-service.js` | `movements-repository.js`, `variants-repository.js`, `products-repository.js`, `purchases-repository.js` | `movements-validator.js`, `voids-validator.js` |
 | **sales** (venta, entrega y anulación ✅) | `sales-routes.js` | `sales-controller.js` | `sales-service.js` | `sales-repository.js`, `movements-repository.js`, `variants-repository.js` | `sales-validator.js` |
 | **returns** (devolución y cambio ✅; `POST /sales/:id/returns` vive en `sales-routes.js`) | `returns-routes.js` (`GET /returns/:id`) | `returns-controller.js` | `returns-service.js` | `returns-repository.js`, `movements-repository.js`, `sales-repository.js`, `variants-repository.js` | `returns-validator.js` |
 | **payments** (cobro y anulación de cobro ✅) | `payments-routes.js` (`/payments/:id/void`; el alta es `POST /sales/:id/payments`, en `sales-routes.js`) | `payments-controller.js` | `payments-service.js` | `payments-repository.js` | `payments-validator.js` |
@@ -188,7 +188,7 @@ nada).
   incluidos los cambios de `name`/`price`/etc. ya "aplicados" antes del error dentro de la misma
   llamada.
 
-## 7. Movimientos: ingreso, egreso e historial
+## 7. Movimientos: compra de productos, egreso e historial
 
 ### Zona horaria
 
@@ -207,7 +207,7 @@ completos en esa zona y se convierten a un rango UTC armando directamente la fec
 conversión (nunca se suman o restan horas a mano). `to` es exclusivo: se usa el inicio del día
 siguiente a `to` en esa misma zona.
 
-### Ingreso (`POST /movements/stock-in`) y egreso (`POST /movements/stock-out`)
+### Compra de productos (`POST /movements/stock-in`) y egreso (`POST /movements/stock-out`)
 
 Ambos abren una única `withTransaction` y reutilizan `stock-service.js` y
 `movements-repository.js` de la etapa anterior (sin cambios: la columna `movement_items.restock`
@@ -215,12 +215,26 @@ no se usa todavía — queda con su default `1` incluso en egresos; su semántic
 devoluciones de una etapa futura, donde sí importa si el ítem vuelve o no al stock. La anulación de
 un movimiento decide cómo revertirlo por su `type`, no por `restock`).
 
-- **Ingreso**: `admin` y `seller`. `reason` opcional. Valida que cada `variantId` pertenezca al
-  negocio (`variants-repository.findByIdsWithProductActive`) y que tanto la variante como su
-  producto estén activos → si no, `422 VARIANT_INACTIVE`. Inserta el `movement`
-  (`type: 'stock_in'`) con `details: null`, inserta `movement_items` (`unit_price` = `unitCost`
-  normalizado con `money.js` si vino, si no `null`), llama a `stock-service.increase` y recién
-  ahí hace `UPDATE movements.details = { stockChanges: [...] }` con el resultado.
+- **Compra de productos** (`stock_in`): solo `admin`. `reason` opcional; `unitCost` obligatorio en
+  cada ítem, `price` y `extraCosts` opcionales. Valida que cada `variantId` pertenezca al negocio
+  (`variants-repository.findByIdsWithProductActive`) y que tanto la variante como su producto estén
+  activos → si no, `422 VARIANT_INACTIVE`. Inserta el `movement` con `details: null`, los
+  `movement_items` (`unit_price` = solo el costo de compra), la fila en `purchases` (`goods_total`)
+  y las de `purchase_extra_costs` (montos reales, sin redondear), llama a `stock-service.increase`,
+  deja en cada variante el costo final y el precio, y guarda en `details`
+  `{ stockChanges, variantsUpdated, extraPerUnit }`.
+- **Adicional por unidad** (`utils/purchase-costs.js`): suma de los adicionales ÷ unidades de la
+  compra, redondeado una sola vez al múltiplo de $50 más cercano (un empate sube). Costo final =
+  costo de compra + adicional. No se acumula entre compras. Si el total no entra en
+  `DECIMAL(12,2)`, `400 AMOUNT_TOO_LARGE`.
+- **Detalle**: cada línea suma `finalCost` y `finalSubtotal` (en el egreso van en `null`), y la
+  compra `extraCosts`, `extraTotal`, `extraPerUnit` y `purchaseTotal`. Las compras anteriores a los
+  adicionales no tienen fila en `purchases` y salen con `extraCosts: []`.
+- **`purchaseCost`** (`GET /variants` y `/variants/by-code/:code`): costo de la última compra activa
+  sin adicionales; si nunca se compró, el `cost`. Como todos los datos de costo, el vendedor no lo
+  recibe (`utils/hide-costs.js`).
+- **Referencia**: `C-` + id con padding a 4 (`C-0058`). El buscador del historial también acepta las
+  viejas `I-`.
 - **Egreso**: solo `admin`. `reason` obligatorio. Permite variantes inactivas (sirve para sacar el
   remanente de algo discontinuado). Mismo flujo con `stock-service.decrease`: si falta stock en
   cualquier ítem, lanza `409 INSUFFICIENT_STOCK` **antes** de aplicar ningún `UPDATE` de stock; como

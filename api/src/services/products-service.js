@@ -8,6 +8,7 @@ import * as variantsRepository from '../repositories/variants-repository.js';
 import * as movementsRepository from '../repositories/movements-repository.js';
 import * as categoriesRepository from '../repositories/categories-repository.js';
 import * as attributesRepository from '../repositories/attributes-repository.js';
+import * as purchasesRepository from '../repositories/purchases-repository.js';
 import * as stockService from './stock-service.js';
 import { movementRef } from '../utils/refs.js';
 import { nameKey } from '../validators/products-validator.js';
@@ -764,6 +765,7 @@ export async function searchVariants(businessId, { q, limit }) {
     businessId,
   );
   const labels = variantLabels(valueRows);
+  const purchaseCosts = await purchasesRepository.findLastPurchaseCosts(rows.map((row) => row.id), businessId);
 
   return rows.map((row) => ({
     variantId: row.id,
@@ -773,6 +775,7 @@ export async function searchVariants(businessId, { q, limit }) {
     code: row.code,
     price: row.price,
     cost: row.cost,
+    purchaseCost: purchaseCosts.get(row.id) ?? row.cost,
     stock: row.stock,
   }));
 }
@@ -785,6 +788,7 @@ export async function getVariantByCode(businessId, code) {
 
   const product = await productsRepository.findById(variant.productId, businessId);
   const values = await variantsRepository.findValuesByVariantIds([variant.id], businessId);
+  const purchaseCosts = await purchasesRepository.findLastPurchaseCosts([variant.id], businessId);
 
   return {
     variant: {
@@ -792,6 +796,7 @@ export async function getVariantByCode(businessId, code) {
       code: variant.code,
       price: variant.price,
       cost: variant.cost,
+      purchaseCost: purchaseCosts.get(variant.id) ?? variant.cost,
       stock: variant.stock,
       active: variant.active,
       values: values.map((v) => ({ attributeId: v.attributeId, attributeValueId: v.attributeValueId, value: v.value })),

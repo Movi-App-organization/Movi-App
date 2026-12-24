@@ -29,7 +29,7 @@ export const variantInputSchema = z.object({
   price: priceSchema,
   cost: priceSchema,
   // El producto nace sin stock: se carga con un ingreso.
-  initialStock: z.never({ error: 'El stock se carga con un ingreso' }).optional(),
+  initialStock: z.never({ error: 'El stock se carga con una compra de productos' }).optional(),
 });
 
 function checkNoEmptyValueIdsWhenMultiple(variants, ctx, basePath) {

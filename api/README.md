@@ -77,7 +77,9 @@ desactiva con `active: false`).
 
 - `GET /api/v1/products?q=&categoryId=&active=&page=1&limit=20` → `{ items, page, limit, total }`
 - `GET /api/v1/products/:id` → producto + categoría + variantes con sus valores
-- `GET /api/v1/variants/by-code/:code` → variante + producto
+- `GET /api/v1/variants?q=` y `GET /api/v1/variants/by-code/:code` → variantes; para el `admin`
+  incluyen `purchaseCost`: el costo de la última compra activa sin adicionales (si nunca se compró,
+  el `cost`).
 - `POST /api/v1/products`
   ```json
   { "name": "Remera básica", "categoryId": 1, "variants": [
@@ -85,7 +87,7 @@ desactiva con `active: false`).
   ] }
   ```
   `price` y `cost` son obligatorios, en pesos enteros; `cost` puede ser 0. El producto nace con
-  stock 0 (`initialStock` da `400`): el stock se carga con un ingreso.
+  stock 0 (`initialStock` da `400`): el stock se carga con una compra de productos.
 - `PATCH /api/v1/products/:id` (`reason` obligatorio, 3–255 caracteres)
   ```json
   { "reason": "Ajuste de precio, costo y stock", "name": "Remera básica V2",
@@ -101,16 +103,30 @@ curl http://localhost:3000/api/v1/products -H "Authorization: Bearer <token>"
 curl http://localhost:3000/api/v1/categories -H "Authorization: Bearer <token>"
 ```
 
-## Movimientos (ingreso, egreso, historial, anulación y papelera)
+## Movimientos (compra de productos, egreso, historial, anulación y papelera)
 
-Ingreso y egreso: solo `admin`. Historial y detalle: ambos (el vendedor, sin costos).
+Compra de productos (`stock_in`) y egreso: solo `admin`. Historial y detalle: ambos (el vendedor, sin costos).
 
-- `POST /api/v1/movements/stock-in` `{ "reason": "Compra a proveedor", "items": [{ "variantId": 1, "quantity": 10, "unitCost": 500, "price": 900 }] }`
-  — `unitCost` es obligatorio y `price` (precio de venta nuevo) opcional, ambos en pesos enteros.
-  El producto toma ese costo y ese precio para todo su stock; no se promedia.
+- `POST /api/v1/movements/stock-in` — compra de productos:
+  ```json
+  { "reason": "Compra a proveedor",
+    "items": [{ "variantId": 1, "quantity": 3, "unitCost": 10000, "price": 20000 }],
+    "extraCosts": [{ "concept": "Envío", "amount": 10000 }, { "concept": "Embalaje", "amount": 12000 }] }
+  ```
+  `unitCost` (costo de compra) es obligatorio y `price` (precio de venta nuevo) opcional, ambos en
+  pesos enteros. `extraCosts` es opcional: hasta 20, con `concept` (1–100 caracteres) y `amount`
+  (pesos enteros, mayor a 0).
+  - Adicional por unidad = suma de los adicionales ÷ unidades de la compra, redondeado una sola vez
+    al múltiplo de $50 más cercano (un empate sube). En el ejemplo: 22.000 ÷ 3 → 7.350.
+  - Costo final = costo de compra + adicional por unidad (17.350). Es el costo que queda en la
+    variante, para todo su stock; no se promedia ni se acumulan adicionales entre compras.
+  - Los montos de los adicionales se guardan sin redondear.
 - `POST /api/v1/movements/stock-out` `{ "reason": "Rotura", "items": [{ "variantId": 1, "quantity": 2 }] }`
 - `GET /api/v1/movements?type=&status=active&from=&to=&userId=&variantId=&page=1&limit=20`
-- `GET /api/v1/movements/:id` → detalle completo con `items` y sus `values`
+- `GET /api/v1/movements/:id` → detalle completo con `items` y sus `values`. En una compra suma, solo
+  para el `admin`: en cada línea `finalCost` y `finalSubtotal`; y `extraCosts`, `extraTotal`,
+  `extraPerUnit` y `purchaseTotal` (mercadería más adicionales reales; `totalCost` es solo la
+  mercadería). La referencia es `C-0058`; la búsqueda también acepta las viejas `I-0058`.
 - `POST /api/v1/movements/:id/void` `{ "reason": "Cargado por error" }` (solo `admin`; motivo
   obligatorio, 3–255 caracteres)
 - `POST /api/v1/movements/:id/restore` `{ "reason": "..." }` (solo `admin`; body opcional)
@@ -118,8 +134,8 @@ Ingreso y egreso: solo `admin`. Historial y detalle: ambos (el vendedor, sin cos
   → movimientos anulados, con `voided: { at, by, reason }`
 
 Anular revierte el efecto del movimiento y recuperar lo vuelve a aplicar. En una venta, anular
-también anula sus cobros activos y recuperar reactiva esos mismos cobros. En un ingreso o una
-edición, costo y precio los define el último movimiento activo que los fijó (un ingreso fija siempre
+también anula sus cobros activos y recuperar reactiva esos mismos cobros. En una compra o una
+edición, costo y precio los define el último movimiento activo que los fijó (una compra fija siempre
 los dos, aunque no cambien; una edición, solo lo que cambió). Si hay uno posterior no se tocan y llegan
 en `notReverted` (con `partial: true`); si no, anular vuelve al anterior activo, o al del alta si no
 queda ninguno. El detalle incluye

@@ -273,6 +273,64 @@ CREATE TABLE sale_payments (
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 14. purchases
+
+CREATE TABLE purchases (
+    movement_id INT UNSIGNED NOT NULL,
+    business_id INT UNSIGNED NOT NULL,
+    supplier_name VARCHAR(100) NULL,
+    goods_total DECIMAL(12,2) NOT NULL,
+    paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+    payment_status ENUM('pending', 'partial', 'paid') NOT NULL DEFAULT 'pending',
+    PRIMARY KEY (movement_id),
+    UNIQUE KEY uk_purchases_biz_id (business_id, movement_id),
+    KEY idx_purchases_payment (business_id, payment_status),
+    CONSTRAINT fk_purchases_movement FOREIGN KEY (business_id, movement_id)
+        REFERENCES movements (business_id, id),
+
+    CONSTRAINT chk_purchases_amounts CHECK (
+        goods_total >= 0 AND paid_amount >= 0 AND paid_amount <= goods_total
+    ),
+
+    CONSTRAINT chk_purchases_payment_status CHECK (
+        (payment_status = 'pending' AND paid_amount = 0)
+        OR
+        (payment_status = 'partial' AND paid_amount > 0 AND paid_amount < goods_total)
+        OR
+        (payment_status = 'paid' AND paid_amount = goods_total)
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. purchase_extra_costs
+
+CREATE TABLE purchase_extra_costs (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    business_id INT UNSIGNED NOT NULL,
+    purchase_id INT UNSIGNED NOT NULL,
+    concept VARCHAR(100) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+    payment_status ENUM('pending', 'partial', 'paid') NOT NULL DEFAULT 'pending',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_pec_biz_purchase_id (business_id, purchase_id, id),
+    KEY idx_pec_payment (business_id, payment_status),
+    CONSTRAINT fk_pec_purchase FOREIGN KEY (business_id, purchase_id)
+        REFERENCES purchases (business_id, movement_id),
+
+    CONSTRAINT chk_pec_concept CHECK (concept <> ''),
+
+    CONSTRAINT chk_pec_amounts CHECK (
+        amount > 0 AND paid_amount >= 0 AND paid_amount <= amount
+    ),
+
+    CONSTRAINT chk_pec_payment_status CHECK (
+        (payment_status = 'pending' AND paid_amount = 0)
+        OR
+        (payment_status = 'partial' AND paid_amount > 0 AND paid_amount < amount)
+        OR
+        (payment_status = 'paid' AND paid_amount = amount)
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Validaciones a cargo de la API (la base no puede garantizarlas):
 -- * El business_id siempre sale del JWT, nunca del body ni de la URL.

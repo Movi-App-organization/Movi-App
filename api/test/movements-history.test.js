@@ -104,7 +104,7 @@ describe('historial', () => {
     assert.equal(multi.deliveryStatus, 'pending');
 
     const input = byId(page, stockIn.id);
-    assert.equal(input.ref, `I-${String(stockIn.id).padStart(4, '0')}`);
+    assert.equal(input.ref, `C-${String(stockIn.id).padStart(4, '0')}`);
     assert.equal(input.units, 7);
     assert.equal(input.amount, null);
     assert.equal(input.customerName, null);
@@ -396,7 +396,7 @@ describe('papelera y usuarios', () => {
     assert.equal(item.voidReason, 'Ingreso duplicado');
     assert.equal(item.voidedBy, 'admin');
     assert.ok(item.voidedAt);
-    assert.equal(item.ref.startsWith('I-'), true);
+    assert.equal(item.ref.startsWith('C-'), true);
     assert.deepEqual(
       item.stockDelta.map(({ variantId, delta }) => ({ variantId, delta })).sort((a, b) => a.variantId - b.variantId),
       [

@@ -6,6 +6,8 @@ import * as movementsRepository from '../repositories/movements-repository.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
 import * as productsRepository from '../repositories/products-repository.js';
 import * as salesRepository from '../repositories/sales-repository.js';
+import * as purchasesRepository from '../repositories/purchases-repository.js';
+import { purchaseTotals } from '../utils/purchase-costs.js';
 import { stockEffect } from '../utils/stock-effect.js';
 import * as stockService from './stock-service.js';
 import { movementRef } from '../utils/refs.js';
@@ -36,7 +38,7 @@ function assertAllActive(items, variantsById) {
     });
 
   if (inactive.length > 0) {
-    throw new AppError('No se puede ingresar stock a variantes inactivas', 422, 'VARIANT_INACTIVE', {
+    throw new AppError('No se pueden comprar variantes inactivas', 422, 'VARIANT_INACTIVE', {
       variantIds: [...new Set(inactive)],
     });
   }
@@ -64,7 +66,7 @@ export async function hydrateMovement(businessId, movementId, conn = pool) {
   };
 }
 
-// Lo que devuelven ingreso y egreso: el movimiento completo más `ref` (I-0058 / E-0013) y `units`
+// Lo que devuelven ingreso y egreso: el movimiento completo más `ref` (C-0058 / E-0013) y `units`
 // (total de unidades, siempre positivo; el signo + o − lo pone quien lo muestra).
 async function stockMovementResponse(businessId, movementId, conn) {
   const movement = await hydrateMovement(businessId, movementId, conn);
@@ -85,7 +87,7 @@ async function updateCostsAndPrices(businessId, items, conn) {
   const updated = [];
   for (const item of items) {
     const current = byId.get(item.variantId);
-    const cost = { before: current.cost, after: item.unitPrice };
+    const cost = { before: current.cost, after: item.finalCost };
     const price = { before: current.price, after: item.price ?? current.price };
 
     if (cost.after !== cost.before) {
@@ -99,16 +101,19 @@ async function updateCostsAndPrices(businessId, items, conn) {
   return updated;
 }
 
-export async function stockIn(businessId, userId, { reason, items }) {
+export async function stockIn(businessId, userId, { reason, items, extraCosts = [] }) {
   return withTransaction(async (conn) => {
     const variantsById = await loadVariantsForItems(businessId, items, conn);
     assertAllActive(items, variantsById);
 
-    const normalizedItems = items.map((item) => ({
+    const purchaseItems = items.map((item) => ({
       ...item,
       unitPrice: normalizePrice(item.unitCost),
       price: item.price !== undefined ? normalizePrice(item.price) : undefined,
     }));
+    const normalizedExtras = extraCosts.map(({ concept, amount }) => ({ concept, amount: normalizePrice(amount) }));
+    const { goodsTotal, extraPerUnit, finalCosts } = purchaseTotals(purchaseItems, normalizedExtras);
+    const normalizedItems = purchaseItems.map((item, index) => ({ ...item, finalCost: finalCosts[index] }));
 
     // Se bloquean antes de crear el movimiento: así el orden de los ids es el orden real de los cambios.
     await variantsRepository.findByIdsForUpdate(items.map((item) => item.variantId), businessId, conn);
@@ -124,6 +129,8 @@ export async function stockIn(businessId, userId, { reason, items }) {
       normalizedItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.unitPrice })),
       conn,
     );
+    await purchasesRepository.create({ businessId, movementId, goodsTotal }, conn);
+    await purchasesRepository.createExtraCosts(businessId, movementId, normalizedExtras, conn);
 
     const stockChanges = await stockService.increase(conn, businessId, items);
     // increase ya bloqueó estas variantes: el costo y el precio leídos acá son los vigentes.
@@ -135,6 +142,7 @@ export async function stockIn(businessId, userId, { reason, items }) {
       {
         stockChanges: stockChanges.map((change) => ({ ...change, delta: change.after - change.before })),
         variantsUpdated,
+        extraPerUnit,
       },
       conn,
     );

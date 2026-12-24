@@ -214,10 +214,11 @@ export async function findItemsByMovementId(movementId, businessId, conn = pool)
 }
 
 const LIKE_ESCAPE = "ESCAPE '\\\\'";
-const REF_RE = /^([vdiep])-?(\d{1,10})$/i;
+const REF_RE = /^([cvdiep])-?(\d{1,10})$/i;
 const REF_TYPES = {
   v: ['sale'],
   d: ['return'],
+  c: ['stock_in'],
   i: ['stock_in'],
   e: ['stock_out'],
   p: ['product_create', 'product_edit'],

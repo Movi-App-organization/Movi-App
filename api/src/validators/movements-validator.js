@@ -27,10 +27,16 @@ const stockInItemSchema = stockItemSchema.extend({
   price: wholePesosSchema.optional(),
 });
 
+const extraCostSchema = z.object({
+  concept: z.string().trim().min(1).max(100),
+  amount: wholePesosSchema.refine((value) => Number(value) > 0, { message: 'El monto tiene que ser mayor a 0' }),
+});
+
 export const stockInSchema = z
   .object({
     reason: z.string().trim().min(3).max(255).optional(),
     items: z.array(stockInItemSchema).min(1).max(200),
+    extraCosts: z.array(extraCostSchema).max(20).optional(),
   })
   .superRefine((data, ctx) => checkUniqueVariantIds(data.items, ctx));
 
