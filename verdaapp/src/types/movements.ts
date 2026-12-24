@@ -10,6 +10,7 @@ export type MovementTypeFilter =
   | 'stock_out'
   | 'product'
   | 'pending'
+  | 'purchase_unpaid'
   | 'voided'
 
 export type DateRange = 'today' | '7d' | 'month' | 'custom'
@@ -46,6 +47,8 @@ export type HistoryMovement = RecentMovement & {
   paymentStatus: PaymentStatus | null
   deliveryStatus: DeliveryStatus | null
   balance: number | null
+  /** Solo compras, y solo para el admin: lo que queda sin pagar. */
+  purchaseBalance: number | null
 }
 
 export type MovementsPage = {

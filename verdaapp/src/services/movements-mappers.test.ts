@@ -19,7 +19,7 @@ const row = (extra: Partial<RawMovementRow> = {}): RawMovementRow => ({
   deliveryStatus: 'pending', balance: '5000.00', ...extra,
 })
 
-const noCosts = { unitCost: null, subtotalCost: null, costBefore: null, priceBefore: null, priceAfter: null }
+const noCosts = { unitCost: null, subtotalCost: null, costBefore: null, priceBefore: null, priceAfter: null, finalCost: null, finalSubtotal: null }
 
 const base = {
   id: 7, ref: 'V-0007', status: 'active', reason: null, createdAt: '2026-12-18T13:00:00.000Z',
@@ -199,6 +199,35 @@ describe('mapMovementDetail', () => {
     expect([d.totalCost, d.hasCosts]).toEqual([null, true])
   })
 
+  const purchase = (extra: Record<string, unknown>, line: Record<string, unknown> = {}) => {
+    const d = mapMovementDetail({ ...base, type: 'stock_in', lines: [{ ...costLine, ...line }], ...extra } as unknown as RawMovementDetail)
+    if (d.type !== 'stock_in') throw new Error('tipo')
+    return d
+  }
+
+  it('compra con adicionales: costo final, cada adicional y el gasto real', () => {
+    const d = purchase(
+      {
+        totalCost: '5000.00', extraPerUnit: '100.00', purchaseTotal: '5520.00',
+        extraCosts: [{ id: 1, concept: 'Envío', amount: '500.00' }, { id: 2, concept: 'Envío', amount: '20.00' }],
+      },
+      { unitCost: '1000.00', finalCost: '1100.00', finalSubtotal: '5500.00' },
+    )
+    expect(d.lines[0]).toMatchObject({ unitCost: 1000, finalCost: 1100, finalSubtotal: 5500 })
+    expect(d.extraCosts).toEqual([{ concept: 'Envío', amount: 500 }, { concept: 'Envío', amount: 20 }])
+    expect([d.totalCost, d.extraPerUnit, d.purchaseTotal]).toEqual([5000, 100, 5520])
+  })
+
+  it('compra sin adicionales: la lista queda vacía', () => {
+    const d = purchase({ totalCost: '5000.00', extraCosts: [], extraPerUnit: '0.00', purchaseTotal: '5000.00' })
+    expect([d.extraCosts, d.extraPerUnit, d.purchaseTotal]).toEqual([[], 0, 5000])
+  })
+
+  it('compra vista por el vendedor: sin montos', () => {
+    const d = purchase({})
+    expect([d.hasCosts, d.extraCosts, d.extraPerUnit, d.purchaseTotal, d.lines[0].finalCost]).toEqual([false, [], null, null, null])
+  })
+
   it('el cambio de costo se rotula y va en pesos, en el detalle y en el historial', () => {
     const change = { field: 'cost', variantLabel: 'M', before: '1000.00', after: '1200.00' }
     expect(mapProductChanges([change])).toEqual([{ field: 'Costo · M', before: formatMoney(1000), after: formatMoney(1200) }])
@@ -248,5 +277,61 @@ describe('mapMovementDetail', () => {
   it('un usuario sin rol en el negocio queda con userRole null', () => {
     const d = mapMovementDetail({ ...base, user: { id: 1, name: 'Ana', role: null }, type: 'stock_out', reason: 'x', lines: [] } as unknown as RawMovementDetail)
     expect(d.userRole).toBeNull()
+  })
+})
+
+describe('compra con pagos', () => {
+  const concept = (extra: Record<string, unknown>) => ({
+    extraCostId: null, concept: null, amount: '1000.00', paidAmount: '400.00', balance: '600.00', paymentStatus: 'partial', payments: [], ...extra,
+  })
+  const pay = (id: number, status: string) => ({ id, method: 'cash', amount: '400.00', user: { name: 'Ana' }, createdAt: 'x', status })
+  const stockIn = (extra: Record<string, unknown>) => {
+    const d = mapMovementDetail({ ...base, type: 'stock_in', lines: [], ...extra } as unknown as RawMovementDetail)
+    if (d.type !== 'stock_in') throw new Error('tipo')
+    return d
+  }
+
+  it('lleva pagos activos y anulados, y oculta los conceptos en $0', () => {
+    const d = stockIn({
+      totalCost: '1000.00',
+      purchase: {
+        supplierName: 'Textil Sur', total: '1500.00', paidAmount: '400.00', balance: '1100.00',
+        concepts: [
+          concept({ payments: [pay(1, 'active'), pay(2, 'voided')] }),
+          concept({ extraCostId: 3, concept: 'Envío', amount: '500.00', paidAmount: '0.00', balance: '500.00', paymentStatus: 'pending' }),
+          concept({ extraCostId: 4, concept: 'Gratis', amount: '0.00', paidAmount: '0.00', balance: '0.00', paymentStatus: 'paid' }),
+        ],
+      },
+    })
+    expect(d.purchase).toMatchObject({ supplierName: 'Textil Sur', total: 1500, paid: 400, balance: 1100 })
+    expect(d.purchase!.concepts.map((c) => [c.extraCostId, c.name, c.balance, c.status])).toEqual([
+      [null, 'Mercadería', 600, 'partial'],
+      [3, 'Envío', 500, 'pending'],
+    ])
+    expect(d.purchase!.concepts[0].payments.map((p) => [p.id, p.amount, p.voided, p.userName])).toEqual([
+      [1, 400, false, 'Ana'],
+      [2, 400, true, 'Ana'],
+    ])
+  })
+
+  it('compra anterior a los pagos o vista por el vendedor: purchase null', () => {
+    expect(stockIn({ totalCost: '1000.00', purchase: null }).purchase).toBeNull()
+    expect(stockIn({}).purchase).toBeNull()
+  })
+
+  it('la línea de tiempo distingue registrado y anulado, mercadería y adicional', () => {
+    const user = { id: 1, name: 'Ana' }
+    const t = mapTimeline('stock_in', [
+      { kind: 'purchase_payment', user, at: 'a', data: { amount: '400.00', status: 'active', concept: null } },
+      { kind: 'purchase_payment', user, at: 'b', data: { amount: '50.00', status: 'voided', concept: 'Envío' } },
+    ])
+    expect(t.map((e) => e.title)).toEqual(['Pago registrado · $ 400 · Mercadería', 'Pago anulado · $ 50 · Envío'])
+  })
+
+  it('historial: la deuda sale de purchase.balance y sin el bloque queda null', () => {
+    const buy = { type: 'stock_in' as const, customerName: null, paymentStatus: null, balance: null }
+    expect(mapHistoryRow(row({ ...buy, purchase: { balance: '600.00' } })).purchaseBalance).toBe(600)
+    expect(mapHistoryRow(row({ ...buy, purchase: null })).purchaseBalance).toBeNull()
+    expect(mapHistoryRow(row(buy)).purchaseBalance).toBeNull()
   })
 })

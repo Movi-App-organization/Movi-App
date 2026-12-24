@@ -4,7 +4,7 @@ import type { StockInPayload, StockItemPayload, StockMovementResult, StockOutPay
 
 export const VARIANT_SEARCH_LIMIT = 20
 
-type RawVariantHit = { variantId: number; productName: string; label: string; code: string; stock: number; price: string; cost?: string }
+type RawVariantHit = { variantId: number; productName: string; label: string; code: string; stock: number; price: string; cost?: string; purchaseCost?: string }
 
 /** Variantes activas de productos activos, también las que tienen stock 0 (se pueden ingresar). */
 export async function searchVariants(q: string): Promise<VariantResult[]> {
@@ -18,6 +18,7 @@ export async function searchVariants(q: string): Promise<VariantResult[]> {
     stock: r.stock,
     price: parseApiMoney(r.price),
     ...(r.cost !== undefined ? { cost: parseApiMoney(r.cost) } : {}),
+    ...(r.purchaseCost !== undefined ? { purchaseCost: parseApiMoney(r.purchaseCost) } : {}),
   }))
 }
 
@@ -43,6 +44,9 @@ export async function createStockIn(payload: StockInPayload): Promise<StockMovem
         unitCost: i.unitCost,
         ...(i.price !== undefined ? { price: i.price } : {}),
       })),
+      ...(payload.extraCosts?.length ? { extraCosts: payload.extraCosts } : {}),
+      ...(payload.supplierName ? { supplierName: payload.supplierName } : {}),
+      ...(payload.payment ? { payment: payload.payment } : {}),
     },
   })
   return mapStockMovement(raw)

@@ -5,8 +5,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ButtonLink } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Reveal } from '../components/ui/Reveal'
+import { extraPerUnit, extrasTotal, hasExtraError } from '../features/stock/ingreso/extras'
+import { IngresoExtras } from '../features/stock/ingreso/IngresoExtras'
 import { IngresoFooter, IngresoAside } from '../features/stock/ingreso/IngresoSummary'
 import { IngresoList } from '../features/stock/ingreso/IngresoList'
+import { IngresoPayments } from '../features/stock/ingreso/IngresoPayments'
+import { GOODS_ID, paidNow, payError, payRows } from '../features/stock/ingreso/purchasePay'
 import { IngresoPrices } from '../features/stock/ingreso/IngresoPrices'
 import {
   addInLine,
@@ -32,7 +36,7 @@ import { getErrorMessage } from '../lib/errorMessage'
 import { isUnconfirmed } from '../lib/saveFeedback'
 import { getProduct } from '../services/products-service'
 import { searchVariants } from '../services/stock-service'
-import type { StockInLine, VariantResult } from '../types/stock'
+import type { PayDraft, StockInLine, VariantResult } from '../types/stock'
 
 export function StockInPage() {
   const navigate = useNavigate()
@@ -45,6 +49,16 @@ export function StockInPage() {
   const [draft, setDraft, discard] = useStockDraft<InDraft>('ingreso', EMPTY_IN, parseInDraft, isInEmpty)
   const lines = draft.items
   const step = draft.step
+  const extras = draft.extras
+  const units = totalUnits(lines)
+  const perUnit = extraPerUnit(extras, units)
+  const goods = totalCost(lines)
+  const extrasSum = extrasTotal(extras)
+  const pays = payRows(goods, draft.goodsPay, extras)
+  const setPay = (id: string, pay: PayDraft) =>
+    setDraft((d) =>
+      id === GOODS_ID ? { ...d, goodsPay: pay } : { ...d, extras: d.extras.map((e) => (e.id === id ? { ...e, pay } : e)) },
+    )
   const setLines = (fn: (l: StockInLine[]) => StockInLine[]) => setDraft((d) => ({ ...d, items: fn(d.items) }))
   const [showErrors, setShowErrors] = useState(false)
   const goStep = (next: InStep) => {
@@ -63,7 +77,7 @@ export function StockInPage() {
   const stockIn = useStockIn()
   const confirmed = stockIn.data
 
-  const dirty = lines.length > 0 && !confirmed && !leaving
+  const dirty = !isInEmpty(draft) && !confirmed && !leaving
   // Ir a crear un producto no pierde nada: el borrador queda en sessionStorage.
   const guard = useUnsavedGuard(dirty, (p) => p.startsWith('/productos/nuevo') || p === '/ventas/nueva')
 
@@ -104,7 +118,7 @@ export function StockInPage() {
                   true,
                 ),
               )
-            return { items: [...fresh, ...d.items], step: 1 }
+            return { ...d, items: [...fresh, ...d.items], step: 1 }
           })
           setLastAdded(null)
         } else {
@@ -136,7 +150,7 @@ export function StockInPage() {
 
   const send = () => {
     stockIn.mutate(
-      buildStockInPayload(lines),
+      buildStockInPayload(lines, extras, draft),
       {
         // El borrador se borra solo con éxito confirmado (o al cancelar).
         onSuccess: () => {
@@ -150,13 +164,15 @@ export function StockInPage() {
 
   const toPrices = () => {
     if (lines.length === 0) return
-    if (lines.some(costError)) return setShowErrors(true)
+    if (lines.some(costError) || extras.some(hasExtraError)) return setShowErrors(true)
     goStep(2)
   }
 
   const finish = () => {
     if (lines.length === 0 || stockIn.isPending) return
     if (lines.some((l) => costError(l) || priceError(l))) return setShowErrors(true)
+    // Un pago de más no deja finalizar. El error ya se ve en la fila.
+    if (pays.some((r) => payError(r.pay, r.total))) return
     if (unconfirmed) setAskRepeat(true)
     else send()
   }
@@ -164,19 +180,21 @@ export function StockInPage() {
   const summary = {
     count: lines.length,
     newCount: lines.filter((l) => l.isNew).length,
-    units: totalUnits(lines),
+    units,
     step,
-    cost: totalCost(lines),
+    goods,
+    extras: extrasSum,
+    due: goods + extrasSum - paidNow(pays),
     onContinue: toPrices,
     onBack: () => goStep(1),
     confirmed,
     saving: stockIn.isPending,
     error: stockIn.isError ? getErrorMessage(stockIn.error) : null,
     onFinish: finish,
-    onCancel: () => (lines.length ? setCancelAsk(true) : navigate('/')),
+    onCancel: () => (isInEmpty(draft) ? navigate('/') : setCancelAsk(true)),
   }
 
-  const stepLabel = step === 1 ? 'Paso 1 de 2 · Productos y costos' : 'Paso 2 de 2 · Precios de venta'
+  const stepLabel = step === 1 ? 'Paso 1 de 2 · Productos y costos' : 'Paso 2 de 2 · Precios y pagos'
   const readOnly = Boolean(confirmed) || stockIn.isPending
 
   const search = confirmed || step === 2 ? null : (
@@ -203,7 +221,7 @@ export function StockInPage() {
           >
             <ChevronLeft className="h-[22px] w-[22px]" aria-hidden />
           </Link>
-          <h1 className="flex-1 text-[17px] font-bold text-text">Ingreso de productos</h1>
+          <h1 className="flex-1 text-[17px] font-bold text-text">Compra de productos</h1>
         </div>
         {!desktop && search}
         <p className="text-[13px] font-medium text-text-muted">{stepLabel}</p>
@@ -218,7 +236,7 @@ export function StockInPage() {
       {/* Desktop */}
       <Reveal as="header" index={0} className="hidden flex-wrap items-end justify-between gap-4 md:flex">
         <div>
-          <h1 className="text-[26px] font-bold tracking-[-0.02em] text-text">Ingreso de productos</h1>
+          <h1 className="text-[26px] font-bold tracking-[-0.02em] text-text">Compra de productos</h1>
           <p className="mt-1 text-body-sm text-text-muted">
             Armá la lista de reposiciones y productos nuevos. Se confirma todo junto.
           </p>
@@ -236,7 +254,7 @@ export function StockInPage() {
         )}
       </Reveal>
 
-      <div className="flex flex-wrap items-start gap-6 p-4 pb-56 md:p-0">
+      <div className="flex flex-wrap items-start gap-6 p-4 pb-72 md:p-0">
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-3.5 md:gap-4">
           {backToSale && (
             <Link to="/ventas/nueva" className="flex items-center gap-1.5 text-body-sm font-semibold text-primary-700">
@@ -254,6 +272,7 @@ export function StockInPage() {
             {step === 1 ? (
               <IngresoList
                 lines={lines}
+                perUnit={perUnit}
                 lastAdded={lastAdded}
                 readOnly={readOnly}
                 showErrors={showErrors}
@@ -264,12 +283,34 @@ export function StockInPage() {
             ) : (
               <IngresoPrices
                 lines={lines}
+                perUnit={perUnit}
                 readOnly={readOnly}
                 showErrors={showErrors}
                 onPrice={(id, newPrice) => setLines((cur) => patchInLine(cur, id, { newPrice }))}
               />
             )}
           </Reveal>
+          {step === 1 && (
+            <Reveal index={3}>
+              <IngresoExtras
+                extras={extras}
+                units={units}
+                showErrors={showErrors}
+                onChange={(next) => setDraft((d) => ({ ...d, extras: next }))}
+              />
+            </Reveal>
+          )}
+          {step === 2 && (
+            <Reveal index={3}>
+              <IngresoPayments
+                supplier={draft.supplier}
+                rows={pays}
+                readOnly={readOnly}
+                onSupplier={(supplier) => setDraft((d) => ({ ...d, supplier }))}
+                onPay={setPay}
+              />
+            </Reveal>
+          )}
         </div>
         {desktop && <IngresoAside {...summary} />}
       </div>
@@ -277,9 +318,9 @@ export function StockInPage() {
 
       {cancelAsk && (
         <ConfirmDialog
-          title="¿Cancelar el ingreso?"
-          description="Se pierde la lista que armaste. No se registra ningún movimiento."
-          confirmLabel="Cancelar ingreso"
+          title="¿Cancelar la compra?"
+          description="Se pierde todo lo que cargaste. No se registra ningún movimiento."
+          confirmLabel="Cancelar compra"
           cancelLabel="Seguir cargando"
           onConfirm={() => {
             discard()
@@ -292,7 +333,7 @@ export function StockInPage() {
       {askRepeat && (
         <ConfirmDialog
           title="¿Registrar de nuevo?"
-          description="Es posible que el ingreso anterior ya se haya registrado. Si lo registrás otra vez, el stock puede sumarse dos veces."
+          description="Es posible que la compra anterior ya se haya registrado. Si la registrás otra vez, el stock puede sumarse dos veces."
           confirmLabel="Registrar igual"
           cancelLabel="Revisar primero"
           onConfirm={() => {
@@ -305,7 +346,7 @@ export function StockInPage() {
       {guard.blocked && (
         <ConfirmDialog
           title="¿Salir sin confirmar?"
-          description="Tenés productos en la lista del ingreso que todavía no se registraron."
+          description="Tenés una compra cargada que todavía no se registró."
           confirmLabel="Salir"
           cancelLabel="Seguir cargando"
           onConfirm={() => {

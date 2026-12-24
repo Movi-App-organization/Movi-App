@@ -84,7 +84,7 @@ export function RestoreDialog({
           <div>
             <p className="text-body-sm font-bold text-danger-800">No hay stock para recuperar{pronounSuffix(item.type)}</p>
             <p className="mt-0.5 text-[13px] leading-[1.45] text-danger-700">
-              {shortageMessage(item.type, shortages)} Cargá un ingreso y volvé a intentar, o dej{pronounSuffix(item.type) === 'la' ? 'ala' : 'alo'} en la papelera.
+              {shortageMessage(item.type, shortages)} Cargá una compra y volvé a intentar, o dej{pronounSuffix(item.type) === 'la' ? 'ala' : 'alo'} en la papelera.
             </p>
           </div>
         </div>
@@ -93,7 +93,7 @@ export function RestoreDialog({
       <div className="flex flex-col gap-2 md:flex-row-reverse">
         {noStock ? (
           <ButtonLink to="/ingreso" size="lg" className="md:h-10">
-            Cargar ingreso
+            Cargar compra
           </ButtonLink>
         ) : (
           <Button size="lg" className="md:h-10" data-autofocus="" loading={restore.isPending} icon={<Undo2 className="h-4 w-4" strokeWidth={2.2} aria-hidden />} onClick={() => void confirm()}>

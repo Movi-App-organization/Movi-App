@@ -3,7 +3,7 @@ import type { TrashFilters, TrashTypeFilter } from '../../types/trash'
 export const TRASH_CHIPS: { value: TrashTypeFilter; label: string }[] = [
   { value: 'all', label: 'Todos' },
   { value: 'sale', label: 'Ventas' },
-  { value: 'stock_in', label: 'Ingresos' },
+  { value: 'stock_in', label: 'Compras' },
   { value: 'stock_out', label: 'Egresos' },
   { value: 'return', label: 'Devoluciones' },
   { value: 'product', label: 'Productos' },

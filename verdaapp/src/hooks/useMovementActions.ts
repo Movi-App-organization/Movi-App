@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
-import { addSalePayment, markSaleDelivered, voidMovement } from '../services/movements-service'
-import type { AddPaymentPayload, VoidPayload } from '../types/movement-detail'
+import { addPurchasePayment, addSalePayment, markSaleDelivered, voidMovement, voidPurchasePayment } from '../services/movements-service'
+import type { AddPaymentPayload, AddPurchasePaymentPayload, VoidPayload } from '../types/movement-detail'
 
 /** Todo lo que cambia una acción del detalle: el propio movimiento, el historial, Inicio (ventas
  *  pendientes), el dashboard, productos/stock y la papelera. */
@@ -32,5 +32,22 @@ export function useVoidMovement(id: string | number) {
   return useMutation({
     mutationFn: (payload: VoidPayload) => voidMovement(id, payload),
     onSuccess: () => invalidateMovementData(qc),
+  })
+}
+
+/** onSettled: también si falla, porque pudo guardarse o haber cambiado el saldo. */
+export function useAddPurchasePayment(id: string | number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: AddPurchasePaymentPayload) => addPurchasePayment(id, payload),
+    onSettled: () => invalidateMovementData(qc),
+  })
+}
+
+export function useVoidPurchasePayment(id: string | number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ paymentId, reason }: { paymentId: string | number; reason: string }) => voidPurchasePayment(id, paymentId, { reason }),
+    onSettled: () => invalidateMovementData(qc),
   })
 }

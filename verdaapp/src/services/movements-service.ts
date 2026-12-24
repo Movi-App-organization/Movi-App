@@ -1,6 +1,6 @@
 import { ApiError, apiFetch } from '../lib/api'
 import type { NotReverted } from '../utils/not-reverted'
-import type { AddPaymentPayload, MovementDetail, VoidPayload } from '../types/movement-detail'
+import type { AddPaymentPayload, AddPurchasePaymentPayload, MovementDetail, VoidPayload } from '../types/movement-detail'
 import type { MovementsPage, MovementUser, SearchMovementsParams } from '../types/movements'
 import { mapMovementDetail, mapMovementsPage, mapUsers } from './movements-mappers'
 import type { RawMovementDetail, RawMovementRow, RawPage } from './movements-mappers'
@@ -13,8 +13,8 @@ export function buildMovementsQuery(params: SearchMovementsParams): URLSearchPar
   const query = new URLSearchParams({ page: String(params.page), limit: String(MOVEMENTS_PAGE_SIZE) })
   if (params.type === 'voided') {
     query.set('status', 'voided')
-  } else if (params.type === 'pending') {
-    query.set('type', 'pending')
+  } else if (params.type === 'pending' || params.type === 'purchase_unpaid') {
+    query.set('type', params.type)
   } else {
     query.set('status', 'all')
     if (params.type !== 'all') query.set('type', params.type)
@@ -50,6 +50,22 @@ export async function addSalePayment(saleId: string | number, payload: AddPaymen
   await apiFetch(`/sales/${encodeURIComponent(String(saleId))}/payments`, {
     method: 'POST',
     body: { method: payload.method, amount: payload.amount },
+  })
+}
+
+const purchasePath = (id: string | number) => `/purchases/${encodeURIComponent(String(id))}/payments`
+
+export async function addPurchasePayment(id: string | number, payload: AddPurchasePaymentPayload): Promise<void> {
+  await apiFetch(purchasePath(id), {
+    method: 'POST',
+    body: { method: payload.method, amount: payload.amount, extraCostId: payload.extraCostId },
+  })
+}
+
+export async function voidPurchasePayment(id: string | number, paymentId: string | number, payload: VoidPayload): Promise<void> {
+  await apiFetch(`${purchasePath(id)}/${encodeURIComponent(String(paymentId))}/void`, {
+    method: 'POST',
+    body: { reason: payload.reason },
   })
 }
 

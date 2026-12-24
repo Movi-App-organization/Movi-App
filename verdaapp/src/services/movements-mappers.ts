@@ -1,6 +1,7 @@
 import type { Role } from '../auth/types'
 import type { DeliveryStatus, MovementStatus, MovementType, PaymentStatus } from '../types/dashboard'
 import type {
+  PurchaseView,
   CreatedVariantView,
   EntityRef,
   MovementDetail,
@@ -37,6 +38,24 @@ export type RawMovementRow = {
   deliveryStatus: DeliveryStatus | null
   balance: Money | null
   voided?: RawVoided
+  /** Solo compras, y solo para el admin. */
+  purchase?: { balance: Money } | null
+}
+
+type RawPurchase = {
+  supplierName: string | null
+  total: Money
+  paidAmount: Money
+  balance: Money
+  concepts: {
+    extraCostId: number | null
+    concept: string | null
+    amount: Money
+    paidAmount: Money
+    balance: Money
+    paymentStatus: PaymentStatus
+    payments: { id: number; method: PaymentMethod; amount: Money; user: { name: string }; createdAt: string; status: string }[]
+  }[]
 }
 
 export type RawTrashRow = RawMovementRow & {
@@ -72,6 +91,7 @@ export function mapHistoryRow(raw: RawMovementRow): HistoryMovement {
     paymentStatus: raw.paymentStatus,
     deliveryStatus: raw.deliveryStatus,
     balance: money(raw.balance),
+    purchaseBalance: moneyOrNull(raw.purchase?.balance),
   }
 }
 
@@ -128,7 +148,7 @@ type RawEvent = {
   kind: TimelineEntry['kind']
   user: { id: number; name: string } | null
   at: string
-  data: { reason?: string | null; amount?: Money; status?: string }
+  data: { reason?: string | null; amount?: Money; status?: string; concept?: string | null }
 }
 
 type RawSale = {
@@ -185,8 +205,14 @@ export type RawMovementDetail = {
     costBefore?: Money | null
     priceBefore?: Money | null
     priceAfter?: Money | null
+    finalCost?: Money | null
+    finalSubtotal?: Money | null
   })[]
   totalCost?: Money | null
+  extraCosts?: { id: number; concept: string; amount: Money }[]
+  extraPerUnit?: Money
+  purchaseTotal?: Money | null
+  purchase?: RawPurchase | null
   // producto
   product?: { id: number; name: string | null }
   category?: string | null
@@ -203,7 +229,7 @@ const labelOf = (item: RawItem) => {
 const CREATED_TITLE: Record<MovementType, string> = {
   sale: 'Venta registrada',
   return: 'Devolución registrada',
-  stock_in: 'Ingreso registrado',
+  stock_in: 'Compra registrada',
   stock_out: 'Egreso registrado',
   product_create: 'Producto creado',
   product_edit: 'Producto editado',
@@ -221,6 +247,9 @@ export function mapTimeline(type: MovementType, events: RawEvent[]): TimelineEnt
         break
       case 'payment':
         title = `${e.data.status === 'voided' ? 'Cobro anulado' : 'Cobro registrado'} · ${formatMoney(parseApiMoney(e.data.amount ?? '0'))}`
+        break
+      case 'purchase_payment':
+        title = `${e.data.status === 'voided' ? 'Pago anulado' : 'Pago registrado'} · ${formatMoney(parseApiMoney(e.data.amount ?? '0'))} · ${e.data.concept ?? GOODS_NAME}`
         break
       case 'delivered':
         title = 'Entregada'
@@ -300,6 +329,36 @@ function mapPayments(raw: RawSale, saleVoided: boolean): SalePaymentView[] {
 }
 
 const signedUnits = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`
+
+const GOODS_NAME = 'Mercadería'
+
+/** Lo que vale $0 no se muestra: no hay nada que pagar. */
+function mapPurchase(raw: RawPurchase): PurchaseView {
+  return {
+    supplierName: raw.supplierName,
+    total: parseApiMoney(raw.total),
+    paid: parseApiMoney(raw.paidAmount),
+    balance: parseApiMoney(raw.balance),
+    concepts: raw.concepts
+      .map((c) => ({
+        extraCostId: c.extraCostId,
+        name: c.concept ?? GOODS_NAME,
+        amount: parseApiMoney(c.amount),
+        paid: parseApiMoney(c.paidAmount),
+        balance: parseApiMoney(c.balance),
+        status: c.paymentStatus,
+        payments: c.payments.map((p) => ({
+          id: p.id,
+          method: p.method,
+          amount: parseApiMoney(p.amount),
+          at: p.createdAt,
+          userName: p.user.name,
+          voided: p.status === 'voided',
+        })),
+      }))
+      .filter((c) => c.amount > 0),
+  }
+}
 
 /** GET /movements/:id → el view-model del detalle de cada tipo. */
 export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
@@ -404,9 +463,15 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
             costBefore: moneyOrNull(l.costBefore),
             priceBefore: moneyOrNull(l.priceBefore),
             priceAfter: moneyOrNull(l.priceAfter),
+            finalCost: moneyOrNull(l.finalCost),
+            finalSubtotal: moneyOrNull(l.finalSubtotal),
           }
         }),
         totalCost: moneyOrNull(raw.totalCost),
+        extraCosts: (raw.extraCosts ?? []).map((e) => ({ concept: e.concept, amount: parseApiMoney(e.amount) })),
+        extraPerUnit: moneyOrNull(raw.extraPerUnit),
+        purchaseTotal: moneyOrNull(raw.purchaseTotal),
+        purchase: raw.purchase ? mapPurchase(raw.purchase) : null,
         hasCosts: raw.totalCost !== undefined,
       }
     }

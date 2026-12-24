@@ -67,7 +67,7 @@ export function IngresoPayments({
                 </p>
               </div>
               <div className="order-2 flex justify-end md:order-4 md:pt-2">
-                <PayStatusPill status={payStatus(amount, r.total)} />
+                {!error && <PayStatusPill status={payStatus(amount, r.total)} />}
               </div>
               <div className="order-3 md:order-2">
                 <MoneyInput

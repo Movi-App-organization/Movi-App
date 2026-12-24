@@ -68,7 +68,7 @@ export function MovementsPage() {
       </Reveal>
 
       <Reveal index={1}>
-        <MovementsFilters filters={filters} users={users} showUser={showUser} onChange={update} onDates={onDates} />
+        <MovementsFilters filters={filters} users={users} showUser={showUser} isAdmin={isAdmin} onChange={update} onDates={onDates} />
       </Reveal>
 
       {filters.productId && (
@@ -101,7 +101,7 @@ export function MovementsPage() {
               <EmptyState
                 icon={Clock}
                 title="Todavía no hay movimientos"
-                description="Cada venta, ingreso, egreso, devolución o cambio de producto va a aparecer acá."
+                description="Cada venta, compra, egreso, devolución o cambio de producto va a aparecer acá."
               />
             )}
 

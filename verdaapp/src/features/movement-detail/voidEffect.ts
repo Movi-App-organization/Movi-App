@@ -28,7 +28,9 @@ export function voidEffectText(d: MovementDetail): string {
     case 'stock_in': {
       const n = sum(d.lines.map((l) => l.quantity))
       const stock = n === 1 ? 'Se descuenta 1 unidad del stock.' : `Se descuentan las ${n} unidades del stock.`
-      return `${stock} El costo y el precio quedan en los del último movimiento activo.`
+      const paid = d.purchase?.paid ?? 0
+      const pay = paid > 0 ? ` También se anulan sus pagos (${formatMoney(paid)}).` : ''
+      return `${stock} El costo y el precio quedan en los del último movimiento activo.${pay}`
     }
     case 'stock_out': {
       const n = sum(d.lines.map((l) => l.quantity))
@@ -46,7 +48,7 @@ export function voidEffectText(d: MovementDetail): string {
 const VOID_LABEL: Record<MovementDetail['type'], { action: string; done: string }> = {
   sale: { action: 'Anular venta', done: 'Venta anulada' },
   return: { action: 'Anular devolución', done: 'Devolución anulada' },
-  stock_in: { action: 'Anular ingreso', done: 'Ingreso anulado' },
+  stock_in: { action: 'Anular compra', done: 'Compra anulada' },
   stock_out: { action: 'Anular egreso', done: 'Egreso anulado' },
   product_edit: { action: 'Anular edición', done: 'Edición anulada' },
   product_create: { action: 'Anular alta', done: 'Alta anulada' },

@@ -30,7 +30,7 @@ export function VariantSearch({
   initialQuery?: string
   iconClassName?: string
   onPick: (v: VariantResult) => void
-  /** "¿No está? Crealo sin salir del ingreso" (solo Ingreso). */
+  /** "¿No está? Crealo sin salir de la compra" (solo Ingreso). */
   createLink?: ReactNode
 }) {
   const uid = useId()
@@ -214,7 +214,7 @@ export function CreateInlineLink({ to }: { to: string }) {
       className="addc flex items-center gap-2.5 rounded-control px-3 py-2.5 text-body-sm font-semibold text-primary-700 no-underline"
     >
       <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
-      ¿No está? Crealo sin salir del ingreso
+      ¿No está? Crealo sin salir de la compra
     </Link>
   )
 }

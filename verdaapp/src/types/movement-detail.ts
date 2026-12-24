@@ -9,7 +9,7 @@ export type EntityRef = { id: string | number; ref: string }
 export type TimelineEntry = {
   id: string
   /** "created" toma el color del tipo; el resto tiene color propio. */
-  kind: 'created' | 'payment' | 'delivered' | 'voided' | 'restored'
+  kind: 'created' | 'payment' | 'purchase_payment' | 'delivered' | 'voided' | 'restored'
   /** "Creada, cobrada y entregada", "Cobro registrado · $ 5.000", "Anulado · «motivo»"… */
   title: string
   userName: string
@@ -46,6 +46,19 @@ export type SaleLineView = {
 }
 
 export type SalePaymentView = { id: string | number; method: PaymentMethod; amount: number; at: string; userName: string }
+
+export type PurchasePaymentView = SalePaymentView & { voided: boolean }
+export type PurchaseConceptView = {
+  /** null = mercadería. */
+  extraCostId: number | null
+  name: string
+  amount: number
+  paid: number
+  balance: number
+  status: PaymentStatus
+  payments: PurchasePaymentView[]
+}
+export type PurchaseView = { supplierName: string | null; total: number; paid: number; balance: number; concepts: PurchaseConceptView[] }
 
 export type SaleMovement = Base & {
   type: 'sale'
@@ -103,11 +116,19 @@ export type StockInLineView = StockLineView & {
   costBefore: number | null
   priceBefore: number | null
   priceAfter: number | null
+  finalCost: number | null
+  finalSubtotal: number | null
 }
 export type StockInMovement = Base & {
   type: 'stock_in'
   lines: StockInLineView[]
   totalCost: number | null
+  extraCosts: { concept: string; amount: number }[]
+  extraPerUnit: number | null
+  /** Gasto real: mercadería + adicionales. */
+  purchaseTotal: number | null
+  /** null para el vendedor y en las compras de antes de los pagos. */
+  purchase: PurchaseView | null
   /** false para el vendedor: la API no le manda costos. */
   hasCosts: boolean
 }
@@ -144,4 +165,5 @@ export type MovementDetail =
   | ProductCreateMovement
 
 export type AddPaymentPayload = { method: PaymentMethod; amount: number }
+export type AddPurchasePaymentPayload = AddPaymentPayload & { extraCostId: number | null }
 export type VoidPayload = { reason: string }

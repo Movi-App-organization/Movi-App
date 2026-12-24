@@ -1,23 +1,28 @@
-import type { StockInLine, StockInPayload, VariantResult } from '../../../types/stock'
+import type { ExtraCost, PayDraft, StockInLine, StockInPayload, VariantResult } from '../../../types/stock'
 import { formatMoney } from '../../../utils/format'
 import { parsePrice } from '../../../utils/product-form'
 import { MAX_QTY, parseLines, sameVariant } from '../shared/stockLines'
+import { hasExtraError, isFilled, parseExtras, toExtraPayload } from './extras'
+import { EMPTY_PAY, parsePay, toPaymentPayload } from './purchasePay'
 
-/** 1: productos y costos. 2: precios de venta. */
+/** 1: productos y costos. 2: precios y pagos. */
 export type InStep = 1 | 2
-export type InDraft = { items: StockInLine[]; step: InStep }
+export type InDraft = { items: StockInLine[]; extras: ExtraCost[]; supplier: string; goodsPay: PayDraft; step: InStep }
 
-export const EMPTY_IN: InDraft = { items: [], step: 1 }
-export const isInEmpty = (d: InDraft) => d.items.length === 0
+export const EMPTY_IN: InDraft = { items: [], extras: [], supplier: '', goodsPay: EMPTY_PAY, step: 1 }
+export const isInEmpty = (d: InDraft) => d.items.length === 0 && !d.extras.some(isFilled) && !d.supplier.trim()
 
 const asText = (n: number | undefined) => (n === undefined ? '' : formatMoney(n))
+
+/** `cost` es el costo final y ya puede incluir un envío: usarlo para precargar lo sumaría dos veces. */
+const lastPurchaseCost = (v: VariantResult) => asText(v.purchaseCost ?? v.cost)
 
 /** Línea nueva: costo y precio arrancan con los actuales del producto. */
 export const toInLine = (v: VariantResult, isNew?: boolean): StockInLine => ({
   ...v,
   quantity: 1,
   isNew,
-  newCost: asText(v.cost),
+  newCost: lastPurchaseCost(v),
   newPrice: asText(v.price),
 })
 
@@ -45,10 +50,20 @@ export function priceError(l: StockInLine): string | undefined {
 }
 
 export const lineCost = (l: StockInLine) => (parsePrice(l.newCost) ?? 0) * l.quantity
+/** Costo de una unidad con su parte de los adicionales: el que queda en el producto. */
+export const finalCost = (l: StockInLine, perUnit: number) => (parsePrice(l.newCost) ?? 0) + perUnit
+/** Mercadería: solo la compra, sin adicionales. */
 export const totalCost = (lines: StockInLine[]) => lines.reduce((sum, l) => sum + lineCost(l), 0)
 
 /** El costo va siempre. El precio, solo si cambió: así no pisa uno que otro usuario haya editado mientras tanto. */
-export function buildStockInPayload(lines: StockInLine[]): StockInPayload {
+export function buildStockInPayload(
+  lines: StockInLine[],
+  extras: ExtraCost[] = [],
+  { supplier, goodsPay }: Pick<InDraft, 'supplier' | 'goodsPay'> = EMPTY_IN,
+): StockInPayload {
+  const extraCosts = toExtraPayload(extras)
+  // Con mercadería en $0 no hay nada que pagar, aunque haya quedado un monto escrito.
+  const payment = totalCost(lines) > 0 ? toPaymentPayload(goodsPay) : undefined
   return {
     items: lines.map((l) => {
       const price = parsePrice(l.newPrice)
@@ -59,12 +74,15 @@ export function buildStockInPayload(lines: StockInLine[]): StockInPayload {
         ...(price !== null && price !== l.price ? { price } : {}),
       }
     }),
+    ...(extraCosts.length > 0 ? { extraCosts } : {}),
+    ...(supplier.trim() ? { supplierName: supplier.trim() } : {}),
+    ...(payment ? { payment } : {}),
   }
 }
 
 /** Un borrador de antes de los costos conserva sus líneas: el costo se completa después (fillCurrent). */
 export function parseInDraft(raw: unknown): InDraft | null {
-  const o = raw as { items?: unknown; step?: unknown } | null
+  const o = raw as { items?: unknown; extras?: unknown; supplier?: unknown; goodsPay?: unknown; step?: unknown } | null
   const base = parseLines(o?.items)
   if (!base) return null
   const source = o?.items as Record<string, unknown>[]
@@ -79,8 +97,15 @@ export function parseInDraft(raw: unknown): InDraft | null {
       newPrice: typeof newPrice === 'string' ? newPrice : asText(num(price)),
     }
   })
-  const ready = items.length > 0 && items.every((l) => !costError(l))
-  return { items, step: o?.step === 2 && ready ? 2 : 1 }
+  const extras = parseExtras(o?.extras)
+  const ready = items.length > 0 && items.every((l) => !costError(l)) && !extras.some(hasExtraError)
+  return {
+    items,
+    extras,
+    supplier: typeof o?.supplier === 'string' ? o.supplier : '',
+    goodsPay: parsePay(o?.goodsPay),
+    step: o?.step === 2 && ready ? 2 : 1,
+  }
 }
 
 /** Completa el costo y el precio actuales de las líneas que no los tienen, sin pisar lo que ya se escribió. */
@@ -89,6 +114,6 @@ export function fillCurrent(lines: StockInLine[], found: VariantResult[]): Stock
     if (l.cost !== undefined) return l
     const v = found.find((x) => sameVariant(x.variantId, l.variantId))
     if (!v) return l
-    return { ...l, cost: v.cost, price: v.price, newCost: l.newCost || asText(v.cost), newPrice: l.newPrice || asText(v.price) }
+    return { ...l, cost: v.cost, price: v.price, newCost: l.newCost || lastPurchaseCost(v), newPrice: l.newPrice || asText(v.price) }
   })
 }

@@ -2,19 +2,21 @@ import { Chip } from '../../components/ui/Chip'
 import { inputClass } from '../../components/ui/fieldStyles'
 import type { DateRange, MovementFilters, MovementUser } from '../../types/movements'
 import { CustomDates } from './CustomDates'
-import { RANGE_OPTIONS, TYPE_CHIPS } from './filters'
+import { RANGE_OPTIONS, typeChips } from './filters'
 
 /** Chips de tipo (desktop y mobile) y, solo en desktop, selects de fecha y usuario en la misma fila. */
 export function MovementsFilters({
   filters,
   users,
   showUser,
+  isAdmin,
   onChange,
   onDates,
 }: {
   filters: MovementFilters
   users: MovementUser[]
   showUser: boolean
+  isAdmin: boolean
   onChange: (next: Partial<MovementFilters>) => void
   onDates: (next: { from?: string; to?: string }) => void
 }) {
@@ -26,7 +28,7 @@ export function MovementsFilters({
           aria-label="Tipo de movimiento"
           className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {TYPE_CHIPS.map((c) => (
+          {typeChips(isAdmin).map((c) => (
             <Chip key={c.value} pressed={filters.type === c.value} onClick={() => onChange({ type: c.value })}>
               {c.label}
             </Chip>

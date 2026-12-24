@@ -41,7 +41,7 @@ export function StepReview({
       <div className="hidden md:block">
         <h2 className="text-h2 font-bold text-text">Revisá y confirmá</h2>
         <p className="mt-1 text-body-sm text-text-muted">
-          Se crea el producto sin stock. Las unidades se registran con un ingreso.
+          Se crea el producto sin stock. Las unidades se registran con una compra.
         </p>
       </div>
 

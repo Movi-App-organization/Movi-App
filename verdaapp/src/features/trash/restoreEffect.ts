@@ -1,11 +1,11 @@
 import type { MovementType } from '../../types/dashboard'
 import type { StockShortage, VoidedMovement } from '../../types/trash'
 
-/** Artículo + sustantivo de cada tipo, para los textos ("la venta", "el ingreso"). */
+/** Artículo + sustantivo de cada tipo, para los textos ("la venta", "el egreso"). */
 const NOUN: Record<MovementType, { article: 'la' | 'el'; noun: string }> = {
   sale: { article: 'la', noun: 'venta' },
   return: { article: 'la', noun: 'devolución' },
-  stock_in: { article: 'el', noun: 'ingreso' },
+  stock_in: { article: 'la', noun: 'compra' },
   stock_out: { article: 'el', noun: 'egreso' },
   product_edit: { article: 'la', noun: 'edición' },
   product_create: { article: 'el', noun: 'alta' },
