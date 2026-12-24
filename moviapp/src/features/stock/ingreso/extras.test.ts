@@ -46,3 +46,17 @@ describe('parseExtras', () => {
     expect(parseExtras([null, { id: 'a', concept: 'Envío', amount: 500 }, extra('Envío', '500')])).toEqual([extra('Envío', '500')])
   })
 })
+
+describe('pago de un adicional', () => {
+  const paid: ExtraCost = { ...extra('Envío', '500'), pay: { method: 'debit', amount: '200' } }
+
+  it('viaja dentro de su adicional, solo si tiene monto', () => {
+    expect(toExtraPayload([paid])).toEqual([{ concept: 'Envío', amount: 500, payment: { method: 'debit', amount: 200 } }])
+    expect(toExtraPayload([{ ...paid, pay: { method: 'debit', amount: '' } }])).toEqual([{ concept: 'Envío', amount: 500 }])
+  })
+
+  it('el borrador lo conserva; sin pago no agrega la clave', () => {
+    expect(parseExtras([paid])).toEqual([paid])
+    expect(parseExtras([extra('Envío', '500')])[0]).not.toHaveProperty('pay')
+  })
+})

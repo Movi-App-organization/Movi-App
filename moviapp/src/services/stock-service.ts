@@ -45,6 +45,8 @@ export async function createStockIn(payload: StockInPayload): Promise<StockMovem
         ...(i.price !== undefined ? { price: i.price } : {}),
       })),
       ...(payload.extraCosts?.length ? { extraCosts: payload.extraCosts } : {}),
+      ...(payload.supplierName ? { supplierName: payload.supplierName } : {}),
+      ...(payload.payment ? { payment: payload.payment } : {}),
     },
   })
   return mapStockMovement(raw)

@@ -191,6 +191,7 @@ const DOT: Record<MovementType, string> = {
 }
 const KIND_DOT: Record<Exclude<TimelineEntry['kind'], 'created'>, string> = {
   payment: 'bg-primary-600',
+  purchase_payment: 'bg-primary-600',
   delivered: 'bg-success-700',
   voided: 'bg-warning-500',
   restored: 'bg-success-700',

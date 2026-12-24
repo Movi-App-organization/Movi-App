@@ -1,5 +1,6 @@
 import type { ExtraCost, ExtraCostPayload } from '../../../types/stock'
 import { newId, parsePrice } from '../../../utils/product-form'
+import { parsePay, toPaymentPayload } from './purchasePay'
 
 export const MAX_EXTRAS = 20
 export const MAX_CONCEPT = 100
@@ -35,7 +36,10 @@ export function extraPerUnit(extras: ExtraCost[], units: number): number {
 }
 
 export const toExtraPayload = (extras: ExtraCost[]): ExtraCostPayload[] =>
-  extras.filter(isFilled).map((e) => ({ concept: e.concept.trim(), amount: parsePrice(e.amount) ?? 0 }))
+  extras.filter(isFilled).map((e) => {
+    const payment = toPaymentPayload(e.pay)
+    return { concept: e.concept.trim(), amount: parsePrice(e.amount) ?? 0, ...(payment ? { payment } : {}) }
+  })
 
 /** Un borrador de antes no tiene adicionales: arranca sin ninguno. */
 export function parseExtras(raw: unknown): ExtraCost[] {
@@ -43,6 +47,6 @@ export function parseExtras(raw: unknown): ExtraCost[] {
   return raw.flatMap((r) => {
     const o = r as Record<string, unknown> | null
     if (!o || typeof o.id !== 'string' || typeof o.concept !== 'string' || typeof o.amount !== 'string') return []
-    return [{ id: o.id, concept: o.concept, amount: o.amount }]
+    return [{ id: o.id, concept: o.concept, amount: o.amount, ...(o.pay ? { pay: parsePay(o.pay) } : {}) }]
   })
 }

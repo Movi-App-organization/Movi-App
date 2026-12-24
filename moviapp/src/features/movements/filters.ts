@@ -1,6 +1,6 @@
 import type { DateRange, MovementFilters, MovementTypeFilter } from '../../types/movements'
 
-export const TYPE_CHIPS: { value: MovementTypeFilter; label: string }[] = [
+export const TYPE_CHIPS: { value: MovementTypeFilter; label: string; adminOnly?: boolean }[] = [
   { value: 'all', label: 'Todos' },
   { value: 'sale', label: 'Ventas' },
   { value: 'return', label: 'Devoluciones' },
@@ -8,6 +8,7 @@ export const TYPE_CHIPS: { value: MovementTypeFilter; label: string }[] = [
   { value: 'stock_out', label: 'Egresos' },
   { value: 'product', label: 'Productos' },
   { value: 'pending', label: 'Pendientes' },
+  { value: 'purchase_unpaid', label: 'Compras sin pagar', adminOnly: true },
   { value: 'voided', label: 'Anulados' },
 ]
 
@@ -20,11 +21,11 @@ export const RANGE_OPTIONS: { value: DateRange; label: string }[] = [
 
 export const DEFAULT_FILTERS: MovementFilters = { q: '', type: 'all', range: '7d', from: '', to: '', userId: null, productId: null }
 
-const TYPE_VALUES = TYPE_CHIPS.map((c) => c.value)
+export const typeChips = (isAdmin: boolean) => TYPE_CHIPS.filter((c) => isAdmin || !c.adminOnly)
 const RANGE_VALUES = RANGE_OPTIONS.map((o) => o.value)
 const YMD = /^\d{4}-\d{2}-\d{2}$/
 
-export function readFilters(params: URLSearchParams, canFilterUser: boolean): MovementFilters {
+export function readFilters(params: URLSearchParams, isAdmin: boolean): MovementFilters {
   const type = params.get('tipo') as MovementTypeFilter
   const range = params.get('fecha') as DateRange
   const from = params.get('desde') ?? ''
@@ -33,12 +34,12 @@ export function readFilters(params: URLSearchParams, canFilterUser: boolean): Mo
   const validTo = YMD.test(to) ? to : ''
   return {
     q: params.get('q') ?? '',
-    type: TYPE_VALUES.includes(type) ? type : 'all',
+    type: typeChips(isAdmin).some((c) => c.value === type) ? type : 'all',
     range: RANGE_VALUES.includes(range) ? range : '7d',
     // Desde nunca es mayor que Hasta: si la URL lo trae al revés, se descarta Hasta.
     from: validFrom,
     to: validFrom && validTo && validFrom > validTo ? '' : validTo,
-    userId: canFilterUser ? params.get('usuario') || null : null,
+    userId: isAdmin ? params.get('usuario') || null : null,
     productId: /^\d+$/.test(params.get('producto') ?? '') ? params.get('producto') : null,
   }
 }

@@ -68,7 +68,7 @@ export function MovementsPage() {
       </Reveal>
 
       <Reveal index={1}>
-        <MovementsFilters filters={filters} users={users} showUser={showUser} onChange={update} onDates={onDates} />
+        <MovementsFilters filters={filters} users={users} showUser={showUser} isAdmin={isAdmin} onChange={update} onDates={onDates} />
       </Reveal>
 
       {filters.productId && (

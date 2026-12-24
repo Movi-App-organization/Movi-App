@@ -1,13 +1,13 @@
 import { z } from 'zod'
 import { formatMoney } from '../../utils/format'
 
-export function makePaymentSchema(balance: number) {
+export function makePaymentSchema(balance: number, emptyMessage = 'Escribí el monto cobrado.') {
   return z.object({
     method: z.enum(['cash', 'debit', 'credit', 'transfer']),
     amount: z
       .number()
       .int()
-      .min(1, 'Escribí el monto cobrado.')
+      .min(1, emptyMessage)
       .max(balance, `No puede superar el saldo de ${formatMoney(balance)}.`),
   })
 }

@@ -1,6 +1,7 @@
 import type { StockInMovement, StockOutMovement } from '../../../types/movement-detail'
 import { DataCard, DetailLayout, DetailSection, HeroCard, LinesTable, Mono, TimelineCard, TotalsFooter } from '../DetailPieces'
 import type { FootRow, LineRow } from '../DetailPieces'
+import { PurchaseCard } from '../PurchaseCard'
 import type { Tone } from '../tone'
 import { formatMoney } from '../../../utils/format'
 import { signedUnits, userItem } from './shared'
@@ -99,31 +100,36 @@ function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetai
     <DetailLayout
       hero={<HeroCard label={heroLabel} value={signedUnits(total)} tone={tone} />}
       main={
-        <DetailSection title="Productos">
-          <LinesTable
-            compact={d.type === 'stock_in'}
-            columns={[
-              { header: 'Producto' },
-              ...(d.type === 'stock_in' ? [] : [{ header: 'Código' }]),
-              { header: 'Cant.', right: true },
-              { header: 'Stock', right: true },
-              ...(costLines
-                ? [
-                    { header: 'Costo final', right: true },
-                    { header: 'Total', right: true },
-                    { header: 'Precio de venta', right: true },
-                  ]
-                : []),
-            ]}
-            rows={rows}
-          />
-          <TotalsFooter
-            rows={[
-              { label: d.type === 'stock_in' ? 'Unidades' : 'Total', value: signedUnits(total), tone, big: true },
-              ...(d.type === 'stock_in' && d.hasCosts ? costTotals(d) : []),
-            ]}
-          />
-        </DetailSection>
+        <>
+          <DetailSection title="Productos">
+            <LinesTable
+              compact={d.type === 'stock_in'}
+              columns={[
+                { header: 'Producto' },
+                ...(d.type === 'stock_in' ? [] : [{ header: 'Código' }]),
+                { header: 'Cant.', right: true },
+                { header: 'Stock', right: true },
+                ...(costLines
+                  ? [
+                      { header: 'Costo final', right: true },
+                      { header: 'Total', right: true },
+                      { header: 'Precio de venta', right: true },
+                    ]
+                  : []),
+              ]}
+              rows={rows}
+            />
+            <TotalsFooter
+              rows={[
+                { label: d.type === 'stock_in' ? 'Unidades' : 'Total', value: signedUnits(total), tone, big: true },
+                ...(d.type === 'stock_in' && d.hasCosts ? costTotals(d) : []),
+              ]}
+            />
+          </DetailSection>
+          {d.type === 'stock_in' && d.hasCosts && (
+            <PurchaseCard movementId={d.id} purchase={d.purchase} voided={d.status === 'voided'} />
+          )}
+        </>
       }
       aside={
         <>

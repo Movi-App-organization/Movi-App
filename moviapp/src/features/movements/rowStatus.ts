@@ -1,4 +1,5 @@
 import type { HistoryMovement } from '../../types/movements'
+import { formatMoney } from '../../utils/format'
 import { getPendingLabel } from '../../utils/sales'
 
 export type RowStatus = { label: string; tone: 'active' | 'pending' | 'voided' }
@@ -10,6 +11,7 @@ export function getRowStatus(m: HistoryMovement): RowStatus {
     const label = getPendingLabel({ paymentStatus: m.paymentStatus, deliveryStatus: m.deliveryStatus, balance: m.balance ?? 0 })
     if (label) return { label, tone: 'pending' }
   }
+  if (m.type === 'stock_in' && m.purchaseBalance) return { label: `Debe ${formatMoney(m.purchaseBalance)}`, tone: 'pending' }
   return { label: 'Activo', tone: 'active' }
 }
 

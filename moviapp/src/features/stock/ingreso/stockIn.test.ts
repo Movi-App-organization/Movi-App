@@ -115,7 +115,39 @@ describe('compra con adicionales', () => {
   })
 
   it('un borrador con solo un adicional cargado no está vacío; con una fila vacía sí', () => {
-    expect(isInEmpty({ items: [], extras: [envio], step: 1 })).toBe(false)
-    expect(isInEmpty({ items: [], extras: [vacio], step: 1 })).toBe(true)
+    expect(isInEmpty({ items: [], extras: [envio], supplier: '', goodsPay: { method: 'cash', amount: '' }, step: 1 })).toBe(false)
+    expect(isInEmpty({ items: [], extras: [vacio], supplier: '', goodsPay: { method: 'cash', amount: '' }, step: 1 })).toBe(true)
+  })
+})
+
+describe('proveedor y pagos', () => {
+  const goodsPay = { method: 'transfer' as const, amount: '600' }
+  const envio = { id: 'e1', concept: 'Envío', amount: '500', pay: { method: 'cash' as const, amount: '500' } }
+  const caja = { id: 'e2', concept: 'Caja', amount: '100' }
+  const lines = [toInLine(variant(1, 1000, 2000))]
+
+  it('el pedido lleva proveedor y pagos solo si están cargados', () => {
+    const payload = buildStockInPayload(lines, [envio, caja], { supplier: '  Textil Sur ', goodsPay })
+    expect(payload.supplierName).toBe('Textil Sur')
+    expect(payload.payment).toEqual({ method: 'transfer', amount: 600 })
+    expect(payload.extraCosts).toEqual([
+      { concept: 'Envío', amount: 500, payment: { method: 'cash', amount: 500 } },
+      { concept: 'Caja', amount: 100 },
+    ])
+    const empty = buildStockInPayload(lines, [], { supplier: ' ', goodsPay: { method: 'cash', amount: '' } })
+    expect(empty).not.toHaveProperty('supplierName')
+    expect(empty).not.toHaveProperty('payment')
+  })
+
+  it('con mercadería en $0 no manda el pago aunque haya un monto escrito', () => {
+    const free = [toInLine(variant(1, 0, 2000))]
+    expect(buildStockInPayload(free, [], { supplier: '', goodsPay })).not.toHaveProperty('payment')
+  })
+
+  it('el borrador conserva proveedor y pagos; uno viejo arranca sin ellos y con sus líneas', () => {
+    const draft = { items: lines, extras: [envio], supplier: 'Textil Sur', goodsPay, step: 2 }
+    expect(parseInDraft(JSON.parse(JSON.stringify(draft)))).toMatchObject({ supplier: 'Textil Sur', goodsPay, extras: [envio], step: 2 })
+    expect(parseInDraft({ items: [oldLine] })).toMatchObject({ supplier: '', goodsPay: { method: 'cash', amount: '' }, items: [{ quantity: 2 }] })
+    expect(isInEmpty({ items: [], extras: [], supplier: 'X', goodsPay, step: 1 })).toBe(false)
   })
 })

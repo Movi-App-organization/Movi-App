@@ -109,3 +109,20 @@ describe('createStockOut', () => {
     expect(getErrorMessage(err)).toBe('No tenés permiso para esta acción')
   })
 })
+
+describe('compra con proveedor y pagos', () => {
+  const items = [{ variantId: 9, quantity: 1, unitCost: 60 }]
+  const sent = async (payload: Parameters<typeof createStockIn>[0]) => {
+    const f = vi.fn().mockResolvedValue(json(201, rawMovement))
+    vi.stubGlobal('fetch', f)
+    await createStockIn(payload)
+    return lastCall(f).body
+  }
+
+  it('manda supplierName, payment y el pago de cada adicional; sin ellos, ninguna clave', async () => {
+    const payment = { method: 'cash' as const, amount: 60 }
+    const extraCosts = [{ concept: 'Envío', amount: 500, payment: { method: 'debit' as const, amount: 100 } }]
+    expect(await sent({ items, extraCosts, supplierName: 'Textil Sur', payment })).toEqual({ items, extraCosts, supplierName: 'Textil Sur', payment })
+    expect(await sent({ items })).toEqual({ items })
+  })
+})

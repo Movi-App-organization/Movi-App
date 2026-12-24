@@ -2,7 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tokenStore } from '../auth/tokenStore'
 import { ApiError } from '../lib/api'
 import { memoryStorage } from '../test/memoryStorage'
-import { addSalePayment, buildMovementsQuery, getMovement, listMovementUsers, markSaleDelivered, voidMovement } from './movements-service'
+import {
+  addPurchasePayment,
+  addSalePayment,
+  buildMovementsQuery,
+  getMovement,
+  listMovementUsers,
+  markSaleDelivered,
+  voidMovement,
+  voidPurchasePayment,
+} from './movements-service'
 import { listVoided, restoreMovement } from './trash-service'
 
 const json = (status: number, body: unknown) =>
@@ -90,5 +99,25 @@ describe('servicios de movimientos', () => {
     const { url } = lastCall(f)
     expect(url.pathname).toBe('/api/v1/movements/trash')
     expect(Object.fromEntries(url.searchParams)).toEqual({ page: '2', limit: '30', type: 'product', q: 'x' })
+  })
+})
+
+describe('pagos de la compra', () => {
+  it('registrar y anular pegan a las rutas de la compra con el body exacto', async () => {
+    const f = vi.fn().mockImplementation(() => Promise.resolve(json(200, {})))
+    vi.stubGlobal('fetch', f)
+
+    await addPurchasePayment(58, { method: 'transfer', amount: 300, extraCostId: null })
+    expect([lastCall(f).url.pathname, lastCall(f).init.method]).toEqual(['/api/v1/purchases/58/payments', 'POST'])
+    expect(JSON.parse(lastCall(f).init.body as string)).toEqual({ method: 'transfer', amount: 300, extraCostId: null })
+
+    await voidPurchasePayment(58, 4, { reason: 'Duplicado' })
+    expect([lastCall(f).url.pathname, lastCall(f).init.method]).toEqual(['/api/v1/purchases/58/payments/4/void', 'POST'])
+    expect(JSON.parse(lastCall(f).init.body as string)).toEqual({ reason: 'Duplicado' })
+  })
+
+  it('"Compras sin pagar" manda type=purchase_unpaid sin status', () => {
+    const q = buildMovementsQuery({ ...base, type: 'purchase_unpaid' })
+    expect([q.get('type'), q.get('status')]).toEqual(['purchase_unpaid', null])
   })
 })

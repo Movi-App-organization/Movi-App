@@ -15,6 +15,8 @@ type Props = {
   goods: number
   /** Adicionales reales, sin ajustar. */
   extras: number
+  /** Lo que queda sin pagar. */
+  due: number
   onContinue: () => void
   onBack: () => void
   confirmed: StockMovementResult | undefined
@@ -47,7 +49,7 @@ function FinishButton({ count, saving, onFinish }: Pick<Props, 'count' | 'saving
 function ContinueButton({ count, onContinue }: Pick<Props, 'count' | 'onContinue'>) {
   return (
     <Button size="lg" className="w-full md:h-12 md:text-body" disabled={count === 0} onClick={onContinue}>
-      Continuar a precios
+      Continuar a precios y pagos
     </Button>
   )
 }
@@ -102,6 +104,12 @@ export function IngresoAside(p: Props) {
           <dd className="m-0 text-[22px] font-extrabold tabular-nums">{formatMoney(p.goods + p.extras)}</dd>
         </div>
       </dl>
+      {p.step === 2 && p.due > 0 && (
+        <p className="flex justify-between rounded-control border border-warning-200 bg-warning-50 px-3 py-2.5 text-[13.5px] font-semibold tabular-nums text-warning-700">
+          <span>Queda sin pagar</span>
+          <span>{formatMoney(p.due)}</span>
+        </p>
+      )}
       {p.confirmed ? (
         <ConfirmedCard noun="Compra" sign="+" result={p.confirmed} />
       ) : (
@@ -151,6 +159,12 @@ export function IngresoFooter(p: Props) {
             <span className="text-sm text-ink-600">Total de la compra</span>
             <span className="text-[17px] font-extrabold tabular-nums">{formatMoney(p.goods + p.extras)}</span>
           </div>
+          {p.step === 2 && p.due > 0 && (
+            <div className="flex justify-between text-[13px] font-semibold tabular-nums text-warning-700">
+              <span>Queda sin pagar</span>
+              <span>{formatMoney(p.due)}</span>
+            </div>
+          )}
           {p.error && failBox(p.error)}
           {p.step === 1 ? (
             <ContinueButton count={p.count} onContinue={p.onContinue} />

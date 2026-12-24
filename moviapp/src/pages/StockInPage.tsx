@@ -9,6 +9,8 @@ import { extraPerUnit, extrasTotal, hasExtraError } from '../features/stock/ingr
 import { IngresoExtras } from '../features/stock/ingreso/IngresoExtras'
 import { IngresoFooter, IngresoAside } from '../features/stock/ingreso/IngresoSummary'
 import { IngresoList } from '../features/stock/ingreso/IngresoList'
+import { IngresoPayments } from '../features/stock/ingreso/IngresoPayments'
+import { GOODS_ID, paidNow, payError, payRows } from '../features/stock/ingreso/purchasePay'
 import { IngresoPrices } from '../features/stock/ingreso/IngresoPrices'
 import {
   addInLine,
@@ -34,7 +36,7 @@ import { getErrorMessage } from '../lib/errorMessage'
 import { isUnconfirmed } from '../lib/saveFeedback'
 import { getProduct } from '../services/products-service'
 import { searchVariants } from '../services/stock-service'
-import type { StockInLine, VariantResult } from '../types/stock'
+import type { PayDraft, StockInLine, VariantResult } from '../types/stock'
 
 export function StockInPage() {
   const navigate = useNavigate()
@@ -50,6 +52,13 @@ export function StockInPage() {
   const extras = draft.extras
   const units = totalUnits(lines)
   const perUnit = extraPerUnit(extras, units)
+  const goods = totalCost(lines)
+  const extrasSum = extrasTotal(extras)
+  const pays = payRows(goods, draft.goodsPay, extras)
+  const setPay = (id: string, pay: PayDraft) =>
+    setDraft((d) =>
+      id === GOODS_ID ? { ...d, goodsPay: pay } : { ...d, extras: d.extras.map((e) => (e.id === id ? { ...e, pay } : e)) },
+    )
   const setLines = (fn: (l: StockInLine[]) => StockInLine[]) => setDraft((d) => ({ ...d, items: fn(d.items) }))
   const [showErrors, setShowErrors] = useState(false)
   const goStep = (next: InStep) => {
@@ -141,7 +150,7 @@ export function StockInPage() {
 
   const send = () => {
     stockIn.mutate(
-      buildStockInPayload(lines, extras),
+      buildStockInPayload(lines, extras, draft),
       {
         // El borrador se borra solo con éxito confirmado (o al cancelar).
         onSuccess: () => {
@@ -162,6 +171,8 @@ export function StockInPage() {
   const finish = () => {
     if (lines.length === 0 || stockIn.isPending) return
     if (lines.some((l) => costError(l) || priceError(l))) return setShowErrors(true)
+    // Un pago de más no deja finalizar. El error ya se ve en la fila.
+    if (pays.some((r) => payError(r.pay, r.total))) return
     if (unconfirmed) setAskRepeat(true)
     else send()
   }
@@ -171,8 +182,9 @@ export function StockInPage() {
     newCount: lines.filter((l) => l.isNew).length,
     units,
     step,
-    goods: totalCost(lines),
-    extras: extrasTotal(extras),
+    goods,
+    extras: extrasSum,
+    due: goods + extrasSum - paidNow(pays),
     onContinue: toPrices,
     onBack: () => goStep(1),
     confirmed,
@@ -182,7 +194,7 @@ export function StockInPage() {
     onCancel: () => (isInEmpty(draft) ? navigate('/') : setCancelAsk(true)),
   }
 
-  const stepLabel = step === 1 ? 'Paso 1 de 2 · Productos y costos' : 'Paso 2 de 2 · Precios de venta'
+  const stepLabel = step === 1 ? 'Paso 1 de 2 · Productos y costos' : 'Paso 2 de 2 · Precios y pagos'
   const readOnly = Boolean(confirmed) || stockIn.isPending
 
   const search = confirmed || step === 2 ? null : (
@@ -242,7 +254,7 @@ export function StockInPage() {
         )}
       </Reveal>
 
-      <div className="flex flex-wrap items-start gap-6 p-4 pb-64 md:p-0">
+      <div className="flex flex-wrap items-start gap-6 p-4 pb-72 md:p-0">
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-3.5 md:gap-4">
           {backToSale && (
             <Link to="/ventas/nueva" className="flex items-center gap-1.5 text-body-sm font-semibold text-primary-700">
@@ -285,6 +297,17 @@ export function StockInPage() {
                 units={units}
                 showErrors={showErrors}
                 onChange={(next) => setDraft((d) => ({ ...d, extras: next }))}
+              />
+            </Reveal>
+          )}
+          {step === 2 && (
+            <Reveal index={3}>
+              <IngresoPayments
+                supplier={draft.supplier}
+                rows={pays}
+                readOnly={readOnly}
+                onSupplier={(supplier) => setDraft((d) => ({ ...d, supplier }))}
+                onPay={setPay}
               />
             </Reveal>
           )}
