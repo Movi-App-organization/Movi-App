@@ -9,6 +9,7 @@ import movementsRoutes from './movements-routes.js';
 import salesRoutes from './sales-routes.js';
 import paymentsRoutes from './payments-routes.js';
 import returnsRoutes from './returns-routes.js';
+import purchasesRoutes from './purchases-routes.js';
 import dashboardRoutes from './dashboard-routes.js';
 import usersRoutes from './users-routes.js';
 
@@ -25,6 +26,7 @@ router.use('/movements', movementsRoutes);
 router.use('/sales', salesRoutes);
 router.use('/payments', paymentsRoutes);
 router.use('/returns', returnsRoutes);
+router.use('/purchases', purchasesRoutes);
 router.use('/users', usersRoutes);
 router.use('/dashboard', dashboardRoutes);
 

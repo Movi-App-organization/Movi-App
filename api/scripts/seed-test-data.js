@@ -55,6 +55,9 @@ const sellerEmail = `vendedor@${slug}.test`;
 const TABLES = [
   'sale_payments',
   'sales',
+  'purchase_payments',
+  'purchase_extra_costs',
+  'purchases',
   'movement_items',
   'movements',
   'variant_values',

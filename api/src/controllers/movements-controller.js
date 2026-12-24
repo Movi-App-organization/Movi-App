@@ -1,10 +1,13 @@
 import * as movementsService from '../services/movements-service.js';
 import * as movementDetailService from '../services/movement-detail-service.js';
 import { hideCosts } from '../utils/hide-costs.js';
+import { AppError } from '../utils/AppError.js';
+import { ROLES } from '../constants/enums.js';
 
 export async function listMovements(req, res) {
+  if (req.validated.query.type === 'purchase_unpaid' && req.user.role !== ROLES.ADMIN) throw AppError.forbidden();
   const result = await movementsService.search(req.user.businessId, req.validated.query);
-  res.status(200).json(result);
+  res.status(200).json(hideCosts(req.user, result));
 }
 
 export async function getMovement(req, res) {

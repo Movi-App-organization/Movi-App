@@ -3,11 +3,12 @@ import { ROLES, MOVEMENT_TYPES } from '../constants/enums.js';
 const COST_KEYS = new Set([
   'cost', 'unitCost', 'subtotalCost', 'totalCost', 'costBefore',
   'purchaseCost', 'finalCost', 'finalSubtotal', 'extraCosts', 'extraTotal', 'extraPerUnit', 'purchaseTotal',
+  'purchase', 'voidedPurchasePaymentIds',
 ]);
 
 function withoutCosts(value) {
   if (Array.isArray(value)) {
-    return value.filter((item) => item?.field !== 'cost').map(withoutCosts);
+    return value.filter((item) => item?.field !== 'cost' && item?.kind !== 'purchase_payment').map(withoutCosts);
   }
   if (value === null || typeof value !== 'object' || value instanceof Date) return value;
 

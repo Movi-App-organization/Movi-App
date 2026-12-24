@@ -294,6 +294,13 @@ export async function search(
   } else if (type === 'pending') {
     // Venta activa que no está pagada por completo o no se entregó (decisión 12).
     conditions.push("m.type = 'sale' AND m.status = 'active' AND (s.payment_status <> 'paid' OR s.delivery_status <> 'delivered')");
+  } else if (type === 'purchase_unpaid') {
+    // Compra activa con algo sin pagar. Compara montos y no el estado: una mercadería de $0 no es deuda.
+    conditions.push(`m.type = 'stock_in' AND m.status = 'active' AND (
+      pu.paid_amount < pu.goods_total
+      OR EXISTS (SELECT 1 FROM purchase_extra_costs pec
+                 WHERE pec.business_id = m.business_id AND pec.purchase_id = m.id AND pec.paid_amount < pec.amount)
+    )`);
   } else if (type) {
     conditions.push('m.type = ?');
     params.push(type);
@@ -343,6 +350,7 @@ export async function search(
      JOIN users u ON u.id = m.user_id
      LEFT JOIN users vb ON vb.id = m.voided_by
      LEFT JOIN sales s ON s.business_id = m.business_id AND s.movement_id = m.id
+     LEFT JOIN purchases pu ON pu.business_id = m.business_id AND pu.movement_id = m.id
      WHERE ${conditions.join(' AND ')}`;
 
   const [countRows] = await conn.query(`SELECT COUNT(*) AS total ${from}`, params);
@@ -351,7 +359,12 @@ export async function search(
   const [rows] = await conn.query(
     `SELECT m.id, m.type, m.status, m.reason, m.details, m.created_at, m.user_id, u.name AS user_name,
             m.voided_at, m.voided_by, vb.name AS voided_by_name, m.void_reason,
-            s.customer_name, s.total AS sale_total, s.paid_amount, s.payment_status, s.delivery_status
+            s.customer_name, s.total AS sale_total, s.paid_amount, s.payment_status, s.delivery_status,
+            pu.movement_id AS purchase_id, pu.supplier_name,
+            pu.goods_total + (SELECT COALESCE(SUM(pec.amount), 0) FROM purchase_extra_costs pec
+              WHERE pec.business_id = m.business_id AND pec.purchase_id = m.id) AS purchase_total,
+            pu.paid_amount + (SELECT COALESCE(SUM(pec.paid_amount), 0) FROM purchase_extra_costs pec
+              WHERE pec.business_id = m.business_id AND pec.purchase_id = m.id) AS purchase_paid
      ${from}
      ORDER BY m.created_at DESC, m.id DESC
      LIMIT ? OFFSET ?`,
@@ -376,6 +389,9 @@ export async function search(
             paymentStatus: row.payment_status,
             deliveryStatus: row.delivery_status,
           }
+        : null,
+      purchase: row.purchase_id
+        ? { supplierName: row.supplier_name, total: String(row.purchase_total), paidAmount: String(row.purchase_paid) }
         : null,
       ...(row.status === 'voided' ? { voided: mapVoided(row) } : {}),
     })),

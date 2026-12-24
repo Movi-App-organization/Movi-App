@@ -6,10 +6,11 @@ import * as movementsRepository from '../repositories/movements-repository.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
 import * as productsRepository from '../repositories/products-repository.js';
 import * as salesRepository from '../repositories/sales-repository.js';
-import * as purchasesRepository from '../repositories/purchases-repository.js';
 import { purchaseTotals } from '../utils/purchase-costs.js';
 import { stockEffect } from '../utils/stock-effect.js';
 import * as stockService from './stock-service.js';
+import * as purchasesService from './purchases-service.js';
+import { derivePaymentStatus } from './sales-service.js';
 import { movementRef } from '../utils/refs.js';
 
 function invalidReference(message, details) {
@@ -101,7 +102,7 @@ async function updateCostsAndPrices(businessId, items, conn) {
   return updated;
 }
 
-export async function stockIn(businessId, userId, { reason, items, extraCosts = [] }) {
+export async function stockIn(businessId, userId, { reason, items, extraCosts = [], supplierName, payment }) {
   return withTransaction(async (conn) => {
     const variantsById = await loadVariantsForItems(businessId, items, conn);
     assertAllActive(items, variantsById);
@@ -111,7 +112,7 @@ export async function stockIn(businessId, userId, { reason, items, extraCosts = 
       unitPrice: normalizePrice(item.unitCost),
       price: item.price !== undefined ? normalizePrice(item.price) : undefined,
     }));
-    const normalizedExtras = extraCosts.map(({ concept, amount }) => ({ concept, amount: normalizePrice(amount) }));
+    const normalizedExtras = extraCosts.map((cost) => ({ ...cost, amount: normalizePrice(cost.amount) }));
     const { goodsTotal, extraPerUnit, finalCosts } = purchaseTotals(purchaseItems, normalizedExtras);
     const normalizedItems = purchaseItems.map((item, index) => ({ ...item, finalCost: finalCosts[index] }));
 
@@ -129,8 +130,9 @@ export async function stockIn(businessId, userId, { reason, items, extraCosts = 
       normalizedItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.unitPrice })),
       conn,
     );
-    await purchasesRepository.create({ businessId, movementId, goodsTotal }, conn);
-    await purchasesRepository.createExtraCosts(businessId, movementId, normalizedExtras, conn);
+    await purchasesService.register(conn, {
+      businessId, userId, movementId, goodsTotal, supplierName, payment, extraCosts: normalizedExtras,
+    });
 
     const stockChanges = await stockService.increase(conn, businessId, items);
     // increase ya bloqueó estas variantes: el costo y el precio leídos acá son los vigentes.
@@ -236,6 +238,16 @@ function restoreStockDelta(row, items, itemsByMovement, names) {
     .map(([variantId, delta]) => ({ variantId, name: names.get(variantId) ?? `Variante ${variantId}`, delta }));
 }
 
+function purchaseDebt({ total, paidAmount }) {
+  const totalCents = toCents(total);
+  const paidCents = toCents(paidAmount);
+  return {
+    total: fromCents(totalCents),
+    balance: fromCents(totalCents - paidCents),
+    paymentStatus: derivePaymentStatus(paidCents, totalCents),
+  };
+}
+
 // Historial y papelera. Cantidad fija de consultas por página: el listado, los ítems de todas las
 // filas, los nombres de variantes y productos y los totales de los cambios, sin una consulta por fila.
 // `stockDelta` (papelera): el efecto que tendría recuperar cada movimiento.
@@ -293,6 +305,10 @@ export async function search(businessId, filters, { stockDelta = false } = {}) {
         paymentStatus: sale?.paymentStatus ?? null,
         deliveryStatus: sale?.deliveryStatus ?? null,
         balance: sale ? fromCents(toCents(sale.total) - toCents(sale.paidAmount)) : null,
+        // Va aparte de paymentStatus y balance, que son de ventas.
+        purchase: row.purchase
+          ? { supplierName: row.purchase.supplierName, ...purchaseDebt(row.purchase) }
+          : null,
         ...(row.voided ? { voided: row.voided } : {}),
       };
       if (stockDelta) {

@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { wholePesosSchema } from '../utils/money.js';
 import { MOVEMENT_TYPES } from '../constants/enums.js';
 
+import { paymentSchema } from './payments-validator.js';
+
 export { idParamSchema } from './catalog-validator.js';
 
 const MAX_QTY = 1_000_000;
@@ -30,6 +32,7 @@ const stockInItemSchema = stockItemSchema.extend({
 const extraCostSchema = z.object({
   concept: z.string().trim().min(1).max(100),
   amount: wholePesosSchema.refine((value) => Number(value) > 0, { message: 'El monto tiene que ser mayor a 0' }),
+  payment: paymentSchema.optional(),
 });
 
 export const stockInSchema = z
@@ -37,6 +40,9 @@ export const stockInSchema = z
     reason: z.string().trim().min(3).max(255).optional(),
     items: z.array(stockInItemSchema).min(1).max(200),
     extraCosts: z.array(extraCostSchema).max(20).optional(),
+    supplierName: z.string().trim().min(1).max(100).optional(),
+    // Pago inicial de la mercadería. El de cada adicional va dentro del adicional.
+    payment: paymentSchema.optional(),
   })
   .superRefine((data, ctx) => checkUniqueVariantIds(data.items, ctx));
 
@@ -65,8 +71,9 @@ const dateParam = (name) =>
 
 // Filtros que comparten el historial y la papelera.
 export const movementFiltersShape = {
-  // `product` = alta y edición de producto; `pending` = venta activa sin cobrar completo o sin entregar.
-  type: z.enum([...Object.values(MOVEMENT_TYPES), 'product', 'pending']).optional(),
+  // `product` = alta y edición de producto; `pending` = venta activa sin cobrar completo o sin entregar;
+  // `purchase_unpaid` = compra activa con mercadería o algún adicional sin pagar (solo admin).
+  type: z.enum([...Object.values(MOVEMENT_TYPES), 'product', 'pending', 'purchase_unpaid']).optional(),
   from: dateParam('from'),
   to: dateParam('to'),
   userId: z.coerce.number().int().positive().optional(),

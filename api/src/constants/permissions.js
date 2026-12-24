@@ -25,6 +25,9 @@ export const PAYMENT_ROLES = Object.freeze({
   VOID: Object.freeze([ROLES.ADMIN]),
 });
 
+// Pagos de una compra: registrar y anular, solo admin.
+export const PURCHASE_ROLES = Object.freeze([ROLES.ADMIN]);
+
 // Devolver y cambiar. Consultar una devolución también.
 export const RETURN_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);
 

@@ -9,6 +9,9 @@ import * as usersRepository from '../repositories/users-repository.js';
 import * as salesRepository from '../repositories/sales-repository.js';
 import * as paymentsRepository from '../repositories/payments-repository.js';
 import * as returnsRepository from '../repositories/returns-repository.js';
+import * as purchasesRepository from '../repositories/purchases-repository.js';
+import * as purchasePaymentsRepository from '../repositories/purchase-payments-repository.js';
+import * as purchasesService from './purchases-service.js';
 import * as stockService from './stock-service.js';
 import * as movementsService from './movements-service.js';
 import * as paymentsService from './payments-service.js';
@@ -235,6 +238,25 @@ async function applySalePayments(action, sale, paymentIds, { businessId, userId,
   await paymentsService.recalculate(businessId, sale, conn);
 }
 
+// La compra ya está bloqueada: nadie más puede cambiar sus pagos.
+async function purchasePaymentIdsFor(action, movement, businessId, conn) {
+  if (action === 'void') {
+    return purchasePaymentsRepository.findActiveIdsForUpdate(movement.id, businessId, conn);
+  }
+  return movement.details?.voidedPurchasePaymentIds ?? [];
+}
+
+// Igual que en ventas: al anular, lo pagado queda como estaba; al recuperar se recalcula.
+async function applyPurchasePayments(action, purchase, ids, { businessId, userId, at }, conn) {
+  if (action === 'void') {
+    const reason = `Anulación de la compra ${purchasesService.purchaseNumber(purchase.id)}`;
+    await purchasePaymentsRepository.markVoidedMany(ids, businessId, { userId, reason, at }, conn);
+    return;
+  }
+  await purchasePaymentsRepository.reactivateMany(ids, purchase.id, businessId, conn);
+  await purchasesService.recalculate(businessId, purchase.id, conn);
+}
+
 // Marca el estado, y deja la entrada en details.audit. Recuperar borra los voided_*, así que la
 // historia completa queda en details.audit.
 async function finalizeStatus(conn, action, { businessId, id: userId }, movement, reason, at, extraDetails = {}) {
@@ -388,6 +410,11 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
   }
 
   const paymentIds = sale ? await lockSalePayments(action, movement, businessId, conn) : [];
+  const purchase =
+    movement.type === MOVEMENT_TYPES.STOCK_IN
+      ? await purchasesRepository.findByIdForUpdate(movementId, businessId, conn)
+      : null;
+  const purchasePaymentIds = purchase ? await purchasePaymentIdsFor(action, movement, businessId, conn) : [];
   const items = await movementsRepository.findItemsByMovementId(movementId, businessId, conn);
   const productIds = await lockAffected(movement, items, businessId, conn);
   await assertTypeRules(action, movement, productIds, businessId, conn);
@@ -411,11 +438,15 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
     notReverted = await applyProductEdit(action, movement, businessId, conn);
   } else if (movement.type === MOVEMENT_TYPES.STOCK_IN) {
     notReverted = await applyMoneyChanges(action, movement, businessId, conn);
+    if (purchase) await applyPurchasePayments(action, purchase, purchasePaymentIds, { businessId, userId, at }, conn);
   } else if (sale) {
     await applySalePayments(action, sale, paymentIds, { businessId, userId, at }, conn);
   }
 
-  const extraDetails = sale && action === 'void' ? { voidedPaymentIds: paymentIds } : {};
+  const extraDetails = {
+    ...(sale && action === 'void' ? { voidedPaymentIds: paymentIds } : {}),
+    ...(purchase && action === 'void' ? { voidedPurchasePaymentIds: purchasePaymentIds } : {}),
+  };
   await finalizeStatus(conn, action, user, movement, reason, at, extraDetails);
 
   const detail = await movementsService.hydrateMovement(businessId, movementId, conn);

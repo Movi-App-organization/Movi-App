@@ -11,6 +11,7 @@ import * as purchasesRepository from '../repositories/purchases-repository.js';
 import * as movementsService from './movements-service.js';
 import * as salesService from './sales-service.js';
 import * as returnsService from './returns-service.js';
+import * as purchasesService from './purchases-service.js';
 import { describeChanges, variantLabels } from './products-service.js';
 import { movementRef } from '../utils/refs.js';
 
@@ -18,9 +19,9 @@ const refOf = (id) => ({ id, ref: movementRef(MOVEMENT_TYPES.SALE, id) });
 const returnRef = (id) => ({ id, ref: movementRef(MOVEMENT_TYPES.RETURN, id) });
 
 // Eventos del movimiento para que el front arme los textos: { kind, user, at, data }.
-// kind: created | payment | delivered | voided | restored. Del más viejo al más nuevo.
+// kind: created | payment | purchase_payment | delivered | voided | restored. Del más viejo al más nuevo.
 // Los cobros anulados figuran como `payment` con data.status = 'voided'.
-function buildEvents(movement, sale) {
+function buildEvents(movement, sale, purchase) {
   const events = [{ kind: 'created', user: movement.user, at: movement.createdAt, data: {} }];
 
   for (const payment of sale?.payments ?? []) {
@@ -30,6 +31,16 @@ function buildEvents(movement, sale) {
       at: payment.createdAt,
       data: { paymentId: payment.id, method: payment.method, amount: payment.amount, status: payment.status },
     });
+  }
+  for (const { concept, payments } of purchase?.concepts ?? []) {
+    for (const payment of payments) {
+      events.push({
+        kind: 'purchase_payment',
+        user: payment.user,
+        at: payment.createdAt,
+        data: { paymentId: payment.id, method: payment.method, amount: payment.amount, status: payment.status, concept },
+      });
+    }
   }
   if (sale?.delivery?.status === 'delivered' && sale.delivery.at) {
     events.push({ kind: 'delivered', user: sale.delivery.by ?? null, at: sale.delivery.at, data: {} });
@@ -203,6 +214,7 @@ export async function getDetail(businessId, id, conn = pool) {
       result.extraPerUnit = movement.details?.extraPerUnit ?? '0.00';
       result.purchaseTotal =
         result.totalCost === null ? null : fromCents(toCents(result.totalCost) + toCents(result.extraTotal));
+      result.purchase = await purchasesService.hydratePurchase(businessId, movement.id, conn);
       break;
     case MOVEMENT_TYPES.STOCK_OUT:
       result.lines = stockLines(movement);
@@ -217,6 +229,6 @@ export async function getDetail(businessId, id, conn = pool) {
       break;
   }
 
-  result.events = buildEvents(movement, sale);
+  result.events = buildEvents(movement, sale, result.purchase);
   return result;
 }

@@ -332,6 +332,40 @@ CREATE TABLE purchase_extra_costs (
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 16. purchase_payments. extra_cost_id NULL = paga la mercaderia.
+
+CREATE TABLE purchase_payments (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    business_id INT UNSIGNED NOT NULL,
+    purchase_id INT UNSIGNED NOT NULL,
+    extra_cost_id INT UNSIGNED NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    payment_method ENUM('cash', 'debit', 'credit', 'transfer') NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status ENUM('active', 'voided') NOT NULL DEFAULT 'active',
+    voided_at DATETIME NULL,
+    voided_by INT UNSIGNED NULL,
+    void_reason VARCHAR(255) NULL,
+    PRIMARY KEY (id),
+    KEY idx_pp_purchase (business_id, purchase_id, extra_cost_id),
+    CONSTRAINT fk_pp_purchase FOREIGN KEY (business_id, purchase_id)
+        REFERENCES purchases (business_id, movement_id),
+    -- Incluye purchase_id: un pago no puede apuntar al adicional de otra compra.
+    CONSTRAINT fk_pp_extra_cost FOREIGN KEY (business_id, purchase_id, extra_cost_id)
+        REFERENCES purchase_extra_costs (business_id, purchase_id, id),
+    CONSTRAINT fk_pp_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_pp_voided_by FOREIGN KEY (voided_by) REFERENCES users (id),
+
+    CONSTRAINT chk_pp_amount CHECK (amount > 0),
+
+    CONSTRAINT chk_pp_void CHECK (
+        (status = 'active' AND voided_at IS NULL AND voided_by IS NULL AND void_reason IS NULL)
+        OR
+        (status = 'voided' AND voided_at IS NOT NULL AND voided_by IS NOT NULL AND void_reason IS NOT NULL)
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Validaciones a cargo de la API (la base no puede garantizarlas):
 -- * El business_id siempre sale del JWT, nunca del body ni de la URL.
 -- * El usuario que opera debe tener acceso al negocio (user_businesses) y estar activo.

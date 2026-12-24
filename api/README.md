@@ -111,7 +111,9 @@ Compra de productos (`stock_in`) y egreso: solo `admin`. Historial y detalle: am
   ```json
   { "reason": "Compra a proveedor",
     "items": [{ "variantId": 1, "quantity": 3, "unitCost": 10000, "price": 20000 }],
-    "extraCosts": [{ "concept": "Envío", "amount": 10000 }, { "concept": "Embalaje", "amount": 12000 }] }
+    "supplierName": "Textil Sur", "payment": { "method": "transfer", "amount": 20000 },
+    "extraCosts": [{ "concept": "Envío", "amount": 10000, "payment": { "method": "cash", "amount": 10000 } },
+                   { "concept": "Embalaje", "amount": 12000 }] }
   ```
   `unitCost` (costo de compra) es obligatorio y `price` (precio de venta nuevo) opcional, ambos en
   pesos enteros. `extraCosts` es opcional: hasta 20, con `concept` (1–100 caracteres) y `amount`
@@ -121,8 +123,22 @@ Compra de productos (`stock_in`) y egreso: solo `admin`. Historial y detalle: am
   - Costo final = costo de compra + adicional por unidad (17.350). Es el costo que queda en la
     variante, para todo su stock; no se promedia ni se acumulan adicionales entre compras.
   - Los montos de los adicionales se guardan sin redondear.
+  - `supplierName` (1–100) y los `payment` son opcionales: un pago inicial de la mercadería y uno por
+    adicional, con `method` y `amount` (pesos enteros, mayor a 0 y hasta el monto del concepto).
+- `POST /api/v1/purchases/:id/payments` `{ "method": "cash", "amount": 5000, "extraCostId": 12 }`
+  (solo `admin`; `:id` es el del movimiento; sin `extraCostId` o con `null` paga la mercadería)
+  → `201` con el bloque `purchase`.
+- `POST /api/v1/purchases/:id/payments/:paymentId/void` `{ "reason": "Cargado por error" }`
+  (solo `admin`, motivo 3–255) → `200` con el bloque `purchase`.
+- Bloque `purchase` (solo `admin`): `{ id, ref, supplierName, total, paidAmount, balance,
+  paymentStatus, concepts: [{ extraCostId, concept, amount, paidAmount, balance, paymentStatus,
+  payments: [{ id, method, amount, user, createdAt, status }] }] }`. El concepto con
+  `extraCostId: null` es la mercadería. Los montos son los reales, sin el ajuste a $50. Una compra
+  anterior a los pagos devuelve `purchase: null`.
 - `POST /api/v1/movements/stock-out` `{ "reason": "Rotura", "items": [{ "variantId": 1, "quantity": 2 }] }`
 - `GET /api/v1/movements?type=&status=active&from=&to=&userId=&variantId=&page=1&limit=20`
+  Cada compra trae `purchase: { supplierName, total, balance, paymentStatus }` (solo `admin`).
+  `type=purchase_unpaid` (solo `admin`, `403` para el vendedor): compras activas con algo sin pagar.
 - `GET /api/v1/movements/:id` → detalle completo con `items` y sus `values`. En una compra suma, solo
   para el `admin`: en cada línea `finalCost` y `finalSubtotal`; y `extraCosts`, `extraTotal`,
   `extraPerUnit` y `purchaseTotal` (mercadería más adicionales reales; `totalCost` es solo la

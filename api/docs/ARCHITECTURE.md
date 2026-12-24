@@ -60,6 +60,7 @@ vive en `repository`.
 | **attributes** | `attributes-routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes-controller.js` | `attributes-service.js` | `attributes-repository.js` | `catalog-validator.js` |
 | **products** | `products-routes.js` (`/products`), `variants-routes.js` (`/variants/by-code/:code`) | `products-controller.js` | `products-service.js`, `stock-service.js` | `products-repository.js`, `variants-repository.js`, `movements-repository.js` | `products-validator.js` |
 | **movements** (compra de productos, egreso, historial ✅; anular, recuperar y papelera ✅, también devoluciones ✅) | `movements-routes.js` | `movements-controller.js`, `voids-controller.js` | `movements-service.js`, `voids-service.js` | `movements-repository.js`, `variants-repository.js`, `products-repository.js`, `purchases-repository.js` | `movements-validator.js`, `voids-validator.js` |
+| **purchases** (proveedor y pagos de la compra ✅) | `purchases-routes.js` (`/purchases/:id/payments`) | `purchases-controller.js` | `purchases-service.js` | `purchases-repository.js`, `purchase-payments-repository.js`, `movements-repository.js` | `purchases-validator.js` |
 | **sales** (venta, entrega y anulación ✅) | `sales-routes.js` | `sales-controller.js` | `sales-service.js` | `sales-repository.js`, `movements-repository.js`, `variants-repository.js` | `sales-validator.js` |
 | **returns** (devolución y cambio ✅; `POST /sales/:id/returns` vive en `sales-routes.js`) | `returns-routes.js` (`GET /returns/:id`) | `returns-controller.js` | `returns-service.js` | `returns-repository.js`, `movements-repository.js`, `sales-repository.js`, `variants-repository.js` | `returns-validator.js` |
 | **payments** (cobro y anulación de cobro ✅) | `payments-routes.js` (`/payments/:id/void`; el alta es `POST /sales/:id/payments`, en `sales-routes.js`) | `payments-controller.js` | `payments-service.js` | `payments-repository.js` | `payments-validator.js` |
@@ -230,6 +231,23 @@ un movimiento decide cómo revertirlo por su `type`, no por `restock`).
 - **Detalle**: cada línea suma `finalCost` y `finalSubtotal` (en el egreso van en `null`), y la
   compra `extraCosts`, `extraTotal`, `extraPerUnit` y `purchaseTotal`. Las compras anteriores a los
   adicionales no tienen fila en `purchases` y salen con `extraCosts: []`.
+- **Proveedor y pagos** (`services/purchases-service.js`, solo `admin`): `POST /movements/stock-in`
+  acepta `supplierName`, `payment` (mercadería) y `extraCosts[].payment`; todo se guarda en la misma
+  transacción. Después, `POST /purchases/:id/payments` (`extraCostId` ausente o `null` = mercadería)
+  y `POST /purchases/:id/payments/:paymentId/void`; los dos devuelven el bloque `purchase`, el mismo
+  del detalle. Un pago no puede superar lo que falta de su concepto. `paid_amount` y
+  `payment_status` salen siempre de los pagos activos; la deuda usa los montos reales, sin el ajuste
+  a $50, y un concepto de $0 queda `paid`. Sin fila en `purchases`: `purchase: null`.
+- **Historial y eventos**: cada compra trae `purchase: { supplierName, total, balance,
+  paymentStatus }`; `type=purchase_unpaid` filtra las activas con algo sin pagar. El detalle suma un
+  evento `purchase_payment` por pago (también los anulados), con `concept` (`null` = mercadería).
+  El vendedor no recibe nada de esto (`utils/hide-costs.js`, también en historial y dashboard).
+- **Anular y recuperar**: anular la compra anula sus pagos activos (motivo
+  `Anulación de la compra C-XXXX`) y guarda sus ids en `details.voidedPurchasePaymentIds`;
+  `paid_amount` queda como estaba. Recuperar reactiva solo esos y recalcula.
+- **Orden de bloqueo**: movimiento → compra (`purchases`) → pagos (`purchase_payments`); es el mismo
+  al pagar, anular un pago, anular la compra y recuperarla. Anular sigue después con productos y
+  variantes.
 - **`purchaseCost`** (`GET /variants` y `/variants/by-code/:code`): costo de la última compra activa
   sin adicionales; si nunca se compró, el `cost`. Como todos los datos de costo, el vendedor no lo
   recibe (`utils/hide-costs.js`).
@@ -282,7 +300,7 @@ restaurar: el resto se revierte igual y la respuesta trae `partial: true` y
 
 Cada operación corre en una sola `withTransaction` con aislamiento `READ COMMITTED`, para que las
 validaciones vean lo confirmado mientras esperaban un bloqueo. Orden de bloqueo: **movimiento/venta →
-cobros → productos (por id) → variantes (por id)**. Se valida todo el stock antes de escribir; si algo
+compra → cobros o pagos de la compra → productos (por id) → variantes (por id)**. Se valida todo el stock antes de escribir; si algo
 falla no se aplica nada. Un deadlock responde `409 LOCK_CONFLICT`.
 
 ## Ventas
@@ -431,11 +449,14 @@ confirmado.
 | `INVALID_DISCOUNT` | 400 | Un descuento supera su subtotal |
 | `PAYMENTS_EXCEED_TOTAL` | 400 | Los cobros iniciales superan el total |
 | `AMOUNT_TOO_LARGE` | 400 | El importe no entra en `DECIMAL(12,2)` |
-| `INVALID_PAYMENT_AMOUNT` | 400 | Cobro de 0 o mayor al saldo (`details.balance`) |
+| `INVALID_PAYMENT_AMOUNT` | 400 | Cobro o pago de compra de 0 o mayor al saldo (`details.balance`) |
 | `INSUFFICIENT_STOCK` | 409 | Falta stock (`details`: `variantId`, `available`, `requested`) |
 | `ALREADY_DELIVERED` | 409 | La venta ya estaba entregada |
 | `SALE_VOIDED` | 409 | La venta está anulada |
 | `SALE_ALREADY_PAID` | 409 | La venta no tiene saldo |
-| `PAYMENT_ALREADY_VOIDED` | 409 | El cobro ya estaba anulado |
+| `PURCHASE_VOIDED` | 409 | Pagar o anular un pago de una compra anulada |
+| `PURCHASE_WITHOUT_PAYMENTS` | 409 | La compra es anterior a los pagos (no tiene fila en `purchases`) |
+| `PURCHASE_ALREADY_PAID` | 409 | El concepto no tiene saldo |
+| `PAYMENT_ALREADY_VOIDED` | 409 | El cobro o el pago de la compra ya estaba anulado |
 | `INVALID_REFERENCE` | 422 | Una variante no es del negocio |
 | `VARIANT_INACTIVE` | 422 | La variante o su producto están inactivos |
