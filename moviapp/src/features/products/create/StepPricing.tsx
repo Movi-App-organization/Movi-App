@@ -116,7 +116,7 @@ export function StepPricing({
     <div className="step-in flex flex-col gap-3 md:gap-4">
       <div className="hidden md:block">
         <h2 className="text-h2 font-bold text-text">Costo y precio</h2>
-        <p className="mt-1 text-body-sm text-text-muted">El producto se crea sin stock. Las unidades se cargan con un ingreso.</p>
+        <p className="mt-1 text-body-sm text-text-muted">El producto se crea sin stock. Las unidades se cargan con una compra.</p>
       </div>
       <ApplyAll dispatch={dispatch} />
 

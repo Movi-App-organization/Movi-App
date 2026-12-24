@@ -101,7 +101,7 @@ export function MovementsPage() {
               <EmptyState
                 icon={Clock}
                 title="Todavía no hay movimientos"
-                description="Cada venta, ingreso, egreso, devolución o cambio de producto va a aparecer acá."
+                description="Cada venta, compra, egreso, devolución o cambio de producto va a aparecer acá."
               />
             )}
 

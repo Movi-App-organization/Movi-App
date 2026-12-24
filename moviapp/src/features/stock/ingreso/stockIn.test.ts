@@ -6,6 +6,8 @@ import {
   buildStockInPayload,
   costError,
   fillCurrent,
+  finalCost,
+  isInEmpty,
   lineCost,
   parseInDraft,
   patchInLine,
@@ -78,5 +80,42 @@ describe('borrador', () => {
     const lines = parseInDraft({ items: [oldLine] })!.items
     const [filled] = fillCurrent(patchInLine(lines, 1, { newCost: '1300' }), [variant(1, 1000, 2000)])
     expect(filled).toMatchObject({ cost: 1000, price: 2000, newCost: '1300', newPrice: formatMoney(2000) })
+  })
+})
+
+describe('compra con adicionales', () => {
+  const envio = { id: 'e1', concept: 'Envío', amount: '22000' }
+  const vacio = { id: 'e2', concept: '', amount: '' }
+
+  it('precarga el costo de compra, no el final; sin purchaseCost usa cost', () => {
+    expect(toInLine({ ...variant(1, 17350), purchaseCost: 10000 }).newCost).toBe(formatMoney(10000))
+    expect(toInLine(variant(1, 1000)).newCost).toBe(formatMoney(1000))
+    const old = parseInDraft({ items: [oldLine] })!.items
+    expect(fillCurrent(old, [{ ...variant(1, 17350), purchaseCost: 10000 }])[0].newCost).toBe(formatMoney(10000))
+  })
+
+  it('costo final y total de la fila; la mercadería sigue sin adicionales', () => {
+    const line = { ...toInLine(variant(1, 10000)), quantity: 3 }
+    expect(finalCost(line, 7350) * line.quantity).toBe(52050)
+    expect(totalCost([line])).toBe(30000)
+  })
+
+  it('el payload lleva extraCosts solo si hay alguno cargado', () => {
+    const lines = [toInLine(variant(1, 1000, 2000))]
+    expect(buildStockInPayload(lines, [vacio])).not.toHaveProperty('extraCosts')
+    expect(buildStockInPayload(lines, [envio, vacio]).extraCosts).toEqual([{ concept: 'Envío', amount: 22000 }])
+    expect(buildStockInPayload(lines, [envio]).items[0].unitCost).toBe(1000)
+  })
+
+  it('el borrador conserva los adicionales; uno viejo arranca sin ninguno; uno inválido vuelve al paso 1', () => {
+    const items = [toInLine(variant(1, 1000, 2000))]
+    expect(parseInDraft({ items, extras: [envio], step: 2 })).toMatchObject({ extras: [envio], step: 2 })
+    expect(parseInDraft({ items, step: 2 })).toMatchObject({ extras: [], step: 2 })
+    expect(parseInDraft({ items, extras: [{ ...envio, amount: '' }], step: 2 })?.step).toBe(1)
+  })
+
+  it('un borrador con solo un adicional cargado no está vacío; con una fila vacía sí', () => {
+    expect(isInEmpty({ items: [], extras: [envio], step: 1 })).toBe(false)
+    expect(isInEmpty({ items: [], extras: [vacio], step: 1 })).toBe(true)
   })
 })
