@@ -44,17 +44,57 @@ async function lockAffected(movement, items, businessId, conn) {
   const productIds = uniqueSorted(
     [...items.map((item) => item.productId), details.productId].filter((id) => id !== undefined),
   );
-  await productsRepository.findByIdsForUpdate(productIds, businessId, conn);
+  const products = await productsRepository.findByIdsForUpdate(productIds, businessId, conn);
+
+  // Una edición puede dejar inactivo el producto o una variante: para controlar el stock se bloquean
+  // todas sus variantes, no solo las que la edición tocó.
+  const siblings =
+    movement.type === MOVEMENT_TYPES.PRODUCT_EDIT
+      ? await variantsRepository.findByProductIds([details.productId], businessId, conn)
+      : [];
 
   const variantIds = uniqueSorted([
+    ...siblings.map((variant) => variant.id),
     ...items.map((item) => item.variantId),
     ...[details.stockChanges, details.variantsUpdated, details.variantsAdded, details.variants].flatMap((list) =>
       (list ?? []).map((entry) => entry.variantId),
     ),
   ]);
-  await variantsRepository.findByIdsForUpdate(variantIds, businessId, conn);
+  const variants = await variantsRepository.findByIdsForUpdate(variantIds, businessId, conn);
 
-  return productIds;
+  return { productIds, products, variants };
+}
+
+// Con un producto dado de baja no se anula ni recupera nada que lo incluya. El alta anulada también
+// deja active = false, pero tiene sus propias reglas (PRODUCT_VOIDED y recuperar el alta).
+async function assertProductsActive(products, businessId, conn) {
+  const inactive = [];
+  for (const product of products) {
+    if (product.active) continue;
+    if (await movementsRepository.isProductCreationVoided(businessId, product.id, conn)) continue;
+    inactive.push({ productId: product.id, name: product.name });
+  }
+  if (inactive.length > 0) {
+    throw AppError.conflict(
+      'El producto está dado de baja. Reactivalo desde Productos para anular o recuperar sus movimientos.',
+      'PRODUCT_INACTIVE',
+      inactive,
+    );
+  }
+}
+
+// Anular o recuperar no puede mover stock de una variante dada de baja: quedaría escondido.
+// `variants`: las ya bloqueadas. Las ediciones no pasan por acá (anular la que la dio de baja la reactiva).
+async function assertVariantsActive(variants, deltas, businessId, conn) {
+  const inactive = variants.filter((v) => !v.active && deltas.get(v.id));
+  if (inactive.length > 0) {
+    throw await stockService.inactiveVariantsError(
+      conn,
+      businessId,
+      inactive,
+      'La variante está dada de baja. Reactivala desde Editar producto.',
+    );
+  }
 }
 
 async function assertTypeRules(action, movement, productIds, businessId, conn) {
@@ -331,8 +371,13 @@ async function changeReturnInTransaction(conn, action, user, movement, reason) {
 
   const allItems = [...items, ...exchangeItems];
   const productIds = uniqueSorted(allItems.map((item) => item.productId));
-  await productsRepository.findByIdsForUpdate(productIds, businessId, conn);
-  await variantsRepository.findByIdsForUpdate(uniqueSorted(allItems.map((item) => item.variantId)), businessId, conn);
+  const products = await productsRepository.findByIdsForUpdate(productIds, businessId, conn);
+  const variants = await variantsRepository.findByIdsForUpdate(
+    uniqueSorted(allItems.map((item) => item.variantId)),
+    businessId,
+    conn,
+  );
+  await assertProductsActive(products, businessId, conn);
 
   if (!isVoid) {
     for (const productId of productIds) {
@@ -354,6 +399,7 @@ async function changeReturnInTransaction(conn, action, user, movement, reason) {
       deltas.set(variantId, (deltas.get(variantId) ?? 0) + sign * delta);
     }
   }
+  await assertVariantsActive(variants, deltas, businessId, conn);
   const { planned, insufficient } = await stockService.planDeltas(conn, businessId, deltas);
   if (insufficient.length > 0) {
     throw await stockService.insufficientStockError(conn, businessId, insufficient);
@@ -416,11 +462,15 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
       : null;
   const purchasePaymentIds = purchase ? await purchasePaymentIdsFor(action, movement, businessId, conn) : [];
   const items = await movementsRepository.findItemsByMovementId(movementId, businessId, conn);
-  const productIds = await lockAffected(movement, items, businessId, conn);
+  const { productIds, products, variants } = await lockAffected(movement, items, businessId, conn);
+  await assertProductsActive(products, businessId, conn);
   await assertTypeRules(action, movement, productIds, businessId, conn);
 
   const sign = action === 'void' ? -1 : 1;
   const deltas = new Map([...stockEffect(movement, items)].map(([variantId, delta]) => [variantId, sign * delta]));
+  if (movement.type !== MOVEMENT_TYPES.PRODUCT_EDIT && movement.type !== MOVEMENT_TYPES.PRODUCT_CREATE) {
+    await assertVariantsActive(variants, deltas, businessId, conn);
+  }
   const { planned, insufficient } = await stockService.planDeltas(conn, businessId, deltas);
   if (insufficient.length > 0) {
     throw await stockService.insufficientStockError(conn, businessId, insufficient);
@@ -436,6 +486,11 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
     await applyProductCreate(action, movement.details, businessId, conn);
   } else if (movement.type === MOVEMENT_TYPES.PRODUCT_EDIT) {
     notReverted = await applyProductEdit(action, movement, businessId, conn);
+    const { productId } = movement.details;
+    await stockService.assertDeactivationAllowed(conn, businessId, productId, {
+      active: products.find((product) => product.id === productId).active,
+      variants: variants.filter((variant) => variant.productId === productId),
+    });
   } else if (movement.type === MOVEMENT_TYPES.STOCK_IN) {
     notReverted = await applyMoneyChanges(action, movement, businessId, conn);
     if (purchase) await applyPurchasePayments(action, purchase, purchasePaymentIds, { businessId, userId, at }, conn);

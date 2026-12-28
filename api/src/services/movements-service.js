@@ -12,6 +12,7 @@ import * as stockService from './stock-service.js';
 import * as purchasesService from './purchases-service.js';
 import { derivePaymentStatus } from './sales-service.js';
 import { movementRef } from '../utils/refs.js';
+import { productActiveChange } from '../utils/product-active.js';
 
 function invalidReference(message, details) {
   return new AppError(message, 422, 'INVALID_REFERENCE', details);
@@ -117,7 +118,9 @@ export async function stockIn(businessId, userId, { reason, items, extraCosts = 
     const normalizedItems = purchaseItems.map((item, index) => ({ ...item, finalCost: finalCosts[index] }));
 
     // Se bloquean antes de crear el movimiento: así el orden de los ids es el orden real de los cambios.
-    await variantsRepository.findByIdsForUpdate(items.map((item) => item.variantId), businessId, conn);
+    // Y se vuelve a validar con producto y variantes bloqueados: pudo darse de baja mientras esperaba.
+    const locked = await variantsRepository.findForSaleForUpdate(items.map((item) => item.variantId), businessId, conn);
+    assertAllActive(items, new Map(locked.map((row) => [row.id, row])));
 
     const movementId = await movementsRepository.create(
       { businessId, userId, type: MOVEMENT_TYPES.STOCK_IN, reason: reason ?? null, details: null },
@@ -310,6 +313,7 @@ export async function search(businessId, filters, { stockDelta = false } = {}) {
           ? { supplierName: row.purchase.supplierName, ...purchaseDebt(row.purchase) }
           : null,
         ...(row.voided ? { voided: row.voided } : {}),
+        ...(row.type === MOVEMENT_TYPES.PRODUCT_EDIT ? { productActive: productActiveChange(row.details) } : {}),
       };
       if (stockDelta) {
         item.voidReason = row.voided?.reason ?? null;

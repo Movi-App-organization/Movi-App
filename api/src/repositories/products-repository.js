@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import { wordConditions } from '../utils/search.js';
+import { creationVoidedExists } from './movements-repository.js';
 
 const UPDATABLE_COLUMNS = Object.freeze({
   name: 'name',
@@ -39,13 +40,14 @@ export async function findByIdForUpdate(id, businessId, conn) {
 
 // Bloquea las filas en orden de id para evitar deadlocks.
 export async function findByIdsForUpdate(ids, businessId, conn) {
-  if (ids.length === 0) return;
+  if (ids.length === 0) return [];
 
   const placeholders = ids.map(() => '?').join(',');
-  await conn.query(
-    `SELECT id FROM products WHERE business_id = ? AND id IN (${placeholders}) ORDER BY id FOR UPDATE`,
+  const [rows] = await conn.query(
+    `SELECT id, name, active FROM products WHERE business_id = ? AND id IN (${placeholders}) ORDER BY id FOR UPDATE`,
     [businessId, ...ids],
   );
+  return rows.map((row) => ({ id: row.id, name: row.name, active: Boolean(row.active) }));
 }
 
 export async function updateFields(id, businessId, fields, conn = pool) {
@@ -100,6 +102,10 @@ export async function search({ businessId, q, categoryId, active, stock, page, l
   if (active !== undefined) {
     conditions.push('p.active = ?');
     params.push(active ? 1 : 0);
+  }
+  // Las bajas son productos inactivos: un alta anulada también queda inactiva, pero no es una baja.
+  if (active === false) {
+    conditions.push(`NOT ${creationVoidedExists('p.business_id', 'p.id')}`);
   }
 
   const having = stock === 'out' ? 'HAVING COALESCE(SUM(v.stock = 0), 0) > 0' : '';

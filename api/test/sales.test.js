@@ -43,12 +43,12 @@ async function countRows(business) {
 }
 
 // Verifica el rechazo y que no haya quedado nada escrito.
-async function assertRejected(context, body, status, code) {
+async function assertRejected(context, body, status, code, expectedStocks = [10, 10]) {
   const res = await sell(context.business.admin, body);
   assert.equal(res.status, status, JSON.stringify(res.body));
   assert.equal(res.body.error.code, code, JSON.stringify(res.body));
   assert.deepEqual(await countRows(context.business), { movements: 0, sales: 0, payments: 0 });
-  assert.deepEqual(stocks(await getProduct(context.business, context.product.id)), [10, 10]);
+  assert.deepEqual(stocks(await getProduct(context.business, context.product.id)), expectedStocks);
   return res.body.error;
 }
 
@@ -243,9 +243,9 @@ describe('ventas', () => {
   it('variante inactiva: 422', async () => {
     const context = await setup();
     await editProduct(context.business, context.product.id, {
-      variants: { update: [{ id: context.first.id, active: false }] },
+      variants: { update: [{ id: context.first.id, active: false, stockAdjustment: -10 }] },
     });
-    await assertRejected(context, saleBody([{ variantId: context.first.id, quantity: 1 }]), 422, 'VARIANT_INACTIVE');
+    await assertRejected(context, saleBody([{ variantId: context.first.id, quantity: 1 }]), 422, 'VARIANT_INACTIVE', [0, 10]);
   });
 
   it('variante de otro negocio: 422', async () => {

@@ -183,3 +183,19 @@ export async function findTotalsByIds(ids, businessId, conn = pool) {
   );
   return new Map(rows.map((row) => [row.movement_id, row.total]));
 }
+
+// Ventas activas sin entregar que incluyen alguna de estas variantes, de la más vieja a la más nueva.
+export async function findPendingDeliveries(businessId, variantIds, conn) {
+  if (variantIds.length === 0) return [];
+  const [rows] = await conn.query(
+    `SELECT DISTINCT s.movement_id AS sale_id, s.customer_name
+     FROM sales s
+     JOIN movements m ON m.business_id = s.business_id AND m.id = s.movement_id AND m.status = 'active'
+     JOIN movement_items mi ON mi.business_id = s.business_id AND mi.movement_id = s.movement_id
+     WHERE s.business_id = ? AND s.delivery_status <> 'delivered'
+       AND mi.variant_id IN (${variantIds.map(() => '?').join(',')})
+     ORDER BY s.movement_id`,
+    [businessId, ...variantIds],
+  );
+  return rows.map((row) => ({ saleId: row.sale_id, customerName: row.customer_name }));
+}

@@ -14,6 +14,7 @@ import * as returnsService from './returns-service.js';
 import * as purchasesService from './purchases-service.js';
 import { describeChanges, variantLabels } from './products-service.js';
 import { movementRef } from '../utils/refs.js';
+import { productActiveChange } from '../utils/product-active.js';
 
 const refOf = (id) => ({ id, ref: movementRef(MOVEMENT_TYPES.SALE, id) });
 const returnRef = (id) => ({ id, ref: movementRef(MOVEMENT_TYPES.RETURN, id) });
@@ -146,6 +147,7 @@ async function productEditBlock(businessId, movement, conn) {
   return {
     product: await productBlock(businessId, details.productId, conn),
     changes: describeChanges(details, labels, categoryNames),
+    productActive: productActiveChange(details),
   };
 }
 

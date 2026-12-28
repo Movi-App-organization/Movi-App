@@ -97,12 +97,11 @@ describe('anulación y recuperación de movimientos', () => {
     const movementId = await editProduct(business, product.id, {
       name: 'Remera premium',
       categoryId: business.categoryIds[1],
-      active: false,
       variants: {
         update: [
-          // A propósito en orden inverso al de los ids.
-          { id: second.id, active: false, stockAdjustment: 2 },
-          { id: first.id, price: '150.00', stockAdjustment: -3 },
+          // A propósito en orden inverso al de los ids. Para desactivarse tiene que quedar en 0.
+          { id: second.id, active: false, stockAdjustment: -10 },
+          { id: first.id, price: '150.00', stockAdjustment: 3 },
         ],
         add: [{ valueIds: [business.valueIds[2]], price: '120.00', cost: '50' }],
       },

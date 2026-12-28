@@ -11,6 +11,7 @@ import * as attributesRepository from '../repositories/attributes-repository.js'
 import * as purchasesRepository from '../repositories/purchases-repository.js';
 import * as stockService from './stock-service.js';
 import { movementRef } from '../utils/refs.js';
+import { productActiveChange } from '../utils/product-active.js';
 import { nameKey } from '../validators/products-validator.js';
 
 const MAX_VARIANTS_PER_PRODUCT = 200;
@@ -315,6 +316,11 @@ export async function update(businessId, userId, productId, body) {
     if (!product) {
       throw AppError.notFound();
     }
+    if (body.active === true && (await movementsRepository.isProductCreationVoided(businessId, productId, conn))) {
+      throw AppError.conflict('La creación del producto está anulada: recuperala primero', 'PRODUCT_VOIDED', {
+        productId,
+      });
+    }
 
     const changes = {};
     const fieldsToUpdate = {};
@@ -340,9 +346,13 @@ export async function update(businessId, userId, productId, body) {
     }
 
     // Orden de bloqueo: producto -> variantes por id, igual que stock.service y la anulación.
-    // Se bloquean todas antes de leerlas o modificarlas en el orden del body.
-    const variantIdsToUpdate = (body.variants?.update ?? []).map((upd) => upd.id);
-    await variantsRepository.findByIdsForUpdate(variantIdsToUpdate, businessId, conn);
+    // Se bloquean todas las del producto (y las del body) antes de leerlas o modificarlas.
+    const productVariants = await variantsRepository.findByProductIds([productId], businessId, conn);
+    const variantIdsToLock = [
+      ...new Set([...productVariants.map((v) => v.id), ...(body.variants?.update ?? []).map((upd) => upd.id)]),
+    ];
+    const locked = await variantsRepository.findByIdsForUpdate(variantIdsToLock, businessId, conn);
+    const before = { active: product.active, variants: locked.filter((v) => v.productId === productId) };
 
     const existingVariants = await variantsRepository.findByProductIds([productId], businessId, conn);
     const existingValueRows = await variantsRepository.findValuesByVariantIds(
@@ -370,6 +380,21 @@ export async function update(businessId, userId, productId, body) {
       existingVariants.length > 0
         ? attributeSetSignature(existingAttributeIdsByVariant.get(existingVariants[0].id) ?? [])
         : null;
+
+    // No se suma stock a algo dado de baja, salvo que este mismo pedido lo reactive.
+    const incoming = (body.variants?.update ?? []).filter(
+      (upd) => upd.stockAdjustment > 0 && existingVariants.some((v) => v.id === upd.id),
+    );
+    const blockedMessage = 'No se puede sumar stock a algo dado de baja. Reactivalo primero.';
+    if (incoming.length > 0 && !product.active && body.active !== true) {
+      throw AppError.conflict(blockedMessage, 'PRODUCT_INACTIVE', [{ productId, name: product.name }]);
+    }
+    const stillInactive = incoming
+      .filter((upd) => upd.active !== true && !existingVariants.find((v) => v.id === upd.id).active)
+      .map((upd) => ({ id: upd.id, productId }));
+    if (stillInactive.length > 0) {
+      throw await stockService.inactiveVariantsError(conn, businessId, stillInactive, blockedMessage);
+    }
 
     const variantsUpdated = [];
     const stockChanges = [];
@@ -515,6 +540,9 @@ export async function update(businessId, userId, productId, body) {
         });
       }
     }
+
+    // Con el stock final: un pedido puede ajustar a 0 y dar de baja a la vez.
+    await stockService.assertDeactivationAllowed(conn, businessId, productId, before);
 
     const movementId = await movementsRepository.create(
       {
@@ -734,6 +762,7 @@ async function buildHistory(businessId, productId, variantIds) {
       createdAt: movement.createdAt,
       units: stockUnits(movement, itemsByMovement.get(movement.id) ?? [], variantIds),
       changes: isEdit ? describeChanges(movement.details, labels, categoryNames) : [],
+      ...(isEdit ? { productActive: productActiveChange(movement.details) } : {}),
     });
   }
   return history;
@@ -752,6 +781,7 @@ export async function getById(businessId, id, { now = new Date() } = {}) {
 
   return {
     ...detail,
+    creationVoided: await movementsRepository.isProductCreationVoided(businessId, id, pool),
     createdAt: await movementsRepository.findProductCreatedAt(businessId, id),
     soldThisMonth: Math.max(0, sold - returned),
     history: await buildHistory(businessId, id, variantIds),

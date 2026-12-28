@@ -706,7 +706,9 @@ describe('GET /variants', () => {
   it('una variante desactivada por edición no aparece', async () => {
     const business = await createBusiness();
     const product = await createProduct(business);
-    await editProduct(business, product.id, { variants: { update: [{ id: product.variants[0].id, active: false }] } });
+    await editProduct(business, product.id, {
+      variants: { update: [{ id: product.variants[0].id, active: false, stockAdjustment: -10 }] },
+    });
     const res = await get(business.admin, '/variants?q=remera');
     assert.deepEqual(res.body.map((v) => v.variantId), [product.variants[1].id]);
   });

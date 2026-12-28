@@ -7,6 +7,7 @@ import * as paymentsRepository from '../repositories/payments-repository.js';
 import * as movementsRepository from '../repositories/movements-repository.js';
 import * as returnsRepository from '../repositories/returns-repository.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
+import * as productsRepository from '../repositories/products-repository.js';
 import * as movementsService from './movements-service.js';
 import * as salesService from './sales-service.js';
 import * as stockService from './stock-service.js';
@@ -121,6 +122,35 @@ function requireRefundMethod(refundMethod) {
   return refundMethod;
 }
 
+const INACTIVE_RETURN_MESSAGE =
+  'Está dado de baja. Un administrador tiene que reactivarlo antes de registrar la devolución.';
+
+async function assertRestockActive(restockItems, locked, saleItems, businessId, conn) {
+  const restocked = new Set(restockItems.map((item) => item.variantId));
+  const productOf = new Map(saleItems.map((item) => [item.variantId, item.productId]));
+  const variants = locked.filter((v) => restocked.has(v.id));
+
+  const productIds = [...new Set(variants.filter((v) => !v.productActive).map((v) => productOf.get(v.id)))];
+  if (productIds.length > 0) {
+    const products = await productsRepository.findByIdsForUpdate(productIds, businessId, conn);
+    throw AppError.conflict(
+      INACTIVE_RETURN_MESSAGE,
+      'PRODUCT_INACTIVE',
+      products.map((p) => ({ productId: p.id, name: p.name })),
+    );
+  }
+
+  const inactive = variants.filter((v) => !v.active);
+  if (inactive.length > 0) {
+    throw await stockService.inactiveVariantsError(
+      conn,
+      businessId,
+      inactive.map((v) => ({ id: v.id, productId: productOf.get(v.id) })),
+      INACTIVE_RETURN_MESSAGE,
+    );
+  }
+}
+
 export async function createReturn(businessId, userId, saleId, body) {
   const { reason, items, resolution, exchange } = body;
 
@@ -166,7 +196,9 @@ export async function createReturn(businessId, userId, saleId, body) {
       // el mismo orden que editar un producto, y evita deadlocks entre cambios cruzados.
       const restockItems = items.filter((item) => !item.damaged);
       const lockIds = new Set([...items, ...(exchange?.items ?? [])].map((item) => item.variantId));
-      await variantsRepository.findForSaleForUpdate([...lockIds], businessId, conn);
+      const locked = await variantsRepository.findForSaleForUpdate([...lockIds], businessId, conn);
+      // Las unidades sanas vuelven al stock: con todo bloqueado y antes de escribir nada.
+      await assertRestockActive(restockItems, locked, saleItems, businessId, conn);
 
       const returnId = await movementsRepository.create(
         { businessId, userId, type: MOVEMENT_TYPES.RETURN, reason, details: null, movementRefId: saleId },

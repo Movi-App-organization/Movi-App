@@ -5,6 +5,12 @@ import { tokenize } from '../utils/search.js';
 const DETAILS_PRODUCT_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.productId')) AS UNSIGNED)";
 const DETAILS_EXCHANGE_SALE_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.exchangeSaleId')) AS UNSIGNED)";
 
+// Condición SQL "el alta de este producto está anulada", para filtrar listados de productos.
+export const creationVoidedExists = (businessIdExpr, productIdExpr) => `EXISTS (
+  SELECT 1 FROM movements m
+  WHERE m.business_id = ${businessIdExpr} AND m.type = 'product_create' AND m.status = 'voided'
+    AND ${DETAILS_PRODUCT_ID} = ${productIdExpr})`;
+
 function mapVoided(row) {
   return {
     at: row.voided_at,

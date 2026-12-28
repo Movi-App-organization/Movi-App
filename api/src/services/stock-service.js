@@ -1,6 +1,10 @@
 import { pool } from '../config/db.js';
 import { AppError } from '../utils/AppError.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
+import * as productsRepository from '../repositories/products-repository.js';
+import * as salesRepository from '../repositories/sales-repository.js';
+import { MOVEMENT_TYPES } from '../constants/enums.js';
+import { movementRef } from '../utils/refs.js';
 
 function assertTxConn(conn) {
   if (conn === pool) {
@@ -42,6 +46,16 @@ export async function insufficientStockError(conn, businessId, shortages) {
       available,
       requested,
     })),
+  );
+}
+
+// `variants`: filas { id, productId } dadas de baja. Se usa con `throw await`.
+export async function inactiveVariantsError(conn, businessId, variants, message) {
+  const names = await variantsRepository.findDisplayNames(variants.map((v) => v.id), businessId, conn);
+  return AppError.conflict(
+    message,
+    'VARIANT_INACTIVE',
+    variants.map((v) => ({ variantId: v.id, productId: v.productId, name: names.get(v.id) })),
   );
 }
 
@@ -135,5 +149,52 @@ export async function applyPlanned(conn, businessId, planned) {
       variantId,
       businessId,
     ]);
+  }
+}
+
+// Nada puede quedar inactivo con stock ni con entregas pendientes. `before` es el estado previo a la
+// operación, leído con el producto y TODAS sus variantes bloqueados; acá se compara con el estado
+// final, antes de confirmar. Con esos bloqueos no puede entrar una venta nueva de estas variantes.
+export async function assertDeactivationAllowed(conn, businessId, productId, before) {
+  assertTxConn(conn);
+  const product = await productsRepository.findById(productId, businessId, conn);
+  const variants = await variantsRepository.findByProductIds([productId], businessId, conn);
+  const productOff = before.active && !product.active;
+  const wasActive = new Set(before.variants.filter((v) => v.active).map((v) => v.id));
+  const variantsOff = variants.filter((v) => wasActive.has(v.id) && !v.active);
+
+  let stocked = [];
+  let message = 'No se puede dar de baja algo que tiene stock';
+  const totalStock = variants.reduce((sum, v) => sum + v.stock, 0);
+  if (productOff && totalStock > 0) {
+    // El stock de las variantes dadas de baja no se ve en la app: se las nombra para poder encontrarlo.
+    const hidden = variants.filter((v) => !v.active && v.stock > 0);
+    const names = await variantsRepository.findDisplayNames(hidden.map((v) => v.id), businessId, conn);
+    const inactiveVariants = hidden.map((v) => ({ variantId: v.id, name: names.get(v.id), stock: v.stock }));
+    stocked = [{ productId, variantId: null, name: product.name, stock: totalStock, inactiveVariants }];
+    if (inactiveVariants.length > 0) {
+      const list = inactiveVariants.map((v) => v.name).join(', ');
+      message +=
+        inactiveVariants.length === 1
+          ? `. La variante dada de baja ${list} tiene stock.`
+          : `. Las variantes dadas de baja ${list} tienen stock.`;
+    }
+  } else {
+    const withStock = variantsOff.filter((v) => v.stock > 0);
+    const names = await variantsRepository.findDisplayNames(withStock.map((v) => v.id), businessId, conn);
+    stocked = withStock.map((v) => ({ productId, variantId: v.id, name: names.get(v.id), stock: v.stock }));
+  }
+  if (stocked.length > 0) {
+    throw AppError.conflict(message, 'STOCK_NOT_ZERO', stocked);
+  }
+
+  const leaving = (productOff ? variants : variantsOff).map((v) => v.id);
+  const pending = await salesRepository.findPendingDeliveries(businessId, leaving, conn);
+  if (pending.length > 0) {
+    throw AppError.conflict(
+      'Este producto está en ventas pendientes de entrega. Entregalas o anulalas antes de darlo de baja.',
+      'PENDING_DELIVERY',
+      pending.map(({ saleId, customerName }) => ({ saleId, ref: movementRef(MOVEMENT_TYPES.SALE, saleId), customerName })),
+    );
   }
 }
