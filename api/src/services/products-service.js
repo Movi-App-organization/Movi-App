@@ -728,8 +728,8 @@ function stockUnits(movement, items, productVariantIds) {
   return negative ? -quantity : quantity;
 }
 
-async function buildHistory(businessId, productId, variantIds) {
-  const movements = await movementsRepository.findProductHistory(businessId, productId, HISTORY_LIMIT);
+async function buildHistory(businessId, productId, variantIds, limit = HISTORY_LIMIT) {
+  const movements = await movementsRepository.findProductHistory(businessId, productId, limit);
   const items = await movementsRepository.findProductItems(
     businessId,
     productId,
@@ -768,6 +768,15 @@ async function buildHistory(businessId, productId, variantIds) {
     });
   }
   return history;
+}
+
+// El historial del detalle, con el tope que pida quien lo usa (la exportación lo quiere completo).
+export async function getHistory(businessId, productId, limit) {
+  if (!(await productsRepository.findById(productId, businessId))) {
+    throw AppError.notFound();
+  }
+  const variants = await variantsRepository.findByProductIds([productId], businessId);
+  return buildHistory(businessId, productId, new Set(variants.map((v) => v.id)), limit);
 }
 
 export async function getById(businessId, id, { now = new Date() } = {}) {

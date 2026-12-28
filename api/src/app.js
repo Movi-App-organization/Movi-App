@@ -14,7 +14,8 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
 app.use(helmet());
-app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }));
+// Content-Disposition expuesto: el front lee de ahí el nombre de los CSV.
+app.use(cors({ origin: env.CORS_ORIGINS, credentials: true, exposedHeaders: ['Content-Disposition'] }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 

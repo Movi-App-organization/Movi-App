@@ -1,9 +1,19 @@
 import * as productsService from '../services/products-service.js';
+import * as exportService from '../services/export-service.js';
 import { hideCosts } from '../utils/hide-costs.js';
+import { sendCsv } from '../lib/csv.js';
 
 export async function listProducts(req, res) {
   const result = await productsService.list(req.user.businessId, req.validated.query);
   res.status(200).json(result);
+}
+
+export async function exportProducts(req, res) {
+  sendCsv(res, await exportService.products(req.user.businessId, req.validated.query));
+}
+
+export async function exportProductHistory(req, res) {
+  sendCsv(res, await exportService.productHistory(req.user.businessId, req.validated.params.id));
 }
 
 export async function getProduct(req, res) {

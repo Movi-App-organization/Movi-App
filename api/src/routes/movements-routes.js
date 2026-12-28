@@ -1,17 +1,18 @@
 import { Router } from 'express';
-import { listMovements, getMovement, stockIn, stockOut } from '../controllers/movements-controller.js';
+import { listMovements, exportMovements, getMovement, stockIn, stockOut } from '../controllers/movements-controller.js';
 import { voidMovement, restoreMovement, listTrash } from '../controllers/voids-controller.js';
 import { auth, requireRole } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import { idParamSchema, stockInSchema, stockOutSchema, movementsQuerySchema } from '../validators/movements-validator.js';
 import { voidSchema, restoreSchema, trashQuerySchema } from '../validators/voids-validator.js';
 import { MOVEMENT_TYPES } from '../constants/enums.js';
-import { MOVEMENT_ROLES, VOID_ROLES, TRASH_ROLES } from '../constants/permissions.js';
+import { MOVEMENT_ROLES, VOID_ROLES, TRASH_ROLES, EXPORT_ROLES } from '../constants/permissions.js';
 
 const router = Router();
 
 router.get('/', auth, validate({ query: movementsQuerySchema }), listMovements);
-// Tiene que ir antes de /:id, si no "trash" se toma como un id.
+// Las rutas con nombre van antes de /:id, si no "export" y "trash" se toman como un id.
+router.get('/export', auth, requireRole(...EXPORT_ROLES), validate({ query: movementsQuerySchema }), exportMovements);
 router.get('/trash', auth, requireRole(...TRASH_ROLES), validate({ query: trashQuerySchema }), listTrash);
 router.get('/:id', auth, validate({ params: idParamSchema }), getMovement);
 router.post(

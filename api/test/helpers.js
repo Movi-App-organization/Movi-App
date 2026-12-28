@@ -116,6 +116,13 @@ export async function request(user, method, path, body) {
   return { status: response.status, body: await response.json() };
 }
 
+// Respuesta sin interpretar (para los CSV): cabeceras y texto tal cual, con el BOM.
+export async function rawResponse(user, path, headers = {}) {
+  const response = await fetch(`${baseUrl}${path}`, { headers: { Authorization: `Bearer ${user.token}`, ...headers } });
+  const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await response.arrayBuffer());
+  return { status: response.status, headers: response.headers, text };
+}
+
 // El alta nace sin stock: para los tests se pone directo en la base (un ingreso sumaría un movimiento
 // y cambiaría lo que prueban). `quantities` va en el orden de las variantes. Devuelve el mismo objeto
 // del alta, con el stock ya puesto.
