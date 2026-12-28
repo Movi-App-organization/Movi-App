@@ -4,7 +4,7 @@ import { additionProblem, buildUpdatePayload, diffChanges, initialValues, openBa
 import type { EditFormValues } from './editSchema'
 
 const product: ProductDetail = {
-  id: 5, name: 'Remera', active: true, category: 'Remeras', categoryId: 3, createdAt: '2026-12-01T12:00:00.000Z',
+  id: 5, name: 'Remera', active: true, creationVoided: false, category: 'Remeras', categoryId: 3, createdAt: '2026-12-01T12:00:00.000Z',
   totalStock: 4, variantCount: 2, price: 100, maxPrice: 100, soldThisMonth: 0,
   attributes: [{ name: 'Talle', values: ['S', 'M'] }, { name: 'Color', values: ['Rojo'] }],
   variants: [

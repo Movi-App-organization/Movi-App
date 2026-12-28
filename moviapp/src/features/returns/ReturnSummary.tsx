@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { formatMoney } from '../../utils/format'
@@ -7,7 +8,7 @@ import { computePayment, METHODS } from '../sales/new/saleMath'
 import type { ReturnTotals } from './returnMath'
 
 /** `message` = texto del error a mostrar (null si no hubo error). */
-export type ReturnFailure = string | null
+export type ReturnFailure = ReactNode
 export type ReturnBlock = { text: string; danger: boolean } | null
 
 /** Crédito, reemplazo, descuento y diferencia; método de reintegro o cobro de la diferencia. */

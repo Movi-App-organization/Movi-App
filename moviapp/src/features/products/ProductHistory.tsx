@@ -29,7 +29,7 @@ export function ProductHistory({
       ) : (
         <ol className="flex flex-col">
           {history.map((h) => {
-            const view = getMovementView(h.type, h.status)
+            const view = getMovementView(h.type, h.status, h.productActive)
             return (
               <li key={h.id} className="group flex gap-3">
                 <div className="flex flex-col items-center">

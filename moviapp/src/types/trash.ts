@@ -13,6 +13,8 @@ export type VoidedMovement = {
   /** "V-0236" */
   ref: string
   type: MovementType
+  /** Solo ediciones: false = baja, true = reactivación. */
+  productActive?: boolean
   detail: string
   /** Importe original (null si no aplica). */
   amount: number | null

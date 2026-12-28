@@ -9,7 +9,7 @@ import { getRowStatus } from './rowStatus'
 const STATUS_TEXT = { active: '', pending: 'text-warning-700', voided: 'text-ink-500' } as const
 
 function Card({ m }: { m: HistoryMovement }) {
-  const meta = getTypeMeta(m.type)
+  const meta = getTypeMeta(m.type, m.productActive)
   const voided = m.status === 'voided'
   const status = getRowStatus(m)
   const strike = voided ? 'line-through' : ''

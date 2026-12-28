@@ -7,7 +7,7 @@ import { formatMoney } from '../../../utils/format'
 const product = (stocks: [number, number] = [8, 12]): ProductDetail => ({
   id: 1448,
   name: 'Remera',
-  active: true,
+  active: true, creationVoided: false,
   category: 'Remeras',
   categoryId: 3,
   createdAt: '2026-12-01T12:00:00.000Z',

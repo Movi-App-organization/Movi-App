@@ -11,7 +11,7 @@ import { Skeleton } from '../components/ui/Skeleton'
 import { StockBadge } from '../components/ui/Badge'
 import { DeactivateProduct } from '../features/products/DeactivateProduct'
 import { ProductNotFound } from '../features/products/ProductNotFound'
-import { ProductUnavailable } from '../features/products/ProductUnavailable'
+import { InactiveProductNotice } from '../features/products/InactiveProductNotice'
 import { ProductHistory } from '../features/products/ProductHistory'
 import { ProductStats } from '../features/products/ProductStats'
 import { VariantsTable } from '../features/products/VariantsTable'
@@ -118,7 +118,7 @@ export function ProductDetailPage() {
 
         {!p.active && (
           <Reveal index={1}>
-            <ProductUnavailable />
+            <InactiveProductNotice product={p} isAdmin={isAdmin} />
           </Reveal>
         )}
 

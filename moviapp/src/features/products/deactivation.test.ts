@@ -73,7 +73,7 @@ describe('baja de variante', () => {
     const f = vi.fn().mockImplementation(async () => json(200, raw([0, 7])))
     vi.stubGlobal('fetch', f)
     const attempt = updateProduct('5', { reason: 'Baja', variants: [{ id: 10, active: false }] })
-    await expect(attempt).rejects.toEqual(new VariantHasStockError(7))
+    await expect(attempt).rejects.toEqual(new VariantHasStockError(7, 10))
     expect(calls(f).map((c) => c.method)).toEqual(['GET'])
   })
 })

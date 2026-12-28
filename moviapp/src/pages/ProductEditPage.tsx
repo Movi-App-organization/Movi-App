@@ -34,6 +34,7 @@ import { CategoryField } from '../features/products/form/CategoryField'
 import { FormSkeleton } from '../features/products/form/FormSkeleton'
 import { SuccessMark } from '../features/products/form/SuccessMark'
 import { ProductNotFound } from '../features/products/ProductNotFound'
+import { PendingSalesList } from '../features/products/PendingSalesList'
 import { ProductUnavailable } from '../features/products/ProductUnavailable'
 import { useAttributes } from '../hooks/useAttributes'
 import { useCategories } from '../hooks/useCategories'
@@ -41,6 +42,8 @@ import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useProduct } from '../hooks/useProduct'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
 import { useUpdateProduct } from '../hooks/useUpdateProduct'
+import { readPendingDeliveries } from '../lib/apiErrors'
+import type { PendingDelivery } from '../lib/apiErrors'
 import { getErrorMessage, NOT_CONFIRMED_MESSAGE } from '../lib/errorMessage'
 import { findSavedEdit, isUnconfirmed, refreshAfterUnconfirmed } from '../lib/saveFeedback'
 import { NewValueError } from '../services/attributes-service'
@@ -49,21 +52,24 @@ import type { Category, UpdatedProduct } from '../types/product-form'
 import type { ProductDetail } from '../types/products'
 import { formatDateTime } from '../utils/format'
 
-type Notice = { text: string; link?: { to: string; label: string } }
+type Notice = { text: string; link?: { to: string; label: string }; sales?: PendingDelivery[] }
 
 function SaveNotice({ notice, className = '' }: { notice: Notice; className?: string }) {
   return (
-    <p role="alert" className={`text-[13px] font-medium text-danger-700 ${className}`}>
-      {notice.text}
-      {notice.link && (
-        <>
-          {' '}
-          <Link to={notice.link.to} className="font-semibold underline">
-            {notice.link.label}
-          </Link>
-        </>
-      )}
-    </p>
+    <>
+      <p role="alert" className={`text-[13px] font-medium text-danger-700 ${className}`}>
+        {notice.text}
+        {notice.link && (
+          <>
+            {' '}
+            <Link to={notice.link.to} className="font-semibold underline">
+              {notice.link.label}
+            </Link>
+          </>
+        )}
+      </p>
+      <PendingSalesList sales={notice.sales ?? []} newTab />
+    </>
   )
 }
 
@@ -183,6 +189,19 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
     setValue(`variants.${i}`, { ...defaults.variants[i], remove: true }, { shouldDirty: true })
   }
 
+  // La API dice que esa variante tiene stock: se actualiza su fila (y su marca de baja se saca),
+  // sin tocar lo escrito en el resto.
+  const refreshStock = (variantId: number | string, stock: number) => {
+    void qc.invalidateQueries({ queryKey: ['product', id] })
+    void qc.invalidateQueries({ queryKey: ['products'] })
+    const i = base.product.variants.findIndex((v) => String(v.id) === String(variantId))
+    if (i < 0) return
+    const variants = base.product.variants.map((v, j) => (j === i ? { ...v, stock } : v))
+    const next = { ...base, product: { ...base.product, variants } }
+    setBase(next)
+    setValue(`variants.${i}`, initialValues(next).variants[i], { shouldDirty: true })
+  }
+
   // Vuelve a pedir el producto y mira su historial: si hay una edición posterior a la última conocida,
   // del mismo usuario y con el mismo motivo, el guardado llegó. Nunca se afirma que NO se guardó.
   const checkSaved = async (reason: string) => {
@@ -235,6 +254,7 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
         if (err instanceof VariantHasStockError) {
           setSheet(false)
           toast.show(variantStockMessage(err.stock), 'info')
+          refreshStock(err.variantId, err.stock)
           return
         }
         if (!isUnconfirmed(err)) return
@@ -284,7 +304,7 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
           : blockedSave
             ? { text: blockedSave }
             : saveError
-              ? { text: saveError }
+              ? { text: saveError, sales: readPendingDeliveries(update.error) }
               : null
 
   const discard = () => navigate(`/productos/${id}`)

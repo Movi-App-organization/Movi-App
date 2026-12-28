@@ -39,7 +39,7 @@ export function DetailHeader({ detail, perms, actions }: { detail: MovementDetai
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <TypeBadge type={detail.type} />
+            <TypeBadge type={detail.type} productActive={detail.productActive} />
             <h1 className={`font-mono text-2xl font-semibold tracking-[-0.01em] ${voided ? 'line-through' : ''}`}>{detail.ref}</h1>
             <StatusTag detail={detail} />
           </div>
@@ -61,7 +61,7 @@ export function DetailHeader({ detail, perms, actions }: { detail: MovementDetai
           )}
           {perms.canVoid && (
             <Button variant="secondary" className={DANGER_OUTLINE} icon={<Ban className="h-[18px] w-[18px]" aria-hidden />} onClick={actions.onVoid}>
-              {voidLabels(detail.type).action}
+              {voidLabels(detail.type, detail.productActive).action}
             </Button>
           )}
           <VoidNotice block={perms.block} locked={perms.locked} className="max-w-[360px]" />
@@ -122,7 +122,7 @@ export function MobileActionBar({ detail, perms, actions }: { detail: MovementDe
             onClick={actions.onVoid}
             className="h-11 rounded-xl px-4 text-body font-semibold text-danger-700 transition-[background-color,transform] duration-fast active:scale-95 active:bg-danger-50"
           >
-            {voidLabels(detail.type).action}
+            {voidLabels(detail.type, detail.productActive).action}
           </button>
         </div>
       )}

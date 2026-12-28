@@ -19,24 +19,24 @@ import { useProducts } from '../hooks/useProducts'
 import { getErrorMessage } from '../lib/errorMessage'
 import type { ProductFilters } from '../types/products'
 
-function readFilters(params: URLSearchParams): ProductFilters {
+function readFilters(params: URLSearchParams, isAdmin: boolean): ProductFilters {
   const stock = params.get('stock')
   return {
     q: params.get('q') ?? '',
     categoryId: params.get('categoria') || null,
     // "agotado" era el nombre viejo del filtro: se sigue aceptando por si queda algún enlace.
-    stock: stock === 'out' || stock === 'agotado' ? 'out' : null,
+    stock: stock === 'out' || stock === 'agotado' ? 'out' : stock === 'inactive' && isAdmin ? 'inactive' : null,
   }
 }
 
 export function ProductsPage() {
   const [params, setParams] = useSearchParams()
-  const filters = readFilters(params)
+  const { session } = useAuth()
+  const isAdmin = session?.role === ROLES.ADMIN
+  const filters = readFilters(params, isAdmin)
   const list = useProducts(filters)
   const { items, total, totals, isLoading, error, refetch } = list
   const cats = useCategories()
-  const { session } = useAuth()
-  const isAdmin = session?.role === ROLES.ADMIN
   const more = useInfiniteScroll(() => void list.fetchNextPage(), list.hasNextPage && !list.isFetchingNextPage && !list.isFetchNextPageError)
 
   const hasFilters = filters.q !== '' || filters.categoryId !== null || filters.stock !== null
@@ -59,8 +59,11 @@ export function ProductsPage() {
 
   // Sin productos: el negocio no tiene ninguno (totals no depende de los filtros).
   // Sin resultados: hay productos, pero ninguno cumple los filtros activos.
-  const noProducts = !!items && !!totals && totals.products === 0
-  const noMatches = !!items && !!totals && totals.products > 0 && items.length === 0
+  // `totals` cuenta solo los activos: el filtro Inactivos puede tener resultados con totals en 0.
+  const inactive = filters.stock === 'inactive'
+  const noProducts = !!items && !!totals && !inactive && totals.products === 0
+  const noInactive = inactive && items?.length === 0 && filters.q === '' && filters.categoryId === null
+  const noMatches = !!items && !!totals && !noProducts && !noInactive && items.length === 0
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
@@ -74,7 +77,7 @@ export function ProductsPage() {
         </Card>
       ) : (
         <>
-          {!noProducts && (
+          {(!noProducts || isAdmin) && (
             <Reveal index={1}>
               <ProductsFilters
                 filters={filters}
@@ -82,6 +85,7 @@ export function ProductsPage() {
                 categoriesError={!!cats.error}
                 onRetryCategories={() => void cats.refetch()}
                 onChange={onChange}
+                showInactive={isAdmin}
               />
             </Reveal>
           )}
@@ -114,6 +118,8 @@ export function ProductsPage() {
                   }
                 />
               )}
+
+              {noInactive && <EmptyState icon={Package} title="No hay productos dados de baja" />}
 
               {noMatches && (
                 <EmptyState

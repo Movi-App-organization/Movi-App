@@ -20,7 +20,7 @@ function Row({ m }: { m: HistoryMovement }) {
       className={`row-link item-in cursor-pointer border-b border-ink-100 ${voided ? 'opacity-60' : ''}`}
     >
       <td className="px-4 py-[13px]">
-        <TypeBadge type={m.type} />
+        <TypeBadge type={m.type} productActive={m.productActive} />
       </td>
       <td className="px-4 py-[13px]">
         {/* La fila entera abre el detalle (onClick); el link da el foco y el teclado. */}

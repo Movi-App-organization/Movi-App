@@ -1,4 +1,7 @@
 import { ApiError, apiFetch } from '../lib/api'
+import { readStockNotZero } from '../lib/apiErrors'
+import type { HiddenStock } from '../lib/apiErrors'
+import { deactivationStock } from '../features/products/deactivation'
 import type { CreatedProduct, CreateProductPayload, UpdatedProduct, UpdateProductPayload } from '../types/product-form'
 import type { ProductDetail, ProductFilters, ProductsPage } from '../types/products'
 import { resolveNewVariants } from './attributes-service'
@@ -7,13 +10,14 @@ import type { RawCreatedProduct, RawProductDetail, RawProductList, RawUpdatedPro
 
 export const PRODUCTS_PAGE_SIZE = 30
 
-/** Una página del listado. Solo productos activos: los anulados no se ofrecen en la app. */
+/** Una página del listado: productos activos o, con el filtro Inactivos, los dados de baja. */
 export async function getProducts(filters: ProductFilters, page = 1): Promise<ProductsPage> {
-  const params = new URLSearchParams({ page: String(page), limit: String(PRODUCTS_PAGE_SIZE), active: 'true' })
+  const inactive = filters.stock === 'inactive'
+  const params = new URLSearchParams({ page: String(page), limit: String(PRODUCTS_PAGE_SIZE), active: String(!inactive) })
   const q = filters.q.trim()
   if (q) params.set('q', q)
   if (filters.categoryId) params.set('categoryId', filters.categoryId)
-  if (filters.stock) params.set('stock', filters.stock)
+  if (filters.stock === 'out') params.set('stock', filters.stock)
   return mapProductsPage(await apiFetch<RawProductList>(`/products?${params.toString()}`))
 }
 
@@ -40,23 +44,38 @@ export async function createProduct(payload: CreateProductPayload): Promise<Crea
 /** Alguna variante a dar de baja ya tiene stock: no se guarda nada. */
 export class VariantHasStockError extends Error {
   stock: number
-  constructor(stock: number) {
+  variantId: number | string
+  constructor(stock: number, variantId: number | string) {
     super('La variante tiene stock')
     this.name = 'VariantHasStockError'
     this.stock = stock
+    this.variantId = variantId
   }
 }
 
-/** Vuelve a pedir el producto antes de dar de baja: la API no controla el stock. */
+/** Vuelve a pedir el producto antes de dar de baja; la API también controla el stock. */
 export async function deactivateProduct(
   id: string,
   reason: string,
-): Promise<{ status: 'done' } | { status: 'has-stock'; stock: number }> {
+): Promise<{ status: 'done' } | { status: 'has-stock'; stock: number; hidden?: HiddenStock[] }> {
   const fresh = await getProduct(id)
   if (fresh && !fresh.active) return { status: 'done' }
-  if (fresh && fresh.totalStock > 0) return { status: 'has-stock', stock: fresh.totalStock }
-  await updateProduct(id, { reason, active: false, variants: [] })
+  if (fresh) {
+    const { total, hidden } = deactivationStock(fresh)
+    if (total > 0) return { status: 'has-stock', stock: total, ...(hidden.length > 0 ? { hidden } : {}) }
+  }
+  try {
+    await updateProduct(id, { reason, active: false, variants: [] })
+  } catch (err) {
+    const [blocked] = readStockNotZero(err)
+    if (blocked) return { status: 'has-stock', stock: blocked.stock, ...(blocked.inactiveVariants ? { hidden: blocked.inactiveVariants } : {}) }
+    throw err
+  }
   return { status: 'done' }
+}
+
+export async function reactivateProduct(id: string, reason: string): Promise<void> {
+  await updateProduct(id, { reason, active: true, variants: [] })
 }
 
 export async function updateProduct(id: string, payload: UpdateProductPayload): Promise<UpdatedProduct> {
@@ -64,7 +83,7 @@ export async function updateProduct(id: string, payload: UpdateProductPayload): 
   if (removed.size > 0) {
     const fresh = await getProduct(id)
     const stocked = fresh?.variants.find((v) => removed.has(String(v.id)) && v.stock > 0)
-    if (stocked) throw new VariantHasStockError(stocked.stock)
+    if (stocked) throw new VariantHasStockError(stocked.stock, stocked.id)
   }
   // Los valores nuevos se crean recién acá, al guardar.
   const add = payload.add?.length ? await resolveNewVariants(payload.add) : []
@@ -85,7 +104,13 @@ export async function updateProduct(id: string, payload: UpdateProductPayload): 
       })) } : {}),
     }
   }
-  return mapUpdatedProduct(
-    await apiFetch<RawUpdatedProduct>(`/products/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
-  )
+  try {
+    return mapUpdatedProduct(
+      await apiFetch<RawUpdatedProduct>(`/products/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+    )
+  } catch (err) {
+    const blocked = readStockNotZero(err).find((b) => b.variantId !== null)
+    if (blocked?.variantId != null && removed.size > 0) throw new VariantHasStockError(blocked.stock, blocked.variantId)
+    throw err
+  }
 }

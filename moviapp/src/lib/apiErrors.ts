@@ -45,3 +45,62 @@ export function readTotalChanged(err: unknown): TotalChange | null {
     return null
   }
 }
+
+/** Un producto dado de baja que impide anular o recuperar (`PRODUCT_INACTIVE`). */
+export type InactiveProduct = { productId: number | string; name: string }
+
+export function readProductInactive(err: unknown): InactiveProduct[] {
+  if (!(err instanceof ApiError) || err.status !== 409 || err.code !== 'PRODUCT_INACTIVE' || !Array.isArray(err.details)) return []
+  return err.details.flatMap((d): InactiveProduct[] => {
+    const o = d as Partial<InactiveProduct> | null
+    if (!o || (typeof o.productId !== 'number' && typeof o.productId !== 'string') || typeof o.name !== 'string') return []
+    return [{ productId: o.productId, name: o.name }]
+  })
+}
+
+/** Algo que quedaría inactivo con stock (`STOCK_NOT_ZERO`). `variantId` null = el producto entero. */
+export type HiddenStock = { name: string; stock: number }
+export type StockNotZero = { variantId: number | string | null; stock: number; inactiveVariants?: HiddenStock[] }
+
+export function readStockNotZero(err: unknown): StockNotZero[] {
+  if (!(err instanceof ApiError) || err.status !== 409 || err.code !== 'STOCK_NOT_ZERO' || !Array.isArray(err.details)) return []
+  return err.details.flatMap((d): StockNotZero[] => {
+    const o = d as Partial<StockNotZero> | null
+    if (!o || typeof o.stock !== 'number') return []
+    const hidden = Array.isArray(o.inactiveVariants) ? o.inactiveVariants : []
+    return [{ variantId: o.variantId ?? null, stock: o.stock, ...(hidden.length > 0 ? { inactiveVariants: hidden } : {}) }]
+  })
+}
+
+/** Una venta sin entregar que impide la baja (`PENDING_DELIVERY`). */
+export type PendingDelivery = { saleId: number | string; ref: string; customerName: string }
+
+export function readPendingDeliveries(err: unknown): PendingDelivery[] {
+  if (!(err instanceof ApiError) || err.status !== 409 || err.code !== 'PENDING_DELIVERY' || !Array.isArray(err.details)) return []
+  return err.details.flatMap((d): PendingDelivery[] => {
+    const o = d as Partial<PendingDelivery> | null
+    if (!o || (typeof o.saleId !== 'number' && typeof o.saleId !== 'string') || typeof o.ref !== 'string') return []
+    return [{ saleId: o.saleId, ref: o.ref, customerName: o.customerName ?? '' }]
+  })
+}
+
+/**
+ * Lo dado de baja que impide anular, recuperar o devolver (409 `PRODUCT_INACTIVE` o `VARIANT_INACTIVE`):
+ * el mensaje a mostrar y los productos a enlazar. `null` si el error es otro.
+ */
+export function readInactiveBlock(err: unknown): { message: string; products: InactiveProduct[] } | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null
+  const products = readProductInactive(err)
+  if (products.length > 0) return { message: err.message, products }
+  if (err.code !== 'VARIANT_INACTIVE' || !Array.isArray(err.details)) return null
+  const variants = err.details.flatMap((d): InactiveProduct[] => {
+    const o = d as Partial<InactiveProduct> | null
+    if (!o || (typeof o.productId !== 'number' && typeof o.productId !== 'string') || typeof o.name !== 'string') return []
+    return [{ productId: o.productId, name: o.name }]
+  })
+  if (variants.length === 0) return null
+  return {
+    message: `${err.message} ${variants.map((v) => v.name).join(', ')}.`,
+    products: variants.filter((v, i) => variants.findIndex((o) => o.productId === v.productId) === i),
+  }
+}

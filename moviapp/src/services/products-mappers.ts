@@ -47,6 +47,7 @@ type RawHistoryEntry = {
   id: number
   ref: string
   type: MovementType
+  productActive?: boolean | null
   status: MovementStatus
   userId: number
   userName: string
@@ -58,6 +59,7 @@ type RawHistoryEntry = {
 
 export type RawProductDetail = RawProductBase & {
   createdAt: string
+  creationVoided?: boolean
   soldThisMonth: number
   history: RawHistoryEntry[]
 }
@@ -108,6 +110,7 @@ function mapHistoryEntry(raw: RawHistoryEntry): ProductHistoryEntry {
     id: raw.id,
     ref: raw.ref,
     type: raw.type,
+    ...(typeof raw.productActive === 'boolean' ? { productActive: raw.productActive } : {}),
     status: raw.status,
     detail: describeHistory({ type: raw.type, units: raw.units, changes: raw.changes }),
     userId: raw.userId,
@@ -123,6 +126,7 @@ export function mapProductDetail(raw: RawProductDetail): ProductDetail {
     id: raw.id,
     name: raw.name,
     active: raw.active,
+    creationVoided: raw.creationVoided === true,
     category: raw.categoryName ?? '',
     categoryId: raw.categoryId,
     createdAt: raw.createdAt,

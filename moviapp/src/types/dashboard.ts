@@ -28,6 +28,8 @@ export type RecentMovement = {
   id: number | string
   ref: string
   type: MovementType
+  /** Solo ediciones: false = baja, true = reactivación. */
+  productActive?: boolean
   status: MovementStatus
   detail: string
   amount: number | null
