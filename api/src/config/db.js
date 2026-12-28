@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise';
 import { env } from './env.js';
+import { AppError } from '../utils/AppError.js';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
@@ -46,12 +47,21 @@ const DEADLOCK_MAX_ATTEMPTS = 3;
 const DEADLOCK_MIN_DELAY_MS = 10;
 const DEADLOCK_MAX_DELAY_MS = 50;
 
+const LOCK_TIMEOUT_SECONDS = 5;
+
 const isDeadlock = (error) => error?.errno === 1213;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function runTransaction(fn, readCommitted) {
+async function runTransaction(fn, readCommitted, lock) {
   const conn = await pool.getConnection();
+  let locked = false;
   try {
+    // Antes del SET TRANSACTION: si no, este SELECT se llevaría el aislamiento pedido.
+    if (lock) {
+      const [[row]] = await conn.query('SELECT GET_LOCK(?, ?) AS ok', [lock, LOCK_TIMEOUT_SECONDS]);
+      locked = Number(row.ok) === 1;
+      if (!locked) throw AppError.conflict('Hay otra operación igual en curso, reintentá', 'LOCK_CONFLICT');
+    }
     // Sin SESSION, vale solo para la transacción que empieza a continuación.
     if (readCommitted) await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await conn.beginTransaction();
@@ -66,7 +76,18 @@ async function runTransaction(fn, readCommitted) {
     }
     throw error;
   } finally {
+    await releaseConnection(conn, locked ? lock : null);
+  }
+}
+
+// El candado es de la conexión: hay que soltarlo antes de devolverla al pool. Si no se puede, se
+// descarta la conexión, y la base lo libera al cerrarla.
+async function releaseConnection(conn, lock) {
+  try {
+    if (lock) await conn.query('SELECT RELEASE_LOCK(?)', [lock]);
     conn.release();
+  } catch {
+    conn.destroy();
   }
 }
 
@@ -79,10 +100,12 @@ async function runTransaction(fn, readCommitted) {
 // innodb_snapshot_isolation=ON) responde error 1020 a un FOR UPDATE sobre una fila que cambió después del
 // snapshot; MySQL simplemente lee lo último. Todas las transacciones toman sus bloqueos en orden y leen
 // precio/stock con bloqueo, así que no dependen del snapshot. `readCommitted: false` queda para quien lo pida.
-export async function withTransaction(fn, { readCommitted = true } = {}) {
+// `lock` es un candado con nombre (GET_LOCK) en la misma conexión, para serializar operaciones que no
+// tienen una fila que bloquear; si no se consigue a tiempo, 409 LOCK_CONFLICT.
+export async function withTransaction(fn, { readCommitted = true, lock } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await runTransaction(fn, readCommitted);
+      return await runTransaction(fn, readCommitted, lock);
     } catch (error) {
       if (!isDeadlock(error) || attempt >= DEADLOCK_MAX_ATTEMPTS) throw error;
       const span = DEADLOCK_MAX_DELAY_MS - DEADLOCK_MIN_DELAY_MS;

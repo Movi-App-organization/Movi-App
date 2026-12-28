@@ -6,14 +6,17 @@ import {
   updateProduct,
   exportProducts,
   exportProductHistory,
+  importTemplate,
+  importProducts,
 } from '../controllers/products-controller.js';
 import { auth, requireRole } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import { idParamSchema } from '../validators/catalog-validator.js';
 import { ignorePaging } from '../validators/export-query.js';
 import { createProductSchema, updateProductSchema, productsQuerySchema } from '../validators/products-validator.js';
+import { importBodySchema, importQuerySchema } from '../validators/import-validator.js';
 import { MOVEMENT_TYPES } from '../constants/enums.js';
-import { CATALOG_CREATE_ROLES, MOVEMENT_ROLES, EXPORT_ROLES } from '../constants/permissions.js';
+import { CATALOG_CREATE_ROLES, MOVEMENT_ROLES, EXPORT_ROLES, IMPORT_ROLES } from '../constants/permissions.js';
 
 const router = Router();
 
@@ -26,6 +29,14 @@ router.get(
   requireRole(...EXPORT_ROLES),
   validate({ params: idParamSchema }),
   exportProductHistory,
+);
+router.get('/import/template', auth, requireRole(...IMPORT_ROLES), importTemplate);
+router.post(
+  '/import',
+  auth,
+  requireRole(...IMPORT_ROLES),
+  validate({ query: importQuerySchema, body: importBodySchema }),
+  importProducts,
 );
 router.get('/:id', auth, validate({ params: idParamSchema }), getProduct);
 router.post(

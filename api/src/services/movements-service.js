@@ -104,57 +104,71 @@ async function updateCostsAndPrices(businessId, items, conn) {
   return updated;
 }
 
-export async function stockIn(businessId, userId, { reason, items, extraCosts = [], supplierName, payment }) {
+export async function stockIn(businessId, userId, data) {
   return withTransaction(async (conn) => {
-    const variantsById = await loadVariantsForItems(businessId, items, conn);
-    assertAllActive(items, variantsById);
+    const movementId = await insertStockIn(conn, businessId, userId, data);
+    return stockMovementResponse(businessId, movementId, conn);
+  });
+}
 
-    const purchaseItems = items.map((item) => ({
-      ...item,
-      unitPrice: normalizePrice(item.unitCost),
-      price: item.price !== undefined ? normalizePrice(item.price) : undefined,
-    }));
-    const normalizedExtras = extraCosts.map((cost) => ({ ...cost, amount: normalizePrice(cost.amount) }));
-    const { goodsTotal, extraPerUnit, finalCosts } = purchaseTotals(purchaseItems, normalizedExtras);
-    const normalizedItems = purchaseItems.map((item, index) => ({ ...item, finalCost: finalCosts[index] }));
+// El ingreso dentro de la transacción de quien llama. Con `recordPurchase: false` no se registran datos de
+// pago (la importación carga stock que ya se tiene, no una deuda).
+export async function insertStockIn(
+  conn,
+  businessId,
+  userId,
+  { reason, items, extraCosts = [], supplierName, payment, recordPurchase = true },
+) {
+  const variantsById = await loadVariantsForItems(businessId, items, conn);
+  assertAllActive(items, variantsById);
 
-    // Se bloquean antes de crear el movimiento: así el orden de los ids es el orden real de los cambios.
-    // Y se vuelve a validar con producto y variantes bloqueados: pudo darse de baja mientras esperaba.
-    const locked = await variantsRepository.findForSaleForUpdate(items.map((item) => item.variantId), businessId, conn);
-    assertAllActive(items, new Map(locked.map((row) => [row.id, row])));
+  const purchaseItems = items.map((item) => ({
+    ...item,
+    unitPrice: normalizePrice(item.unitCost),
+    price: item.price !== undefined ? normalizePrice(item.price) : undefined,
+  }));
+  const normalizedExtras = extraCosts.map((cost) => ({ ...cost, amount: normalizePrice(cost.amount) }));
+  const { goodsTotal, extraPerUnit, finalCosts } = purchaseTotals(purchaseItems, normalizedExtras);
+  const normalizedItems = purchaseItems.map((item, index) => ({ ...item, finalCost: finalCosts[index] }));
 
-    const movementId = await movementsRepository.create(
-      { businessId, userId, type: MOVEMENT_TYPES.STOCK_IN, reason: reason ?? null, details: null },
-      conn,
-    );
+  // Se bloquean antes de crear el movimiento: así el orden de los ids es el orden real de los cambios.
+  // Y se vuelve a validar con producto y variantes bloqueados: pudo darse de baja mientras esperaba.
+  const locked = await variantsRepository.findForSaleForUpdate(items.map((item) => item.variantId), businessId, conn);
+  assertAllActive(items, new Map(locked.map((row) => [row.id, row])));
 
-    await movementsRepository.createItems(
-      businessId,
-      movementId,
-      normalizedItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.unitPrice })),
-      conn,
-    );
+  const movementId = await movementsRepository.create(
+    { businessId, userId, type: MOVEMENT_TYPES.STOCK_IN, reason: reason ?? null, details: null },
+    conn,
+  );
+
+  await movementsRepository.createItems(
+    businessId,
+    movementId,
+    normalizedItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.unitPrice })),
+    conn,
+  );
+  if (recordPurchase) {
     await purchasesService.register(conn, {
       businessId, userId, movementId, goodsTotal, supplierName, payment, extraCosts: normalizedExtras,
     });
+  }
 
-    const stockChanges = await stockService.increase(conn, businessId, items);
-    // increase ya bloqueó estas variantes: el costo y el precio leídos acá son los vigentes.
-    const variantsUpdated = await updateCostsAndPrices(businessId, normalizedItems, conn);
+  const stockChanges = await stockService.increase(conn, businessId, items);
+  // increase ya bloqueó estas variantes: el costo y el precio leídos acá son los vigentes.
+  const variantsUpdated = await updateCostsAndPrices(businessId, normalizedItems, conn);
 
-    await movementsRepository.updateDetails(
-      movementId,
-      businessId,
-      {
-        stockChanges: stockChanges.map((change) => ({ ...change, delta: change.after - change.before })),
-        variantsUpdated,
-        extraPerUnit,
-      },
-      conn,
-    );
+  await movementsRepository.updateDetails(
+    movementId,
+    businessId,
+    {
+      stockChanges: stockChanges.map((change) => ({ ...change, delta: change.after - change.before })),
+      variantsUpdated,
+      extraPerUnit,
+    },
+    conn,
+  );
 
-    return stockMovementResponse(businessId, movementId, conn);
-  });
+  return movementId;
 }
 
 export async function stockOut(businessId, userId, { reason, items }) {

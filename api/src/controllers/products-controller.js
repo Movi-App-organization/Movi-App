@@ -1,5 +1,6 @@
 import * as productsService from '../services/products-service.js';
 import * as exportService from '../services/export-service.js';
+import * as importService from '../services/import-service.js';
 import { hideCosts } from '../utils/hide-costs.js';
 import { sendCsv } from '../lib/csv.js';
 
@@ -14,6 +15,19 @@ export async function exportProducts(req, res) {
 
 export async function exportProductHistory(req, res) {
   sendCsv(res, await exportService.productHistory(req.user.businessId, req.validated.params.id));
+}
+
+export async function importTemplate(req, res) {
+  sendCsv(res, { filename: 'plantilla-productos.csv', csv: await importService.template(req.user.businessId) });
+}
+
+export async function importProducts(req, res) {
+  const { rows } = req.validated.body;
+  if (req.validated.query.dryRun === 'true') {
+    res.status(200).json(await importService.preview(req.user.businessId, rows));
+    return;
+  }
+  res.status(201).json(await importService.confirm(req.user.businessId, req.user.id, rows));
 }
 
 export async function getProduct(req, res) {
