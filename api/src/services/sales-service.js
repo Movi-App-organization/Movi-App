@@ -22,6 +22,13 @@ export function derivePaymentStatus(paidCents, totalCents) {
   return paidCents === 0 ? PAYMENT_STATUS.PENDING : PAYMENT_STATUS.PARTIAL;
 }
 
+// Todo entregado = delivered; nada = pending; una parte = partial.
+export function deriveDeliveryStatus(items) {
+  const delivered = items.filter((item) => item.isDelivered).length;
+  if (delivered === items.length) return DELIVERY_STATUS.DELIVERED;
+  return delivered === 0 ? DELIVERY_STATUS.PENDING : DELIVERY_STATUS.PARTIAL;
+}
+
 function assertSellable(variantIds, variantsById) {
   const missing = variantIds.filter((id) => !variantsById.has(id));
   if (missing.length > 0) {
@@ -85,7 +92,13 @@ function calculateTotals(items, variantsById, globalDiscount = '0', discountFrom
 
     subtotal += gross - discount;
     assertFits(subtotal);
-    return { variantId: item.variantId, quantity: item.quantity, unitPrice: price, discount: fromCents(discount) };
+    return {
+      variantId: item.variantId,
+      quantity: item.quantity,
+      unitPrice: price,
+      discount: fromCents(discount),
+      isBackorder: item.isBackorder ?? false,
+    };
   });
 
   const discount = discountFromSubtotal ? discountFromSubtotal(subtotal) : toCents(globalDiscount);
@@ -134,6 +147,10 @@ export async function hydrateSale(businessId, id, conn = pool) {
       discount: item.discount,
       lineTotal: fromCents(lineTotal),
       returnedQuantity: returnedHere,
+      id: item.id,
+      isBackorder: item.isBackorder,
+      isDelivered: item.isDelivered,
+      deliveredAt: item.deliveredAt,
     };
   });
 
@@ -169,10 +186,12 @@ export async function createSaleWithConn(conn, businessId, userId, body, { disco
   const { items, payments, delivered, customerName, customerPhone, notes } = body;
 
   // Bloquea las variantes antes de insertar nada: el precio y el stock no cambian hasta el commit.
-  const variantIds = items.map((item) => item.variantId);
+  const variantIds = [...new Set(items.map((item) => item.variantId))];
   const variants = await variantsRepository.findForSaleForUpdate(variantIds, businessId, conn);
   const variantsById = new Map(variants.map((variant) => [variant.id, variant]));
   assertSellable(variantIds, variantsById);
+  // Lo encargado por otros clientes. Va antes de insertar, para no contar los encargos de esta venta.
+  const reserved = await variantsRepository.findReservedUnits(variantIds, businessId, conn);
 
   const { lines, discount, total } = calculateTotals(items, variantsById, body.discount, discountFromSubtotal, priceOverrides);
 
@@ -195,12 +214,21 @@ export async function createSaleWithConn(conn, businessId, userId, body, { disco
     { businessId, userId, type: MOVEMENT_TYPES.SALE, reason: null, details: null },
     conn,
   );
-  await movementsRepository.createItems(businessId, saleId, lines, conn);
+  // Lo que se lleva ahora: las filas normales, si la venta se entrega. Un encargo nace siempre pendiente.
+  const saleLines = lines.map((line) => ({ ...line, isDelivered: delivered && !line.isBackorder }));
+  const deliveryStatus = deriveDeliveryStatus(saleLines);
+  await movementsRepository.createItems(
+    businessId,
+    saleId,
+    saleLines.map((line) => ({ ...line, deliveredBy: line.isDelivered ? userId : null })),
+    conn,
+  );
 
   const stockChanges = await stockService.decrease(
     conn,
     businessId,
-    lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    lines.filter((line) => !line.isBackorder).map(({ variantId, quantity }) => ({ variantId, quantity })),
+    { reserved },
   );
   await movementsRepository.updateDetails(
     saleId,
@@ -217,8 +245,8 @@ export async function createSaleWithConn(conn, businessId, userId, body, { disco
       discount: fromCents(discount),
       paidAmount: fromCents(paid),
       paymentStatus: derivePaymentStatus(paid, total),
-      deliveryStatus: delivered ? DELIVERY_STATUS.DELIVERED : DELIVERY_STATUS.PENDING,
-      deliveredBy: delivered ? userId : null,
+      deliveryStatus,
+      deliveredBy: deliveryStatus === DELIVERY_STATUS.DELIVERED ? userId : null,
       customerName,
       customerPhone,
       notes: notes || null,
@@ -256,6 +284,8 @@ export async function search(businessId, { from, to, ...filters }) {
       balance: balanceOf(row),
       paymentStatus: row.paymentStatus,
       deliveryStatus: row.deliveryStatus,
+      isBackorder:
+        row.deliveryStatus === DELIVERY_STATUS.PENDING && (aggregates.get(row.id)?.allBackorder ?? false),
       status: row.status,
     })),
     page: filters.page,
@@ -284,14 +314,41 @@ export async function lockActiveSale(businessId, id, conn) {
   return sale;
 }
 
-export async function deliver(businessId, userId, id) {
+// Entrega filas completas. Un encargo descuenta stock recién acá; una fila normal ya lo descontó al vender.
+// Orden de bloqueo: venta -> productos -> variantes, igual que anular y devolver.
+export async function deliver(businessId, userId, id, { itemIds } = {}) {
   return withTransaction(async (conn) => {
     const sale = await lockActiveSale(businessId, id, conn);
     if (sale.deliveryStatus === DELIVERY_STATUS.DELIVERED) {
       throw AppError.conflict('La venta ya fue entregada', 'ALREADY_DELIVERED');
     }
 
-    await salesRepository.markDelivered(id, businessId, userId, conn);
+    const items = await movementsRepository.findItemsByMovementId(id, businessId, conn);
+    const chosen = new Set(itemIds ?? items.filter((item) => !item.isDelivered).map((item) => item.id));
+    const selected = items.filter((item) => chosen.has(item.id));
+    if (selected.length !== chosen.size) {
+      throw AppError.badRequest('Algunos productos no son de esta venta', 'ITEM_NOT_IN_SALE');
+    }
+    if (selected.some((item) => item.isDelivered)) {
+      throw AppError.conflict('Alguno de esos productos ya fue entregado', 'ALREADY_DELIVERED');
+    }
+
+    const backorders = selected.filter((item) => item.isBackorder);
+    if (backorders.length > 0) {
+      const variantIds = [...new Set(backorders.map((item) => item.variantId))];
+      await variantsRepository.findForSaleForUpdate(variantIds, businessId, conn);
+      await stockService.decrease(
+        conn,
+        businessId,
+        backorders.map(({ variantId, quantity }) => ({ variantId, quantity })),
+      );
+    }
+
+    await movementsRepository.markItemsDelivered([...chosen], id, businessId, userId, conn);
+    const status = deriveDeliveryStatus(
+      items.map((item) => ({ isDelivered: item.isDelivered || chosen.has(item.id) })),
+    );
+    await salesRepository.updateDelivery(id, businessId, { status, userId }, conn);
     return hydrateSale(businessId, id, conn);
   });
 }

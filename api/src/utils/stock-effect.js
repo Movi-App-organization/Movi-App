@@ -15,6 +15,8 @@ export function stockEffect(movement, items) {
   const sign = OUTBOUND_TYPES.has(movement.type) ? -1 : 1;
   for (const item of items) {
     if (item.restock === false) continue;
+    // Un encargo sin entregar nunca descontó stock.
+    if (item.isBackorder && !item.isDelivered) continue;
     add(item.variantId, sign * item.quantity);
   }
 

@@ -157,11 +157,13 @@ export async function search(
   };
 }
 
-export async function markDelivered(id, businessId, userId, conn) {
+// La fecha y el usuario de la venta se cargan recién cuando está todo entregado.
+export async function updateDelivery(id, businessId, { status, userId }, conn) {
+  const deliveredBy = status === 'delivered' ? userId : null;
   await conn.query(
-    `UPDATE sales SET delivery_status = 'delivered', delivered_at = CURRENT_TIMESTAMP, delivered_by = ?
+    `UPDATE sales SET delivery_status = ?, delivered_at = IF(? IS NULL, NULL, CURRENT_TIMESTAMP), delivered_by = ?
      WHERE business_id = ? AND movement_id = ?`,
-    [userId, businessId, id],
+    [status, deliveredBy, deliveredBy, businessId, id],
   );
 }
 
@@ -184,7 +186,8 @@ export async function findTotalsByIds(ids, businessId, conn = pool) {
   return new Map(rows.map((row) => [row.movement_id, row.total]));
 }
 
-// Ventas activas sin entregar que incluyen alguna de estas variantes, de la más vieja a la más nueva.
+// Ventas activas sin entregar que incluyen alguna de estas variantes en una fila pendiente (una fila ya
+// entregada no cuenta), de la más vieja a la más nueva.
 export async function findPendingDeliveries(businessId, variantIds, conn) {
   if (variantIds.length === 0) return [];
   const [rows] = await conn.query(
@@ -192,7 +195,7 @@ export async function findPendingDeliveries(businessId, variantIds, conn) {
      FROM sales s
      JOIN movements m ON m.business_id = s.business_id AND m.id = s.movement_id AND m.status = 'active'
      JOIN movement_items mi ON mi.business_id = s.business_id AND mi.movement_id = s.movement_id
-     WHERE s.business_id = ? AND s.delivery_status <> 'delivered'
+     WHERE s.business_id = ? AND s.delivery_status <> 'delivered' AND mi.is_delivered = 0
        AND mi.variant_id IN (${variantIds.map(() => '?').join(',')})
      ORDER BY s.movement_id`,
     [businessId, ...variantIds],

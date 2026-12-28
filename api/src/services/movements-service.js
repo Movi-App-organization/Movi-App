@@ -13,6 +13,7 @@ import * as purchasesService from './purchases-service.js';
 import { derivePaymentStatus } from './sales-service.js';
 import { movementRef } from '../utils/refs.js';
 import { productActiveChange } from '../utils/product-active.js';
+import { deliverySummary, withNames } from '../utils/pending-delivery.js';
 
 function invalidReference(message, details) {
   return new AppError(message, 422, 'INVALID_REFERENCE', details);
@@ -271,6 +272,7 @@ export async function search(businessId, filters, { stockDelta = false } = {}) {
   for (const row of rows) {
     const items = itemsByMovement.get(row.id) ?? [];
     if (items[0]) variantIds.add(items[0].variantId);
+    if (row.sale) items.filter((item) => !item.isDelivered).forEach((item) => variantIds.add(item.variantId));
     if (stockDelta) {
       items.forEach((item) => variantIds.add(item.variantId));
       (row.details?.stockChanges ?? []).forEach((change) => variantIds.add(change.variantId));
@@ -290,6 +292,8 @@ export async function search(businessId, filters, { stockDelta = false } = {}) {
       const items = itemsByMovement.get(row.id) ?? [];
       const sale = row.sale;
       const isReturn = row.type === MOVEMENT_TYPES.RETURN;
+      // Una venta anulada no tiene nada pendiente de entregar.
+      const delivery = deliverySummary(sale && row.status === 'active' ? items : [], sale?.deliveryStatus);
       const item = {
         id: row.id,
         ref: movementRef(row.type, row.id),
@@ -307,6 +311,8 @@ export async function search(businessId, filters, { stockDelta = false } = {}) {
         customerName: sale?.customerName ?? null,
         paymentStatus: sale?.paymentStatus ?? null,
         deliveryStatus: sale?.deliveryStatus ?? null,
+        isBackorder: delivery.isBackorder,
+        pendingItems: withNames(delivery.pending, names),
         balance: sale ? fromCents(toCents(sale.total) - toCents(sale.paidAmount)) : null,
         // Va aparte de paymentStatus y balance, que son de ventas.
         purchase: row.purchase

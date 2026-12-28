@@ -182,17 +182,29 @@ CREATE TABLE movement_items (
     unit_price DECIMAL(12,2) NULL,
     discount DECIMAL(12,2) NOT NULL DEFAULT 0,
     restock TINYINT(1) NOT NULL DEFAULT 1,
+    is_backorder TINYINT(1) NOT NULL DEFAULT 0,
+    is_delivered TINYINT(1) NOT NULL DEFAULT 0,
+    delivered_at DATETIME NULL,
+    delivered_by INT UNSIGNED NULL,
     PRIMARY KEY (id),
     KEY idx_mi_movement (business_id, movement_id),
     KEY idx_mi_variant (business_id, variant_id),
+    KEY idx_mi_backorder (business_id, is_backorder, is_delivered, variant_id),
     CONSTRAINT fk_mi_movement FOREIGN KEY (business_id, movement_id)
         REFERENCES movements (business_id, id),
     CONSTRAINT fk_mi_variant FOREIGN KEY (business_id, variant_id)
         REFERENCES variants (business_id, id),
+    CONSTRAINT fk_mi_delivered_by FOREIGN KEY (delivered_by) REFERENCES users (id),
     CONSTRAINT chk_mi_quantity CHECK (quantity > 0),
     CONSTRAINT chk_mi_price CHECK (unit_price IS NULL OR unit_price >= 0),
     CONSTRAINT chk_mi_discount CHECK (discount >= 0),
-    CONSTRAINT chk_mi_restock CHECK (restock IN (0, 1))
+    CONSTRAINT chk_mi_restock CHECK (restock IN (0, 1)),
+    CONSTRAINT chk_mi_backorder CHECK (is_backorder IN (0, 1)),
+    CONSTRAINT chk_mi_delivery CHECK (
+        (is_delivered = 1 AND delivered_at IS NOT NULL AND delivered_by IS NOT NULL)
+        OR
+        (is_delivered = 0 AND delivered_at IS NULL AND delivered_by IS NULL)
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 12. sales
@@ -204,7 +216,7 @@ CREATE TABLE sales (
     discount DECIMAL(12,2) NOT NULL DEFAULT 0,
     paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0,
     payment_status ENUM('pending', 'partial', 'paid') NOT NULL DEFAULT 'pending',
-    delivery_status ENUM('delivered', 'pending') NOT NULL DEFAULT 'delivered',
+    delivery_status ENUM('delivered', 'pending', 'partial') NOT NULL DEFAULT 'delivered',
     delivered_at DATETIME NULL,
     delivered_by INT UNSIGNED NULL,
     customer_name VARCHAR(100) NULL,
@@ -233,7 +245,7 @@ CREATE TABLE sales (
     CONSTRAINT chk_sales_delivery CHECK (
         (delivery_status = 'delivered' AND delivered_at IS NOT NULL AND delivered_by IS NOT NULL)
         OR
-        (delivery_status = 'pending' AND delivered_at IS NULL AND delivered_by IS NULL)
+        (delivery_status IN ('pending', 'partial') AND delivered_at IS NULL AND delivered_by IS NULL)
     ),
 
     CONSTRAINT chk_sales_customer CHECK (

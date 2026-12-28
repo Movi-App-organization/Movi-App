@@ -38,14 +38,31 @@ export async function createItems(businessId, movementId, items, conn) {
     item.unitPrice ?? null,
     item.discount ?? '0.00',
     item.restock === false ? 0 : 1,
+    item.isBackorder ? 1 : 0,
+    // Entrega de cada producto (solo ventas): con usuario = entregado ahora; sin usuario = pendiente.
+    item.deliveredBy ? 1 : 0,
+    item.deliveredBy ?? null,
+    item.deliveredBy ?? null,
   ]);
-  const placeholders = rows.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ');
+  const placeholders = rows
+    .map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, CURRENT_TIMESTAMP), ?)')
+    .join(', ');
   const params = rows.flat();
 
   await conn.query(
-    `INSERT INTO movement_items (business_id, movement_id, variant_id, quantity, unit_price, discount, restock)
+    `INSERT INTO movement_items (business_id, movement_id, variant_id, quantity, unit_price, discount, restock, is_backorder, is_delivered, delivered_at, delivered_by)
      VALUES ${placeholders}`,
     params,
+  );
+}
+
+// La venta tiene que estar bloqueada.
+export async function markItemsDelivered(itemIds, movementId, businessId, userId, conn) {
+  await conn.query(
+    `UPDATE movement_items SET is_delivered = 1, delivered_at = CURRENT_TIMESTAMP, delivered_by = ?
+     WHERE business_id = ? AND movement_id = ? AND is_delivered = 0
+       AND id IN (${itemIds.map(() => '?').join(',')})`,
+    [userId, businessId, movementId, ...itemIds],
   );
 }
 
@@ -198,10 +215,12 @@ export async function findById(id, businessId, conn = pool) {
 
 export async function findItemsByMovementId(movementId, businessId, conn = pool) {
   const [rows] = await conn.query(
-    `SELECT mi.variant_id, mi.quantity, mi.unit_price, mi.discount, mi.restock, v.code, v.product_id, p.name AS product_name
+    `SELECT mi.id, mi.variant_id, mi.quantity, mi.unit_price, mi.discount, mi.restock, mi.is_backorder, mi.is_delivered,
+            mi.delivered_at, v.code, v.product_id, p.name AS product_name, mi.delivered_by, du.name AS delivered_by_name
      FROM movement_items mi
      JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
      JOIN products p ON p.business_id = mi.business_id AND p.id = v.product_id
+     LEFT JOIN users du ON du.id = mi.delivered_by
      WHERE mi.business_id = ? AND mi.movement_id = ?
      ORDER BY mi.id`,
     [businessId, movementId],
@@ -216,6 +235,11 @@ export async function findItemsByMovementId(movementId, businessId, conn = pool)
     unitPrice: row.unit_price,
     discount: row.discount,
     restock: Boolean(row.restock),
+    id: row.id,
+    isBackorder: Boolean(row.is_backorder),
+    isDelivered: Boolean(row.is_delivered),
+    deliveredAt: row.delivered_at,
+    deliveredBy: row.delivered_by ? { id: row.delivered_by, name: row.delivered_by_name } : null,
   }));
 }
 
@@ -410,7 +434,7 @@ export async function findItemsByMovementIds(businessId, movementIds, conn = poo
 
   const placeholders = movementIds.map(() => '?').join(',');
   const [rows] = await conn.query(
-    `SELECT movement_id, variant_id, quantity, restock
+    `SELECT movement_id, variant_id, quantity, restock, is_backorder, is_delivered
      FROM movement_items
      WHERE business_id = ? AND movement_id IN (${placeholders})
      ORDER BY movement_id, id`,
@@ -420,7 +444,13 @@ export async function findItemsByMovementIds(businessId, movementIds, conn = poo
   const byMovement = new Map();
   for (const row of rows) {
     const list = byMovement.get(row.movement_id) ?? [];
-    list.push({ variantId: row.variant_id, quantity: row.quantity, restock: Boolean(row.restock) });
+    list.push({
+      variantId: row.variant_id,
+      quantity: row.quantity,
+      restock: Boolean(row.restock),
+      isBackorder: Boolean(row.is_backorder),
+      isDelivered: Boolean(row.is_delivered),
+    });
     byMovement.set(row.movement_id, list);
   }
   return byMovement;
@@ -431,7 +461,7 @@ export async function getItemsAggregates(businessId, movementIds, conn = pool) {
 
   const placeholders = movementIds.map(() => '?').join(',');
   const [rows] = await conn.query(
-    `SELECT movement_id, COUNT(*) AS items_count, SUM(quantity) AS total_quantity
+    `SELECT movement_id, COUNT(*) AS items_count, SUM(quantity) AS total_quantity, MIN(is_backorder) AS all_backorder
      FROM movement_items
      WHERE business_id = ? AND movement_id IN (${placeholders})
      GROUP BY movement_id`,
@@ -439,7 +469,7 @@ export async function getItemsAggregates(businessId, movementIds, conn = pool) {
   );
 
   return new Map(
-    rows.map((row) => [row.movement_id, { itemsCount: row.items_count, totalQuantity: row.total_quantity }]),
+    rows.map((row) => [row.movement_id, { itemsCount: row.items_count, totalQuantity: row.total_quantity, allBackorder: Boolean(row.all_backorder) }]),
   );
 }
 
@@ -525,7 +555,7 @@ export async function findProductItems(businessId, productId, movementIds, conn 
   if (movementIds.length === 0) return [];
   const placeholders = movementIds.map(() => '?').join(',');
   const [rows] = await conn.query(
-    `SELECT mi.movement_id, mi.variant_id, mi.quantity, mi.restock
+    `SELECT mi.movement_id, mi.variant_id, mi.quantity, mi.restock, mi.is_backorder, mi.is_delivered
      FROM movement_items mi
      JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
      WHERE mi.business_id = ? AND v.product_id = ? AND mi.movement_id IN (${placeholders})`,
@@ -536,5 +566,7 @@ export async function findProductItems(businessId, productId, movementIds, conn 
     variantId: row.variant_id,
     quantity: row.quantity,
     restock: Boolean(row.restock),
+    isBackorder: Boolean(row.is_backorder),
+    isDelivered: Boolean(row.is_delivered),
   }));
 }

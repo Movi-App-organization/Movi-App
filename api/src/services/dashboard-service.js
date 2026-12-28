@@ -3,6 +3,9 @@ import { toCents, fromCents } from '../utils/money.js';
 import { movementRef } from '../utils/refs.js';
 import * as dashboardRepository from '../repositories/dashboard-repository.js';
 import * as movementsService from './movements-service.js';
+import * as movementsRepository from '../repositories/movements-repository.js';
+import * as variantsRepository from '../repositories/variants-repository.js';
+import { deliverySummary, withNames } from '../utils/pending-delivery.js';
 
 // Límites de las listas de Inicio.
 export const PENDING_SALES_LIMIT = 10;
@@ -28,6 +31,14 @@ export async function getDashboard(businessId, now = new Date()) {
     movementsService.search(businessId, { status: 'all', page: 1, limit: RECENT_MOVEMENTS_LIMIT }),
   ]);
 
+  // Qué falta entregar en las ventas con encargos: dos consultas para todas las filas.
+  const itemsBySale = await movementsRepository.findItemsByMovementIds(businessId, pendingRows.map((row) => row.id));
+  const deliveries = new Map(
+    pendingRows.map((row) => [row.id, deliverySummary(itemsBySale.get(row.id) ?? [], row.deliveryStatus)]),
+  );
+  const variantIds = [...deliveries.values()].flatMap(({ pending }) => pending.map((item) => item.variantId));
+  const names = await variantsRepository.findDisplayNames([...new Set(variantIds)], businessId);
+
   return {
     soldToday: sold.sold,
     salesToday: sold.sales,
@@ -38,6 +49,8 @@ export async function getDashboard(businessId, now = new Date()) {
       customerName: row.customerName,
       paymentStatus: row.paymentStatus,
       deliveryStatus: row.deliveryStatus,
+      isBackorder: deliveries.get(row.id).isBackorder,
+      pendingItems: withNames(deliveries.get(row.id).pending, names),
       balance: fromCents(toCents(row.total) - toCents(row.paidAmount)),
       createdAt: row.createdAt,
     })),

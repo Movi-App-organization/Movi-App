@@ -94,6 +94,35 @@ export async function findForSaleForUpdate(ids, businessId, conn) {
   }));
 }
 
+// Stock físico actual: Map variantId -> stock.
+export async function findStocks(variantIds, businessId, conn = pool) {
+  if (variantIds.length === 0) return new Map();
+
+  const [rows] = await conn.query(
+    `SELECT id, stock FROM variants WHERE business_id = ? AND id IN (${variantIds.map(() => '?').join(',')})`,
+    [businessId, ...variantIds],
+  );
+  return new Map(rows.map((row) => [row.id, row.stock]));
+}
+
+// Unidades encargadas y sin entregar en ventas activas: Map variantId -> cantidad (sin encargos, no está).
+// No bloquea. Para vender, leerla con las variantes ya bloqueadas: ve lo último confirmado (READ COMMITTED).
+export async function findReservedUnits(variantIds, businessId, conn = pool) {
+  if (variantIds.length === 0) return new Map();
+
+  const [rows] = await conn.query(
+    `SELECT mi.variant_id, SUM(mi.quantity) AS reserved
+     FROM movement_items mi
+     JOIN movements m ON m.business_id = mi.business_id AND m.id = mi.movement_id
+     WHERE mi.business_id = ? AND mi.is_backorder = 1 AND mi.is_delivered = 0
+       AND mi.variant_id IN (${variantIds.map(() => '?').join(',')})
+       AND m.type = 'sale' AND m.status = 'active'
+     GROUP BY mi.variant_id`,
+    [businessId, ...variantIds],
+  );
+  return new Map(rows.map((row) => [row.variant_id, Number(row.reserved)]));
+}
+
 export async function findValuesByVariantIds(variantIds, businessId, conn = pool) {
   if (variantIds.length === 0) return [];
 

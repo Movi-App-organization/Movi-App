@@ -82,39 +82,37 @@ export async function increase(conn, businessId, items) {
   return results;
 }
 
-export async function decrease(conn, businessId, items) {
+// `reserved` (solo ventas): Map variantId -> unidades encargadas por otros clientes, que no se pueden
+// vender. Sin él (egreso, edición, entrega de un encargo) se controla contra el stock físico.
+export async function decrease(conn, businessId, items, { reserved = new Map() } = {}) {
   assertTxConn(conn);
   if (items.length === 0) return [];
 
-  const variantIds = [...new Set(items.map((item) => item.variantId))];
-  const stockByVariant = await lockVariants(conn, businessId, variantIds);
-
-  const planned = [];
-  const insufficient = [];
-
-  for (const item of items) {
-    const before = stockByVariant.get(item.variantId);
-    const after = before - item.quantity;
-    if (after < 0) {
-      insufficient.push({ variantId: item.variantId, available: before, requested: item.quantity });
-    }
-    planned.push({ variantId: item.variantId, before, after });
-    stockByVariant.set(item.variantId, after);
+  // Una variante puede venir en varias filas: el control va por el total.
+  const requested = new Map();
+  for (const { variantId, quantity } of items) {
+    requested.set(variantId, (requested.get(variantId) ?? 0) + quantity);
   }
+  const stockByVariant = await lockVariants(conn, businessId, [...requested.keys()]);
 
+  const insufficient = [];
+  for (const [variantId, quantity] of requested) {
+    const available = Math.max(0, stockByVariant.get(variantId) - (reserved.get(variantId) ?? 0));
+    if (quantity > available) insufficient.push({ variantId, available, requested: quantity });
+  }
   if (insufficient.length > 0) {
     throw await insufficientStockError(conn, businessId, insufficient);
   }
 
-  for (const { variantId, after } of planned) {
-    await conn.query('UPDATE variants SET stock = ? WHERE id = ? AND business_id = ?', [
-      after,
-      variantId,
-      businessId,
-    ]);
+  const changes = [];
+  for (const { variantId, quantity } of items) {
+    const before = stockByVariant.get(variantId);
+    const after = before - quantity;
+    await conn.query('UPDATE variants SET stock = ? WHERE id = ? AND business_id = ?', [after, variantId, businessId]);
+    stockByVariant.set(variantId, after);
+    changes.push({ variantId, before, after });
   }
-
-  return planned;
+  return changes;
 }
 
 // Para deltas con signo sobre varias variantes (anulación de movimientos). Bloquea todas juntas

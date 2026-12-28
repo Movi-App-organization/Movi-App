@@ -720,6 +720,8 @@ function stockUnits(movement, items, productVariantIds) {
   }
   const quantity = items.reduce((sum, i) => {
     if (movement.type === MOVEMENT_TYPES.RETURN && !i.restock) return sum;
+    // Un encargo sin entregar todavía no descontó stock.
+    if (i.isBackorder && !i.isDelivered) return sum;
     return sum + i.quantity;
   }, 0);
   const negative = movement.type === MOVEMENT_TYPES.SALE || movement.type === MOVEMENT_TYPES.STOCK_OUT;
@@ -788,6 +790,9 @@ export async function getById(businessId, id, { now = new Date() } = {}) {
   };
 }
 
+// reserved = encargado y sin entregar; available = lo que se puede vender sin encargo.
+const availability = (stock, reserved = 0) => ({ reserved, available: Math.max(0, stock - reserved) });
+
 export async function searchVariants(businessId, { q, limit }) {
   const rows = await variantsRepository.search(businessId, { q, limit });
   const valueRows = await variantsRepository.findValuesByVariantIds(
@@ -796,6 +801,7 @@ export async function searchVariants(businessId, { q, limit }) {
   );
   const labels = variantLabels(valueRows);
   const purchaseCosts = await purchasesRepository.findLastPurchaseCosts(rows.map((row) => row.id), businessId);
+  const reserved = await variantsRepository.findReservedUnits(rows.map((row) => row.id), businessId);
 
   return rows.map((row) => ({
     variantId: row.id,
@@ -807,6 +813,7 @@ export async function searchVariants(businessId, { q, limit }) {
     cost: row.cost,
     purchaseCost: purchaseCosts.get(row.id) ?? row.cost,
     stock: row.stock,
+    ...availability(row.stock, reserved.get(row.id)),
   }));
 }
 
@@ -819,6 +826,7 @@ export async function getVariantByCode(businessId, code) {
   const product = await productsRepository.findById(variant.productId, businessId);
   const values = await variantsRepository.findValuesByVariantIds([variant.id], businessId);
   const purchaseCosts = await purchasesRepository.findLastPurchaseCosts([variant.id], businessId);
+  const reserved = await variantsRepository.findReservedUnits([variant.id], businessId);
 
   return {
     variant: {
@@ -828,6 +836,7 @@ export async function getVariantByCode(businessId, code) {
       cost: variant.cost,
       purchaseCost: purchaseCosts.get(variant.id) ?? variant.cost,
       stock: variant.stock,
+      ...availability(variant.stock, reserved.get(variant.id)),
       active: variant.active,
       values: values.map((v) => ({ attributeId: v.attributeId, attributeValueId: v.attributeValueId, value: v.value })),
     },

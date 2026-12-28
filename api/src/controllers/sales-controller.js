@@ -16,6 +16,11 @@ export async function createSale(req, res) {
 }
 
 export async function deliverSale(req, res) {
-  const sale = await salesService.deliver(req.user.businessId, req.user.id, req.validated.params.id);
+  const sale = await salesService.deliver(
+    req.user.businessId,
+    req.user.id,
+    req.validated.params.id,
+    req.validated.body,
+  );
   res.status(200).json(sale);
 }

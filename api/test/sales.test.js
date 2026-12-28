@@ -479,6 +479,7 @@ describe('ventas', () => {
       balance: '300.00',
       paymentStatus: 'pending',
       deliveryStatus: 'pending',
+      isBackorder: false,
       status: 'active',
     });
   });
@@ -508,8 +509,14 @@ describe('ventas', () => {
         discount: '10.00',
         lineTotal: '190.00',
         returnedQuantity: 0,
+        id: sale.items[0].id,
+        isBackorder: false,
+        isDelivered: true,
+        deliveredAt: sale.items[0].deliveredAt,
       },
     ]);
+    assert.ok(sale.items[0].id > 0);
+    assert.ok(sale.items[0].deliveredAt);
     assert.deepEqual(sale.returns, []);
     assert.equal(sale.payments[0].user.id, business.admin.id);
     assert.ok(sale.payments[0].createdAt);

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AppError } from '../utils/AppError.js';
 import { PAYMENT_STATUS, DELIVERY_STATUS } from '../constants/enums.js';
-import { movementFiltersShape, checkDateRange, checkUniqueVariantIds } from './movements-validator.js';
+import { movementFiltersShape, checkDateRange } from './movements-validator.js';
 import { amountSchema, paymentSchema } from './payments-validator.js';
 
 export { idParamSchema } from './catalog-validator.js';
@@ -13,7 +13,21 @@ const saleItemSchema = z.object({
   variantId: z.number().int().positive(),
   quantity: z.number().int().min(1).max(MAX_QTY),
   discount: amountSchema.optional(),
+  // Por encargo: no descuenta stock hasta que se entrega.
+  isBackorder: z.boolean().default(false),
 });
+
+// Una variante puede ir dos veces solo si una fila es normal y la otra por encargo.
+function checkUniqueLines(items, ctx) {
+  const seen = new Set();
+  items.forEach(({ variantId, isBackorder }, index) => {
+    const key = `${variantId}-${isBackorder}`;
+    if (seen.has(key)) {
+      ctx.addIssue({ code: 'custom', path: ['items', index, 'variantId'], message: 'variantId repetido' });
+    }
+    seen.add(key);
+  });
+}
 
 export const createSaleSchema = z
   .object({
@@ -32,7 +46,12 @@ export const createSaleSchema = z
       .regex(/^[0-9 +-]+$/, 'customerPhone solo admite dígitos, espacios, + y -'),
     notes: z.string().trim().max(255).optional(),
   })
-  .superRefine((data, ctx) => checkUniqueVariantIds(data.items, ctx));
+  .superRefine((data, ctx) => checkUniqueLines(data.items, ctx));
+
+// Productos que se entregan (id de cada fila de la venta). Sin itemIds se entrega todo lo pendiente.
+export const deliverSaleSchema = z
+  .object({ itemIds: z.array(z.number().int().positive()).min(1).max(400).optional() })
+  .default({});
 
 const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && !value.trim());
 

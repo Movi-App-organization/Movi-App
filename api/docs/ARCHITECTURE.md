@@ -322,24 +322,64 @@ en `constants/permissions.js`.
   choca con `chk_sales_customer`. La base solo exige el nombre; el teléfono lo exige la API.
 - `payment_status`: `paid` si lo pagado iguala al total (incluye total 0), `pending` si no se
   pagó nada, `partial` en el medio.
+- Cada fila de la venta es normal o por encargo (`isBackorder`) y tiene su propia entrega
+  (`movement_items.is_delivered`, `delivered_at`, `delivered_by`). Una variante puede ir en dos filas
+  solo si una es normal y la otra por encargo.
+- La fila normal descuenta stock al vender, se entregue o no. El encargo nace pendiente y descuenta
+  recién al entregarse, contra el stock físico.
+- Disponible para vender = `max(0, stock − encargos sin entregar de ventas activas)`. Rige para la venta
+  y el reemplazo de un cambio; el egreso, la edición y la entrega se controlan contra el stock físico.
+  Un encargo se puede cargar sin stock.
+- `delivery_status`: `delivered` si están todas las filas entregadas, `pending` si ninguna, `partial` en
+  el medio. `sales.delivered_at` y `delivered_by` se cargan recién cuando está todo entregado.
+- Un cambio no admite encargos.
 
 ### `POST /sales`
 
-Una sola `withTransaction`: bloqueo de las variantes (con su producto) por id → validación →
-cálculo → `movements` → `movement_items` (con `unit_price` y `discount`) → `stock.decrease` →
-`details.stockChanges` → `sales` → `sale_payments`.
+Body: `items: [{ variantId, quantity, discount?, isBackorder? }]` (`isBackorder` por defecto `false`) y
+`delivered` (por defecto `true`; no aplica a los encargos). Cada ítem de la respuesta trae además `id`,
+`isBackorder`, `isDelivered` y `deliveredAt`.
 
-`POST /sales/:id/deliver` bloquea la venta y su movimiento antes de validar. No mueve stock.
+Una sola `withTransaction`: bloqueo de las variantes (con su producto) por id → validación →
+encargos sin entregar de esas variantes → cálculo → `movements` → `movement_items` (con `unit_price`,
+`discount` y la entrega) → `stock.decrease` (solo filas normales) → `details.stockChanges` → `sales` →
+`sale_payments`.
+
+### `POST /sales/:id/deliver`
+
+Body opcional `{ itemIds: [id] }` (1 a 400, los `id` de las filas); sin `itemIds` se entrega todo lo
+pendiente. Devuelve la venta.
+
+Orden de bloqueo: venta y movimiento → productos → variantes. Solo los encargos mueven stock: sin stock
+suficiente, `409 INSUFFICIENT_STOCK` y no se entrega ninguna fila. `400 ITEM_NOT_IN_SALE` si un id no es
+de la venta; `409 ALREADY_DELIVERED` si la venta o alguna fila elegida ya estaba entregada.
+
+### Lo que muestran las lecturas
+
+- `GET /variants` y `/variants/by-code/:code`: además de `stock`, `reserved` (encargado y sin entregar en
+  ventas activas) y `available = max(0, stock − reserved)`.
+- `GET /sales`: cada fila trae `isBackorder` (nada entregado y todo por encargo; no se guarda en la base).
+  `deliveryStatus` admite `partial`.
+- `GET /movements`, la papelera e Inicio (`pendingSales` y `recentMovements`): `isBackorder` y
+  `pendingItems: [{ name, quantity }]`, lo que falta entregar sumado por variante. `pendingItems` va vacío
+  si la venta no tiene encargos, ya está entregada o está anulada.
+- `GET /movements/:id` de una venta: cada ítem de `sale.items` trae el `stock` actual. Los eventos
+  `delivered` son uno solo con `data: {}` si se entregó todo de una vez; si no, uno por cada entrega
+  (mismo momento y usuario) con `data.items: [{ name, values, quantity }]`.
+- Historial del producto: un encargo resta unidades recién al entregarse.
 
 ### Anular y recuperar una venta
 
 Se usan los endpoints de movimientos (`/movements/:id/void` y `/restore`), solo `admin`.
 
-- **Anular**: suma al stock todos los items, anula los cobros activos (motivo
+- **Anular**: suma al stock las filas normales y los encargos entregados (un encargo sin entregar no
+  devuelve nada), anula los cobros activos (motivo
   `Anulación de la venta V-XXXX`) y guarda sus ids en `details.voidedPaymentIds`. `paid_amount` y
   `payment_status` quedan como estaban.
 - **Recuperar**: resta el stock (`409 INSUFFICIENT_STOCK` si no alcanza), reactiva **solo** los
-  cobros de `details.voidedPaymentIds` y recalcula `paid_amount` y `payment_status`.
+  cobros de `details.voidedPaymentIds` y recalcula `paid_amount` y `payment_status`. Los encargos sin
+  entregar vuelven a quedar pendientes sin mover stock; con su variante dada de baja,
+  `409 VARIANT_INACTIVE`.
 - `409 SALE_HAS_RETURNS`: tiene devoluciones activas (`movement_ref_id` = la venta).
 - `409 EXCHANGE_SALE`: la venta nació de un cambio (`details.exchangeSaleId` de una devolución).
   Anular la bloquea una devolución activa; recuperar, cualquiera, activa o anulada.
@@ -451,7 +491,8 @@ confirmado.
 | `AMOUNT_TOO_LARGE` | 400 | El importe no entra en `DECIMAL(12,2)` |
 | `INVALID_PAYMENT_AMOUNT` | 400 | Cobro o pago de compra de 0 o mayor al saldo (`details.balance`) |
 | `INSUFFICIENT_STOCK` | 409 | Falta stock (`details`: `variantId`, `available`, `requested`) |
-| `ALREADY_DELIVERED` | 409 | La venta ya estaba entregada |
+| `ALREADY_DELIVERED` | 409 | La venta o una fila elegida ya estaba entregada |
+| `ITEM_NOT_IN_SALE` | 400 | Al entregar, un `itemIds` no es de la venta |
 | `SALE_VOIDED` | 409 | La venta está anulada |
 | `SALE_ALREADY_PAID` | 409 | La venta no tiene saldo |
 | `PURCHASE_VOIDED` | 409 | Pagar o anular un pago de una compra anulada |

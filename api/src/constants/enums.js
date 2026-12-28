@@ -32,6 +32,7 @@ export const PAYMENT_STATUS = Object.freeze({
 
 export const DELIVERY_STATUS = Object.freeze({
   PENDING: 'pending',
+  PARTIAL: 'partial',
   DELIVERED: 'delivered',
 });
 

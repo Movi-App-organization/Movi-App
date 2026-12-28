@@ -84,6 +84,8 @@ describe('GET /dashboard (Fase 6)', () => {
       customerName: 'Juana Pérez',
       paymentStatus: 'partial',
       deliveryStatus: 'pending',
+      isBackorder: false,
+      pendingItems: [],
       balance: '60.00',
       createdAt: new Date('2026-03-10T16:00:00Z'),
     });

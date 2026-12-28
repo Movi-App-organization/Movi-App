@@ -1,6 +1,6 @@
 import { AppError } from '../utils/AppError.js';
 import { toCents, fromCents } from '../utils/money.js';
-import { MOVEMENT_TYPES } from '../constants/enums.js';
+import { MOVEMENT_TYPES, DELIVERY_STATUS } from '../constants/enums.js';
 import { pool } from '../config/db.js';
 import * as movementsRepository from '../repositories/movements-repository.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
@@ -18,6 +18,23 @@ import { productActiveChange } from '../utils/product-active.js';
 
 const refOf = (id) => ({ id, ref: movementRef(MOVEMENT_TYPES.SALE, id) });
 const returnRef = (id) => ({ id, ref: movementRef(MOVEMENT_TYPES.RETURN, id) });
+
+// Entregas de una venta. Una sola y completa: la de la venta, sin detalle. Si no, una por cada vez que se
+// entregó algo, con data.items = [{ name, values, quantity }].
+function deliveryEvents(sale, movementItems) {
+  const groups = new Map();
+  for (const item of movementItems.filter((i) => i.isDelivered)) {
+    const key = `${item.deliveredAt.getTime()}-${item.deliveredBy.id}`;
+    const group = groups.get(key) ?? { user: item.deliveredBy, at: item.deliveredAt, items: [] };
+    group.items.push({ name: item.productName, values: item.values, quantity: item.quantity });
+    groups.set(key, group);
+  }
+
+  if (sale.delivery.status === DELIVERY_STATUS.DELIVERED && groups.size <= 1) {
+    return [{ kind: 'delivered', user: sale.delivery.by, at: sale.delivery.at, data: {} }];
+  }
+  return [...groups.values()].map(({ user, at, items }) => ({ kind: 'delivered', user, at, data: { items } }));
+}
 
 // Eventos del movimiento para que el front arme los textos: { kind, user, at, data }.
 // kind: created | payment | purchase_payment | delivered | voided | restored. Del más viejo al más nuevo.
@@ -43,9 +60,7 @@ function buildEvents(movement, sale, purchase) {
       });
     }
   }
-  if (sale?.delivery?.status === 'delivered' && sale.delivery.at) {
-    events.push({ kind: 'delivered', user: sale.delivery.by ?? null, at: sale.delivery.at, data: {} });
-  }
+  if (sale) events.push(...deliveryEvents(sale, movement.items));
   for (const entry of movement.audit ?? []) {
     events.push({
       kind: entry.action === 'void' ? 'voided' : 'restored',
@@ -156,8 +171,11 @@ async function saleBlock(businessId, movement, conn) {
   const activeReturnIds = await movementsRepository.findActiveReturnIds(businessId, movement.id, conn);
   const originIds = await movementsRepository.findExchangeReturnIds(businessId, movement.id, { activeOnly: true }, conn);
 
+  // Stock actual de cada producto, para saber si un encargo ya se puede entregar.
+  const stocks = await variantsRepository.findStocks([...new Set(sale.items.map((i) => i.variantId))], businessId, conn);
+
   return {
-    sale,
+    sale: { ...sale, items: sale.items.map((item) => ({ ...item, stock: stocks.get(item.variantId) ?? 0 })) },
     activeReturns: activeReturnIds.map(returnRef),
     originReturn: originIds[0] ? returnRef(originIds[0]) : null,
   };

@@ -658,7 +658,7 @@ describe('GET /variants', () => {
     const res = await search(business, 'remera');
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.deepEqual(res.body.map((v) => v.label).sort(), ['Blanco', 'Negro']);
-    assert.deepEqual(Object.keys(res.body[0]).sort(), ['code', 'label', 'price', 'productId', 'productName', 'stock', 'variantId']);
+    assert.deepEqual(Object.keys(res.body[0]).sort(), ['available', 'code', 'label', 'price', 'productId', 'productName', 'reserved', 'stock', 'variantId']);
     assert.equal(res.body[0].productId, remera.id);
     assert.ok(res.body.some((v) => v.stock === 0));
   });

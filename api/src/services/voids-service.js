@@ -85,8 +85,9 @@ async function assertProductsActive(products, businessId, conn) {
 
 // Anular o recuperar no puede mover stock de una variante dada de baja: quedaría escondido.
 // `variants`: las ya bloqueadas. Las ediciones no pasan por acá (anular la que la dio de baja la reactiva).
-async function assertVariantsActive(variants, deltas, businessId, conn) {
-  const inactive = variants.filter((v) => !v.active && deltas.get(v.id));
+// `pendingIds`: encargos sin entregar que la recuperación volvería a dejar pendientes (no mueven stock).
+async function assertVariantsActive(variants, deltas, businessId, conn, pendingIds = new Set()) {
+  const inactive = variants.filter((v) => !v.active && (deltas.get(v.id) || pendingIds.has(v.id)));
   if (inactive.length > 0) {
     throw await stockService.inactiveVariantsError(
       conn,
@@ -469,7 +470,9 @@ async function changeStatusInTransaction(conn, action, user, movementId, reason)
   const sign = action === 'void' ? -1 : 1;
   const deltas = new Map([...stockEffect(movement, items)].map(([variantId, delta]) => [variantId, sign * delta]));
   if (movement.type !== MOVEMENT_TYPES.PRODUCT_EDIT && movement.type !== MOVEMENT_TYPES.PRODUCT_CREATE) {
-    await assertVariantsActive(variants, deltas, businessId, conn);
+    const undelivered = action === 'restore' ? items.filter((item) => item.isBackorder && !item.isDelivered) : [];
+    const pendingIds = new Set(undelivered.map((item) => item.variantId));
+    await assertVariantsActive(variants, deltas, businessId, conn, pendingIds);
   }
   const { planned, insufficient } = await stockService.planDeltas(conn, businessId, deltas);
   if (insufficient.length > 0) {
