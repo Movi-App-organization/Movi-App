@@ -68,7 +68,7 @@ export function ProductsPage() {
   return (
     <div className="flex flex-col gap-4 md:gap-5">
       <Reveal index={0}>
-        <ProductsHeader totals={totals} />
+        <ProductsHeader totals={totals} filters={filters} />
       </Reveal>
 
       {error ? (

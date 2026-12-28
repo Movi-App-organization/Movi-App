@@ -1,7 +1,7 @@
-import { ApiError, apiFetch } from '../lib/api'
+import { ApiError, apiDownload, apiFetch } from '../lib/api'
 import type { NotReverted } from '../utils/not-reverted'
 import type { AddPaymentPayload, AddPurchasePaymentPayload, MovementDetail, VoidPayload } from '../types/movement-detail'
-import type { MovementsPage, MovementUser, SearchMovementsParams } from '../types/movements'
+import type { MovementExportParams, MovementsPage, MovementUser, SearchMovementsParams } from '../types/movements'
 import { mapMovementDetail, mapMovementsPage, mapUsers } from './movements-mappers'
 import type { RawMovementDetail, RawMovementRow, RawPage } from './movements-mappers'
 
@@ -9,8 +9,7 @@ export const MOVEMENTS_PAGE_SIZE = 30
 
 /** Filtros del historial → query de la API. "Pendientes" es solo de ventas activas; "Anulados" son solo
  *  los anulados; el resto incluye anulados (se ven con su estado). */
-export function buildMovementsQuery(params: SearchMovementsParams): URLSearchParams {
-  const query = new URLSearchParams({ page: String(params.page), limit: String(MOVEMENTS_PAGE_SIZE) })
+function addFilters(query: URLSearchParams, params: MovementExportParams): URLSearchParams {
   if (params.type === 'voided') {
     query.set('status', 'voided')
   } else if (params.type === 'pending' || params.type === 'purchase_unpaid') {
@@ -26,6 +25,14 @@ export function buildMovementsQuery(params: SearchMovementsParams): URLSearchPar
   if (params.productId) query.set('productId', params.productId)
   return query
 }
+
+export function buildMovementsQuery(params: SearchMovementsParams): URLSearchParams {
+  return addFilters(new URLSearchParams({ page: String(params.page), limit: String(MOVEMENTS_PAGE_SIZE) }), params)
+}
+
+/** Lo mismo que se ve en el historial, sin paginado. */
+export const exportMovements = (params: MovementExportParams) =>
+  apiDownload(`/movements/export?${addFilters(new URLSearchParams(), params).toString()}`)
 
 export async function searchMovements(params: SearchMovementsParams): Promise<MovementsPage> {
   const raw = await apiFetch<RawPage<RawMovementRow>>(`/movements?${buildMovementsQuery(params).toString()}`)

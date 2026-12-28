@@ -4,7 +4,9 @@ import { ROLES } from '../../auth/types'
 import { useAuth } from '../../auth/useAuth'
 import { PlusButton } from '../../components/ui/PlusButton'
 import { Skeleton } from '../../components/ui/Skeleton'
-import type { ProductTotals } from '../../types/products'
+import { exportProducts } from '../../services/products-service'
+import type { ProductFilters, ProductTotals } from '../../types/products'
+import { ExportButton } from '../export/ExportButton'
 
 function summaryText(totals: ProductTotals | undefined) {
   if (!totals) return null
@@ -12,7 +14,8 @@ function summaryText(totals: ProductTotals | undefined) {
   return `${totals.products} productos · ${totals.variants} variantes · ${totals.units} unidades en stock`
 }
 
-export function ProductsHeader({ totals }: { totals: ProductTotals | undefined }) {
+export function ProductsHeader({ totals, filters }: { totals: ProductTotals | undefined; filters: ProductFilters }) {
+  const download = () => exportProducts(filters)
   const summary = summaryText(totals)
   const { session } = useAuth()
   const isAdmin = session?.role === ROLES.ADMIN
@@ -28,7 +31,13 @@ export function ProductsHeader({ totals }: { totals: ProductTotals | undefined }
       </div>
       {/* Mobile: botón cuadrado con "+". Desktop: botón completo. */}
       {isAdmin && (
-        <>
+        <div className="flex shrink-0 gap-2">
+          <div className="hidden md:block">
+            <ExportButton label="Exportar" download={download} />
+          </div>
+          <div className="md:hidden">
+            <ExportButton label="Exportar" look="icon" download={download} />
+          </div>
           <PlusButton to="/productos/nuevo" className="hidden h-11 px-[18px] text-body-sm md:inline-flex">
             Registrar producto
           </PlusButton>
@@ -39,7 +48,7 @@ export function ProductsHeader({ totals }: { totals: ProductTotals | undefined }
           >
             <Plus className="plus-ic h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden />
           </Link>
-        </>
+        </div>
       )}
     </header>
   )

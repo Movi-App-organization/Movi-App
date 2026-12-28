@@ -1,7 +1,9 @@
 import { Link } from 'react-router'
+import { exportProductHistory } from '../../services/products-service'
 import type { ProductHistoryEntry } from '../../types/products'
 import { formatWhen } from '../../utils/format'
 import { getMovementView } from '../../utils/movements'
+import { ExportButton } from '../export/ExportButton'
 
 export function ProductHistory({
   productId,
@@ -16,12 +18,12 @@ export function ProductHistory({
     <section className={`flex flex-col gap-1 rounded-card border border-border bg-surface p-3.5 shadow-sh-1 md:p-[18px] ${className}`}>
       <div className="mb-2.5 flex items-center justify-between">
         <h2 className="hidden text-base font-bold text-text md:block">Historial del producto</h2>
-        <Link
-          to={`/movimientos?producto=${productId}`}
-          className="ml-auto text-body-sm font-semibold text-primary-700 hover:underline"
-        >
-          Ver todo
-        </Link>
+        <div className="ml-auto flex items-center gap-4">
+          <ExportButton label="Exportar historial" look="link" download={() => exportProductHistory(productId)} />
+          <Link to={`/movimientos?producto=${productId}`} className="text-body-sm font-semibold text-primary-700 hover:underline">
+            Ver todo
+          </Link>
+        </div>
       </div>
 
       {history.length === 0 ? (

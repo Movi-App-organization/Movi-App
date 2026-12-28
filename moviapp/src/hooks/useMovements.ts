@@ -16,6 +16,8 @@ export function useMovements(filters: MovementFilters) {
   })
   const pages = query.data?.pages
   return {
+    /** Filtros con las fechas ya resueltas: la exportación usa exactamente estos. */
+    params,
     // Si se creó un movimiento entre dos páginas, las filas se corren: no se repite ninguna.
     data: pages ? dedupeById(pages.map((p) => p.items)) : null,
     total: pages?.[0]?.total,

@@ -6,6 +6,8 @@ export const NO_CONNECTION_MESSAGE = 'No hay conexión. Intentá de nuevo'
 export const TIMEOUT_MESSAGE = 'El servidor tardó demasiado en responder. Intentá de nuevo'
 export const FORBIDDEN_MESSAGE = 'No tenés permiso para esta acción'
 
+export const DOWNLOAD_ERROR_MESSAGE = 'No pudimos descargar el archivo. Intentá de nuevo'
+
 /** Primer `details[].message` de un VALIDATION_ERROR (el mensaje general solo dice "Datos de entrada inválidos"). */
 function firstDetailMessage(details: unknown): string | null {
   if (!Array.isArray(details)) return null
@@ -49,4 +51,10 @@ export function getLoginErrorMessage(err: unknown): string {
   // Un 401 acá es "credenciales inválidas": el mensaje de la API.
   if (err instanceof ApiError && err.status === 401) return err.message
   return getErrorMessage(err, 'No se pudo iniciar sesión. Intentá de nuevo.')
+}
+
+/** Mensaje de una exportación: es una lectura, así que red y timeout no hablan de guardados. */
+export function getDownloadErrorMessage(err: unknown): string {
+  if (err instanceof NetworkError || err instanceof TimeoutError) return DOWNLOAD_ERROR_MESSAGE
+  return getErrorMessage(err, DOWNLOAD_ERROR_MESSAGE)
 }
