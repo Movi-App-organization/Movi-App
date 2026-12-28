@@ -1,7 +1,7 @@
 import type { SaleSummary } from '../../types/returns'
 import { saleStatusLabel } from './saleStatusLabel'
 
-export function SaleStatusTag({ sale, className = '' }: { sale: Pick<SaleSummary, 'paymentStatus' | 'deliveryStatus' | 'balance'>; className?: string }) {
+export function SaleStatusTag({ sale, className = '' }: { sale: Pick<SaleSummary, 'paymentStatus' | 'deliveryStatus' | 'balance' | 'isBackorder'>; className?: string }) {
   const { text, pending } = saleStatusLabel(sale)
   return (
     <span

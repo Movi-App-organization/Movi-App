@@ -2,7 +2,7 @@ import { ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router'
 import type { PendingSale } from '../../types/dashboard'
 import { formatDate } from '../../utils/format'
-import { getPendingLabel } from '../../utils/sales'
+import { getPendingLabel, pendingItemsText } from '../../utils/sales'
 import { SectionCard } from './SectionCard'
 
 export function PendingSales({
@@ -34,6 +34,7 @@ export function PendingSales({
     >
       {sales?.map((sale) => {
         const label = getPendingLabel(sale)
+        const missing = pendingItemsText(sale.pendingItems)
         return (
           <Link
             key={sale.id}
@@ -46,6 +47,7 @@ export function PendingSales({
                 <span className="font-mono text-[11.5px] font-medium text-text-muted md:text-[12.5px]">{sale.ref}</span>
               </p>
               <p className="text-[12.5px] text-text-muted md:hidden">{formatDate(sale.createdAt)}</p>
+              {missing && <p className="text-[12.5px] text-text-muted tabular-nums">{missing}</p>}
             </div>
             {label && (
               <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-warning-50 px-2.5 text-caption font-semibold text-warning-700 tabular-nums">

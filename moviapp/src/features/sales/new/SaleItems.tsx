@@ -1,9 +1,9 @@
-import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
+import { Check, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
 import type { Discount, SaleLine } from '../../../types/sales'
 import { formatMoney } from '../../../utils/format'
 import { StockEmpty } from '../../stock/shared/StockEmpty'
 import { DiscountField } from './DiscountField'
-import { isOverStock, lineDiscount, lineGross, lineName, lineNet } from './saleMath'
+import { canToggleBackorder, isOverStock, lineDiscount, lineGross, lineKey, lineName, lineNet } from './saleMath'
 
 const stepBtn =
   'step-btn flex h-[34px] w-[34px] items-center justify-center rounded-[9px] text-ink-700 hover:bg-ink-100 disabled:cursor-not-allowed disabled:text-ink-300 disabled:hover:bg-transparent max-md:h-10 max-md:w-10'
@@ -11,12 +11,16 @@ const stepBtn =
 function Row({
   line,
   animateIn,
+  canToggle,
+  onToggleBackorder,
   onQuantity,
   onDiscount,
   onRemove,
 }: {
   line: SaleLine
   animateIn: boolean
+  canToggle: boolean
+  onToggleBackorder: () => void
   onQuantity: (n: number) => void
   onDiscount: (d: Discount) => void
   onRemove: () => void
@@ -24,9 +28,10 @@ function Row({
   const name = lineName(line)
   const disc = lineDiscount(line)
   const over = isOverStock(line)
+  const backorder = Boolean(line.isBackorder)
   return (
     <li
-      className={`flex flex-col gap-2.5 rounded-[14px] border bg-surface p-3 md:rounded-none md:border-0 md:border-b md:border-ink-100 md:px-[18px] md:py-3.5 md:last:border-b-0 ${
+      className={`flex flex-col gap-2.5 rounded-[14px] border p-3 ${backorder ? 'bg-warning-50/40' : 'bg-surface'} md:rounded-none md:border-0 md:border-b md:border-ink-100 md:px-[18px] md:py-3.5 md:last:border-b-0 ${
         over ? 'border-danger-200 md:bg-danger-50/40' : 'border-border'
       } ${
         animateIn ? 'item-in item-flash' : ''
@@ -37,7 +42,7 @@ function Row({
           <p className="text-[14.5px] font-semibold text-text">{name}</p>
           <p className="text-[12.5px] tabular-nums text-text-muted">
             <span className="font-mono">{line.code}</span> · {formatMoney(line.price)} c/u
-            <span className="max-md:hidden"> · stock {line.stock}</span>
+            <span className={backorder ? undefined : 'max-md:hidden'}> · {backorder ? 'sin entregar' : `stock ${line.stock}`}</span>
             {disc > 0 && line.discount.type === 'percent' && (
               <span className="md:hidden"> · −{line.discount.value} %</span>
             )}
@@ -54,7 +59,7 @@ function Row({
           <span className="w-9 text-center text-base font-bold tabular-nums md:w-8 md:text-sm" aria-label={`Cantidad: ${line.quantity}`}>
             {line.quantity}
           </span>
-          <button type="button" aria-label={`Sumar una de ${name}`} disabled={line.quantity >= line.stock} onClick={() => onQuantity(line.quantity + 1)} className={`${stepBtn} text-primary-600`}>
+          <button type="button" aria-label={`Sumar una de ${name}`} onClick={() => onQuantity(line.quantity + 1)} className={`${stepBtn} text-primary-600`}>
             <Plus className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
           </button>
         </div>
@@ -70,14 +75,35 @@ function Row({
       </div>
       {over ? (
         <p role="alert" className="text-[13px] text-danger-700">
-          Supera el stock disponible ({line.stock} u.). Bajala para continuar.
+          Supera el stock disponible ({line.stock} u.). Bajala{canToggle ? ' o marcala por encargo' : ''} para continuar.
         </p>
       ) : (
-        line.quantity >= line.stock && (
+        !backorder && line.quantity >= line.stock && (
           <p className="text-[12.5px] text-warning-700">Es todo el stock disponible ({line.stock} u.).</p>
         )
       )}
       <div className="flex flex-wrap items-center gap-2.5 md:border-t md:border-dashed md:border-ink-100 md:pt-2.5">
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={backorder}
+          aria-label={`${name} por encargo`}
+          disabled={!canToggle}
+          onClick={onToggleBackorder}
+          className={`inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold disabled:cursor-default max-md:basis-full md:mr-auto md:min-h-7 ${
+            backorder ? 'text-warning-700' : canToggle ? 'text-ink-600' : 'text-ink-300'
+          }`}
+        >
+          <span
+            className={`flex h-5 w-5 flex-none items-center justify-center rounded-md border-[1.5px] ${
+              backorder ? `border-warning-700 bg-warning-700 ${canToggle ? '' : 'opacity-60'}` : 'border-ink-300 bg-surface'
+            }`}
+            aria-hidden
+          >
+            {backorder && <Check className="h-3.5 w-3.5 text-white" strokeWidth={3.4} />}
+          </span>
+          Por encargo
+        </button>
         <span className="text-[13px] font-semibold text-ink-700">Descuento</span>
         <DiscountField value={line.discount} onChange={onDiscount} label={`Tipo de descuento de ${name}`} inputLabel={`Valor del descuento de ${name}`} />
         {disc > 0 && <span className="text-[13px] font-semibold tabular-nums text-success-700">−{formatMoney(disc)}</span>}
@@ -93,13 +119,15 @@ export function SaleItems({
   onQuantity,
   onDiscount,
   onRemove,
+  onToggleBackorder,
 }: {
   lines: SaleLine[]
   units: number
   lastAdded: string | null
-  onQuantity: (id: SaleLine['variantId'], n: number) => void
-  onDiscount: (id: SaleLine['variantId'], d: Discount) => void
-  onRemove: (id: SaleLine['variantId']) => void
+  onQuantity: (line: SaleLine, n: number) => void
+  onDiscount: (line: SaleLine, d: Discount) => void
+  onRemove: (line: SaleLine) => void
+  onToggleBackorder: (line: SaleLine) => void
 }) {
   return (
     <section
@@ -123,12 +151,14 @@ export function SaleItems({
         <ul className="m-0 flex list-none flex-col gap-3 p-0 md:gap-0">
           {lines.map((l) => (
             <Row
-              key={l.variantId}
+              key={lineKey(l)}
               line={l}
-              animateIn={lastAdded === String(l.variantId)}
-              onQuantity={(n) => onQuantity(l.variantId, n)}
-              onDiscount={(d) => onDiscount(l.variantId, d)}
-              onRemove={() => onRemove(l.variantId)}
+              animateIn={lastAdded === lineKey(l)}
+              canToggle={canToggleBackorder(lines, l)}
+              onQuantity={(n) => onQuantity(l, n)}
+              onDiscount={(d) => onDiscount(l, d)}
+              onRemove={() => onRemove(l)}
+              onToggleBackorder={() => onToggleBackorder(l)}
             />
           ))}
         </ul>

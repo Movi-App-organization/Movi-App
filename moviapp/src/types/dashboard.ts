@@ -1,7 +1,7 @@
 /** View-models de Inicio (GET /dashboard). Montos en PESOS ENTEROS. */
 
 export type PaymentStatus = 'pending' | 'partial' | 'paid'
-export type DeliveryStatus = 'pending' | 'delivered'
+export type DeliveryStatus = 'pending' | 'partial' | 'delivered'
 
 export type MovementType =
   | 'sale'
@@ -13,6 +13,8 @@ export type MovementType =
 
 export type MovementStatus = 'active' | 'voided'
 
+export type PendingItem = { name: string; quantity: number }
+
 export type PendingSale = {
   id: number | string
   ref: string
@@ -20,6 +22,10 @@ export type PendingSale = {
   paymentStatus: PaymentStatus
   deliveryStatus: DeliveryStatus
   balance: number
+  /** Nada entregado y todo por encargo. */
+  isBackorder?: boolean
+  /** Lo que falta entregar en las ventas con encargos. */
+  pendingItems?: PendingItem[]
   /** ISO 8601. No figuraba en el shape original: la fila mobile muestra la fecha. */
   createdAt: string
 }

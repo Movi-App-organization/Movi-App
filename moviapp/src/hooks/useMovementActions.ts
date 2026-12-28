@@ -22,7 +22,7 @@ export function useAddSalePayment(saleId: string | number) {
 export function useMarkSaleDelivered(saleId: string | number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => markSaleDelivered(saleId),
+    mutationFn: (itemIds?: number[]) => markSaleDelivered(saleId, itemIds),
     onSuccess: () => invalidateMovementData(qc),
   })
 }

@@ -102,13 +102,45 @@ export const customerSchema = z.object({
 })
 export type CustomerForm = z.infer<typeof customerSchema>
 
-/** Agrega la variante (cantidad 1) o suma una unidad sin pasar el stock. */
-export function addSaleLine(lines: SaleLine[], v: SaleVariant): SaleLine[] {
-  const found = lines.find((l) => String(l.variantId) === String(v.variantId))
-  if (!found) return [{ ...v, quantity: 1, discount: { type: 'percent', value: 0 } }, ...lines]
-  return lines.map((l) =>
-    l === found ? { ...l, stock: v.stock, price: v.price, quantity: Math.min(Math.max(v.stock, 1), l.quantity + 1) } : l,
-  )
+export const lineKey = (l: Pick<SaleLine, 'variantId' | 'isBackorder'>) => `${l.variantId}:${l.isBackorder ? 'encargo' : 'normal'}`
+
+const findLine = (lines: SaleLine[], v: SaleVariant, isBackorder: boolean) =>
+  lines.find((l) => String(l.variantId) === String(v.variantId) && Boolean(l.isBackorder) === isBackorder)
+
+/** Qué hacer al agregar una variante: sumar a la fila normal, a la de encargo, o preguntar antes. */
+export function planAdd(lines: SaleLine[], v: SaleVariant): 'normal' | 'backorder' | 'ask' {
+  if (v.stock > (findLine(lines, v, false)?.quantity ?? 0)) return 'normal'
+  return findLine(lines, v, true) ? 'backorder' : 'ask'
+}
+
+/** Agrega la variante (cantidad 1) o suma una unidad. La fila normal no pasa el stock; la de encargo no tiene tope. */
+export function addSaleLine(lines: SaleLine[], v: SaleVariant, isBackorder = false): SaleLine[] {
+  const { variantId, productName, label, code, stock, reserved, price } = v
+  // El stock y el precio recién leídos valen para las dos filas de la variante.
+  const fresh = lines.map((l) => (String(l.variantId) === String(variantId) ? { ...l, stock, reserved, price } : l))
+  const found = findLine(fresh, v, isBackorder)
+  if (!found) {
+    const line: SaleLine = { variantId, productName, label, code, stock, reserved, price, quantity: 1, discount: { type: 'percent', value: 0 } }
+    return [isBackorder ? { ...line, isBackorder } : line, ...fresh]
+  }
+  const quantity = isBackorder ? found.quantity + 1 : Math.min(Math.max(stock, 1), found.quantity + 1)
+  return fresh.map((l) => (l === found ? { ...l, quantity } : l))
+}
+
+/** La tilde "Por encargo" se puede cambiar si no hay otra fila de la variante y, al destildar, alcanza el stock. */
+export function canToggleBackorder(lines: SaleLine[], line: SaleLine): boolean {
+  if (findLine(lines, line, !line.isBackorder)) return false
+  return !line.isBackorder || line.stock >= line.quantity
+}
+
+export function deliveryUnits(lines: SaleLine[]): { normal: number; backorder: number } {
+  let normal = 0
+  let backorder = 0
+  for (const l of lines) {
+    if (l.isBackorder) backorder += l.quantity
+    else normal += l.quantity
+  }
+  return { normal, backorder }
 }
 
 /** Pone los precios que informó la API (`TOTAL_CHANGED`). No toca cantidades ni descuentos. */
@@ -119,7 +151,7 @@ export function applyPrices(lines: SaleLine[], prices: { variantId: string | num
   })
 }
 
-export const isOverStock = (l: SaleLine) => l.quantity > l.stock
+export const isOverStock = (l: SaleLine) => !l.isBackorder && l.quantity > l.stock
 
 /** "Remera básica · M · Negro" (producto + variante si la tiene). */
 export const lineName = (v: { productName: string; label: string }) => (v.label ? `${v.productName} · ${v.label}` : v.productName)

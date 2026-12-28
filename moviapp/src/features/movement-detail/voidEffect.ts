@@ -10,10 +10,13 @@ export function voidEffectText(d: MovementDetail): string {
   switch (d.type) {
     case 'sale': {
       const paid = sum(d.payments.map((p) => p.amount))
-      const back = `Vuelven ${units(d.unitsAffected)} al stock`
+      // Lo encargado y sin entregar nunca salió del stock: no vuelve.
+      const waiting = sum(d.lines.filter((l) => l.isBackorder && !l.isDelivered).map((l) => l.quantity))
+      const back = d.unitsAffected === 0 ? 'No vuelve nada al stock' : `${d.unitsAffected === 1 ? 'Vuelve' : 'Vuelven'} ${units(d.unitsAffected)} al stock`
+      const note = waiting === 0 ? '' : ` Lo encargado sin entregar (${units(waiting)}) no vuelve, porque todavía no había salido.`
       const pay =
         paid === 0 ? '' : d.payments.length === 1 ? ` y se anula el cobro de ${formatMoney(paid)}` : ` y se anulan sus cobros (${formatMoney(paid)})`
-      return `${back}${pay}. La venta pasa a la Papelera y se puede recuperar.`
+      return `${back}${pay}.${note} La venta pasa a la Papelera y se puede recuperar.`
     }
     case 'return': {
       const parts = d.returned.filter((l) => l.condition === 'good').map((l) => `${l.name} sale del stock`)

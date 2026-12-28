@@ -9,14 +9,14 @@ import type { SaleVariant } from '../../../types/sales'
 import { formatMoney } from '../../../utils/format'
 import { lineName } from './saleMath'
 
-const stockInfo = (stock: number) =>
+const stockInfo = (stock: number, reserved = 0) =>
   stock === 0
-    ? { text: 'Sin stock', cls: 'text-danger-700' }
+    ? { text: reserved > 0 ? 'Encargada' : 'Sin stock', cls: 'text-danger-700' }
     : { text: `Stock ${stock}`, cls: stock <= 3 ? 'text-warning-700' : 'text-success-700' }
 
 /**
  * Buscador grande de la venta (combobox). Código exacto + Enter agrega directo; si no hay exacto,
- * Enter agrega la primera coincidencia. Esc limpia. Los productos sin stock se avisan arriba.
+ * Enter agrega la primera coincidencia. Esc limpia. En la venta, lo que no tiene stock se ofrece por encargo.
  */
 export function SaleSearch({
   inputRef,
@@ -178,7 +178,13 @@ export function SaleSearch({
           ) : (
             <ul id={listId} role="listbox" aria-label="Coincidencias" className="m-0 list-none p-0">
               {shown.map((r, i) => {
-                const s = stockInfo(r.stock)
+                const s = stockInfo(r.stock, r.reserved)
+                // En Devolución (compact) no hay encargos: sin etiqueta.
+                const tag = !compact && r.stock === 0 && (
+                  <span className="whitespace-nowrap rounded-pill bg-warning-100 px-2 py-0.5 text-[12px] font-semibold text-warning-700">
+                    Se agrega por encargo
+                  </span>
+                )
                 return (
                   <li
                     key={r.variantId}
@@ -198,7 +204,9 @@ export function SaleSearch({
                         {r.code}
                         <span className={`font-sans font-semibold md:hidden ${s.cls}`}> · {s.text}</span>
                       </p>
+                      {tag && <p className="mt-1 md:hidden">{tag}</p>}
                     </div>
+                    {tag && <span className="hidden md:inline">{tag}</span>}
                     <span className={`hidden text-[13px] font-semibold tabular-nums md:inline ${s.cls}`}>{s.text}</span>
                     <span className="res-add text-body-sm font-bold tabular-nums text-text">{formatMoney(r.price)}</span>
                   </li>

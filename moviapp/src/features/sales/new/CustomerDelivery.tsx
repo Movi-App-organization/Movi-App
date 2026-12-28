@@ -45,6 +45,7 @@ export function CustomerDelivery({
   attempt,
   delivery,
   onDelivery,
+  units,
   showTitle,
 }: {
   idPrefix: string
@@ -53,6 +54,8 @@ export function CustomerDelivery({
   attempt: number
   delivery: DeliveryChoice
   onDelivery: (d: DeliveryChoice) => void
+  /** Unidades normales y por encargo del pedido. */
+  units: { normal: number; backorder: number }
   showTitle: boolean
 }) {
   const opt = (value: DeliveryChoice, label: string, Icon: typeof Check) => {
@@ -72,6 +75,16 @@ export function CustomerDelivery({
       </button>
     )
   }
+  const { normal, backorder } = units
+  const u = (n: number) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`
+  const note =
+    backorder === 0
+      ? null
+      : normal === 0
+        ? 'Todo el pedido queda por encargo. Se entrega cuando llegue.'
+        : delivery === 'pending'
+          ? `Queda pendiente todo el pedido, con ${u(backorder)} por encargo.`
+          : `Se lleva ${u(normal)} ahora. ${backorder} ${backorder === 1 ? 'queda' : 'quedan'} por encargo.`
   return (
     <div className="flex flex-col gap-3.5">
       {showTitle ? (
@@ -111,10 +124,13 @@ export function CustomerDelivery({
         <span id={`${idPrefix}-delivery`} className="text-[13px] font-semibold text-ink-700">
           Entrega
         </span>
-        <div role="radiogroup" aria-labelledby={`${idPrefix}-delivery`} className="grid gap-2 md:grid-cols-2">
-          {opt('delivered', 'Se lo lleva ahora', Check)}
-          {opt('pending', 'Queda pendiente de entrega', Clock)}
-        </div>
+        {(normal > 0 || backorder === 0) && (
+          <div role="radiogroup" aria-labelledby={`${idPrefix}-delivery`} className="grid gap-2 md:grid-cols-2">
+            {opt('delivered', 'Se lo lleva ahora', Check)}
+            {opt('pending', 'Queda pendiente de entrega', Clock)}
+          </div>
+        )}
+        {note && <p className="rounded-control border border-warning-200 bg-warning-50 px-3 py-2.5 text-[13px] text-warning-700">{note}</p>}
       </div>
     </div>
   )

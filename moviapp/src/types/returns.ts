@@ -13,6 +13,8 @@ export type SaleSummary = {
   status: 'active' | 'voided'
   paymentStatus: PaymentStatus
   deliveryStatus: DeliveryStatus
+  /** Nada entregado y todo por encargo. */
+  isBackorder?: boolean
   /** Saldo que falta cobrar. */
   balance: number
   total: number

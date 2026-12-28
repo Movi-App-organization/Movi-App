@@ -1,4 +1,4 @@
-import type { DeliveryStatus, PaymentStatus, RecentMovement } from './dashboard'
+import type { DeliveryStatus, PaymentStatus, PendingItem, RecentMovement } from './dashboard'
 
 /** View-models del Historial de movimientos. Montos en PESOS ENTEROS. Ajustables cuando exista la API. */
 
@@ -47,6 +47,9 @@ export type HistoryMovement = RecentMovement & {
   paymentStatus: PaymentStatus | null
   deliveryStatus: DeliveryStatus | null
   balance: number | null
+  /** Solo ventas con encargos. */
+  isBackorder?: boolean
+  pendingItems?: PendingItem[]
   /** Solo compras, y solo para el admin: lo que queda sin pagar. */
   purchaseBalance: number | null
 }

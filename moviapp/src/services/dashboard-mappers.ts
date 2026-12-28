@@ -16,6 +16,8 @@ export type RawDashboard = {
     paymentStatus: PaymentStatus
     deliveryStatus: DeliveryStatus
     balance: string
+    isBackorder?: boolean
+    pendingItems?: { name: string; quantity: number }[]
     createdAt: string
   }[]
   outOfStockCount: number
@@ -36,6 +38,8 @@ export function mapDashboard(raw: RawDashboard): Dashboard {
       paymentStatus: s.paymentStatus,
       deliveryStatus: s.deliveryStatus,
       balance: parseApiMoney(s.balance),
+      ...(s.isBackorder ? { isBackorder: true } : {}),
+      ...(s.pendingItems?.length ? { pendingItems: s.pendingItems } : {}),
       createdAt: s.createdAt,
     })),
     recentMovements: raw.recentMovements.map(mapHistoryRow),

@@ -1,5 +1,5 @@
 import type { Role } from '../auth/types'
-import type { DeliveryStatus, MovementStatus, MovementType, PaymentStatus } from '../types/dashboard'
+import type { DeliveryStatus, MovementStatus, MovementType, PaymentStatus, PendingItem } from '../types/dashboard'
 import type {
   PurchaseView,
   CreatedVariantView,
@@ -38,6 +38,8 @@ export type RawMovementRow = {
   paymentStatus: PaymentStatus | null
   deliveryStatus: DeliveryStatus | null
   balance: Money | null
+  isBackorder?: boolean
+  pendingItems?: PendingItem[]
   voided?: RawVoided
   /** Solo compras, y solo para el admin. */
   purchase?: { balance: Money } | null
@@ -96,6 +98,8 @@ export function mapHistoryRow(raw: RawMovementRow): HistoryMovement {
     paymentStatus: raw.paymentStatus,
     deliveryStatus: raw.deliveryStatus,
     balance: money(raw.balance),
+    ...(raw.isBackorder ? { isBackorder: true } : {}),
+    ...(raw.pendingItems?.length ? { pendingItems: raw.pendingItems } : {}),
     purchaseBalance: moneyOrNull(raw.purchase?.balance),
   }
 }
@@ -154,13 +158,27 @@ type RawEvent = {
   kind: TimelineEntry['kind']
   user: { id: number; name: string } | null
   at: string
-  data: { reason?: string | null; amount?: Money; status?: string; concept?: string | null }
+  data: {
+    reason?: string | null
+    amount?: Money
+    status?: string
+    concept?: string | null
+    items?: { name: string; values: RawValue[]; quantity: number }[]
+  }
 }
 
 type RawSale = {
   customerName: string
   customerPhone: string | null
-  items: (RawItem & { unitPrice: Money; discount: Money; lineTotal: Money })[]
+  items: (RawItem & {
+    unitPrice: Money
+    discount: Money
+    lineTotal: Money
+    id?: number
+    isBackorder?: boolean
+    isDelivered?: boolean
+    stock?: number
+  })[]
   subtotal: Money
   discount: Money
   total: Money
@@ -262,7 +280,9 @@ export function mapTimeline(type: MovementType, events: RawEvent[], productActiv
         title = `${e.data.status === 'voided' ? 'Pago anulado' : 'Pago registrado'} · ${formatMoney(parseApiMoney(e.data.amount ?? '0'))} · ${e.data.concept ?? GOODS_NAME}`
         break
       case 'delivered':
-        title = 'Entregada'
+        title = e.data.items
+          ? `Entregado · ${e.data.items.map((i) => `${i.quantity} × ${labelOf({ ...i, productName: i.name, variantId: 0, code: '' })}`).join(', ')}`
+          : 'Entregada'
         break
       case 'voided':
         title = `Anulado${reason}`
@@ -327,6 +347,11 @@ function mapSaleLines(sale: RawSale): { lines: SaleLineView[]; subtotal: number;
       // La API guarda el descuento en pesos, no el porcentaje con el que se cargó.
       discountPercent: null,
       total: parseApiMoney(item.lineTotal),
+      itemId: item.id,
+      variantId: item.variantId,
+      isBackorder: item.isBackorder ?? false,
+      isDelivered: item.isDelivered ?? sale.delivery.status === 'delivered',
+      stock: item.stock ?? 0,
     }
   })
   return { lines, subtotal, itemDiscounts }
@@ -405,9 +430,11 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
         payments: mapPayments(sale, raw.status === 'voided'),
         paymentStatus: sale.paymentStatus,
         deliveryStatus: sale.delivery.status,
+        isBackorder: sale.delivery.status === 'pending' && lines.every((l) => l.isBackorder),
         deliveredAt: sale.delivery.status === 'delivered' ? sale.delivery.at : null,
         balance: parseApiMoney(sale.balance),
-        unitsAffected: lines.reduce((sum, l) => sum + l.quantity, 0),
+        // Un encargo sin entregar todavía no salió del stock.
+        unitsAffected: lines.reduce((sum, l) => sum + (l.isBackorder && !l.isDelivered ? 0 : l.quantity), 0),
         activeReturns: raw.activeReturns ?? [],
         ...(raw.originReturn ? { originReturn: raw.originReturn } : {}),
       }

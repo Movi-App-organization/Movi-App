@@ -16,6 +16,7 @@ export type RawSaleRow = {
   status: 'active' | 'voided'
   paymentStatus: PaymentStatus
   deliveryStatus: DeliveryStatus
+  isBackorder?: boolean
   balance: Money
   total: Money
 }
@@ -56,6 +57,7 @@ export function mapSaleRow(r: RawSaleRow): SaleSummary {
     status: r.status,
     paymentStatus: r.paymentStatus,
     deliveryStatus: r.deliveryStatus,
+    ...(r.isBackorder ? { isBackorder: true } : {}),
     balance: parseApiMoney(r.balance),
     total: parseApiMoney(r.total),
   }

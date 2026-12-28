@@ -19,7 +19,7 @@ export type DetailStatus = { label: string; tone: 'active' | 'pending' | 'voided
 export function getDetailStatus(d: MovementDetail): DetailStatus {
   if (d.status === 'voided') return { label: 'Anulado', tone: 'voided' }
   if (d.type === 'sale') {
-    const pending = getPendingLabel({ paymentStatus: d.paymentStatus, deliveryStatus: d.deliveryStatus, balance: d.balance })
+    const pending = getPendingLabel({ paymentStatus: d.paymentStatus, deliveryStatus: d.deliveryStatus, balance: d.balance, isBackorder: d.isBackorder })
     return pending ? { label: pending, tone: 'pending' } : { label: 'Pagada y entregada', tone: 'active' }
   }
   return { label: 'Activo', tone: 'active' }
@@ -42,7 +42,7 @@ export function getPermissions(d: MovementDetail, isAdmin: boolean, conflict: Vo
   const sale = isSale(d)
   return {
     canCharge: active && sale && d.balance > 0,
-    canDeliver: active && sale && d.deliveryStatus === 'pending',
+    canDeliver: active && sale && d.deliveryStatus !== 'delivered',
     canVoid: active && isAdmin && !block,
     locked: active && !isAdmin,
     block: active && isAdmin ? block : null,
