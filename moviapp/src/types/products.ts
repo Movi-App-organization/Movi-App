@@ -85,5 +85,7 @@ export type ProductDetail = {
   attributes: ProductAttribute[]
   /** Solo variantes activas. */
   variants: ProductVariant[]
+  /** Dadas de baja: para no repetir combinaciones y poder reactivarlas al editar. */
+  inactiveVariants: ProductVariant[]
   history: ProductHistoryEntry[]
 }

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useId, useMemo, useState } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
@@ -12,10 +12,15 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { Field } from '../components/ui/Field'
 import { inputClass } from '../components/ui/fieldStyles'
 import { Reveal } from '../components/ui/Reveal'
+import { useToast } from '../components/ui/useToast'
+import { variantBlockMessage, variantStockMessage } from '../features/products/deactivation'
+import { AddedVariants } from '../features/products/edit/AddedVariants'
+import type { AddedRowErrors } from '../features/products/edit/AddedVariants'
 import { EditHeader } from '../features/products/edit/EditHeader'
 import { EditVariants } from '../features/products/edit/EditVariants'
 import { ReasonField } from '../features/products/edit/ReasonField'
 import {
+  additionProblem,
   buildUpdatePayload,
   diffChanges,
   initialValues,
@@ -30,6 +35,7 @@ import { FormSkeleton } from '../features/products/form/FormSkeleton'
 import { SuccessMark } from '../features/products/form/SuccessMark'
 import { ProductNotFound } from '../features/products/ProductNotFound'
 import { ProductUnavailable } from '../features/products/ProductUnavailable'
+import { useAttributes } from '../hooks/useAttributes'
 import { useCategories } from '../hooks/useCategories'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useProduct } from '../hooks/useProduct'
@@ -37,7 +43,8 @@ import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
 import { useUpdateProduct } from '../hooks/useUpdateProduct'
 import { getErrorMessage, NOT_CONFIRMED_MESSAGE } from '../lib/errorMessage'
 import { findSavedEdit, isUnconfirmed, refreshAfterUnconfirmed } from '../lib/saveFeedback'
-import { getProduct } from '../services/products-service'
+import { NewValueError } from '../services/attributes-service'
+import { getProduct, VariantHasStockError } from '../services/products-service'
 import type { Category, UpdatedProduct } from '../types/product-form'
 import type { ProductDetail } from '../types/products'
 import { formatDateTime } from '../utils/format'
@@ -109,6 +116,10 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
   const { session } = useAuth()
   const id = String(product.id)
   const update = useUpdateProduct(id)
+  const toast = useToast()
+  const attributeCatalog = useAttributes()
+  /** Problema de las variantes que impide guardar. */
+  const [blockedSave, setBlockedSave] = useState<string | null>(null)
   const [sheet, setSheet] = useState(false)
   const [saved, setSaved] = useState<UpdatedProduct | null>(null)
 
@@ -138,6 +149,7 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
     reValidateMode: 'onChange',
   })
 
+  const addedRows = useFieldArray({ control, name: 'added' })
   const watched = useWatch({ control })
   const changes = useMemo(() => diffChanges(base.product, watched as Partial<EditFormValues>), [base, watched])
   const dirty = changes.count > 0
@@ -150,6 +162,26 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
     price: variantErrors[i]?.price?.message,
     stock: variantErrors[i]?.stock?.message,
   }))
+
+  const added = watched.added ?? []
+  const reactivated = watched.reactivated ?? []
+  const removed = base.product.variants.map((_, i) => Boolean(watched.variants?.[i]?.remove))
+  const problems = added.map((_, i) => additionProblem(base.product, added, i, reactivated))
+  const addedErrors: AddedRowErrors[] = added.map((_, i) => ({
+    values: base.product.attributes.map((__, j) => errors.added?.[i]?.values?.[j]?.message),
+    cost: errors.added?.[i]?.cost?.message,
+    price: errors.added?.[i]?.price?.message,
+  }))
+  const activeAfter = removed.filter((x) => !x).length + reactivated.length + added.length
+  // Cuenta el stock guardado (el de la foto), no el escrito en el formulario.
+  const variantBlock = (i: number) => variantBlockMessage(base.product.variants[i].stock, activeAfter - 1)
+
+  const removeVariant = (i: number) => {
+    const message = variantBlock(i)
+    if (message) return toast.show(message, 'info')
+    // Lo escrito en esa fila se descarta: la baja no viaja junto con otros cambios.
+    setValue(`variants.${i}`, { ...defaults.variants[i], remove: true }, { shouldDirty: true })
+  }
 
   // Vuelve a pedir el producto y mira su historial: si hay una edición posterior a la última conocida,
   // del mismo usuario y con el mismo motivo, el guardado llegó. Nunca se afirma que NO se guardó.
@@ -174,6 +206,18 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
   }
 
   const send = (values: EditFormValues) => {
+    const repeated = values.added.some((_, i) => additionProblem(base.product, values.added, i, values.reactivated))
+    const none = !values.variants.some((v) => !v.remove) && values.reactivated.length + values.added.length === 0
+    const problem = repeated
+      ? 'Revisá las variantes nuevas: hay combinaciones que ya existen.'
+      : base.product.variants.length > 0 && none
+        ? variantBlockMessage(0, 0)
+        : null
+    setBlockedSave(problem)
+    if (problem) {
+      setSheet(false)
+      return
+    }
     const payload = buildUpdatePayload(base.product, values)
     setCheck(null)
     setFoundSaved(false)
@@ -188,6 +232,11 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
         setSheet(false)
       },
       onError: (err) => {
+        if (err instanceof VariantHasStockError) {
+          setSheet(false)
+          toast.show(variantStockMessage(err.stock), 'info')
+          return
+        }
         if (!isUnconfirmed(err)) return
         setUnconfirmed(true)
         void checkSaved(payload.reason)
@@ -212,6 +261,16 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
   )
   const confirmRepeat = handleSubmit(send)
 
+  // Falló antes de guardar el producto: no hay nada que comprobar.
+  const saveError =
+    update.error instanceof NewValueError
+      ? `No se guardaron los cambios: falló la carga de un valor nuevo. Intentá de nuevo.`
+      : update.error instanceof VariantHasStockError
+        ? variantStockMessage(update.error.stock)
+        : update.isError && !isUnconfirmed(update.error)
+          ? getErrorMessage(update.error)
+          : null
+
   const notice: Notice | null =
     check === 'checking'
       ? { text: 'No pudimos confirmar si se guardó. Comprobando…' }
@@ -222,9 +281,11 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
           }
         : check === 'unreachable'
           ? { text: NOT_CONFIRMED_MESSAGE }
-          : update.isError && !isUnconfirmed(update.error)
-            ? { text: getErrorMessage(update.error) }
-            : null
+          : blockedSave
+            ? { text: blockedSave }
+            : saveError
+              ? { text: saveError }
+              : null
 
   const discard = () => navigate(`/productos/${id}`)
   const saveDisabled = !dirty || update.isPending || check === 'checking'
@@ -286,6 +347,33 @@ function EditForm({ product, categories }: { product: ProductDetail; categories:
             control={control}
             register={register}
             errors={flatVariantErrors}
+            removed={removed}
+            blocked={base.product.variants.map((_, i) => variantBlock(i) !== null)}
+            onRemove={removeVariant}
+            onUndoRemove={(i) => setValue(`variants.${i}.remove`, false, { shouldDirty: true })}
+            extra={
+              (base.product.attributes.length > 0 || reactivated.length > 0) && (
+                <AddedVariants
+                  product={base.product}
+                  attributes={attributeCatalog}
+                  keys={addedRows.fields.map((f) => f.id)}
+                  problems={problems}
+                  errors={addedErrors}
+                  reactivated={reactivated}
+                  control={control}
+                  register={register}
+                  onAdd={() => addedRows.append({ values: base.product.attributes.map(() => ''), cost: '', price: '' })}
+                  onRemove={(i) => addedRows.remove(i)}
+                  onReactivate={(i, v) => {
+                    addedRows.remove(i)
+                    setValue('reactivated', [...reactivated, String(v.id)], { shouldDirty: true })
+                  }}
+                  onUndoReactivate={(vid) =>
+                    setValue('reactivated', reactivated.filter((x) => x !== vid), { shouldDirty: true })
+                  }
+                />
+              )
+            }
           />
         </Reveal>
 

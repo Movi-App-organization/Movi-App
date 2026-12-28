@@ -14,6 +14,8 @@ export function useUpdateProduct(id: string) {
       void qc.invalidateQueries({ queryKey: ['movements'] })
       // Un ajuste de stock cambia "Sin stock" de Inicio.
       void qc.invalidateQueries({ queryKey: ['dashboard'] })
+      // Pudieron crearse valores nuevos.
+      void qc.invalidateQueries({ queryKey: ['attributes'] })
     },
   })
 }

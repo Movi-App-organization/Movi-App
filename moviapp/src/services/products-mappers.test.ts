@@ -95,7 +95,8 @@ describe('mapCreatedProduct y mapUpdatedProduct', () => {
     expect(mapCreatedProduct(raw)).toEqual({ id: 1448, movementRef: 'P-0092', createdAt: '2026-12-03T10:00:00.000Z' })
     const updated = mapUpdatedProduct(raw)
     expect(updated.movementId).toBe(92)
-    expect(updated.product.variants).toEqual([{ id: 1, price: 100, stock: 4 }, { id: 2, price: 150, stock: 6 }])
+    expect(updated.product.variants.map((v) => [v.id, v.price, v.stock])).toEqual([[1, 100, 4], [2, 150, 6]])
+    expect(updated.product.inactiveVariants.map((v) => v.id)).toEqual([3])
   })
 })
 
