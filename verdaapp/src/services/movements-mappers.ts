@@ -27,6 +27,7 @@ export type RawMovementRow = {
   id: number
   ref: string
   type: MovementType
+  productActive?: boolean | null
   status: MovementStatus
   detail: string
   amount: Money | null
@@ -69,6 +70,9 @@ export type RawPage<T> = { items: T[]; page: number; limit: number; total: numbe
 
 const money = (value: Money | null): number | null => (value === null ? null : parseApiMoney(value))
 
+/** Solo viaja cuando la edición fue una baja o una reactivación. */
+const activeChange = (v?: boolean | null) => (typeof v === 'boolean' ? { productActive: v } : {})
+
 const moneyOrNull = (v?: Money | null) => (v === undefined || v === null ? null : parseApiMoney(v))
 
 /** Texto de la fila: en las ventas, el cliente primero. */
@@ -81,6 +85,7 @@ export function mapHistoryRow(raw: RawMovementRow): HistoryMovement {
     id: raw.id,
     ref: raw.ref,
     type: raw.type,
+    ...activeChange(raw.productActive),
     status: raw.status,
     detail: rowDetail(raw),
     amount: money(raw.amount),
@@ -104,6 +109,7 @@ export function mapVoidedRow(raw: RawTrashRow): VoidedMovement {
     id: raw.id,
     ref: raw.ref,
     type: raw.type,
+    ...activeChange(raw.productActive),
     detail: rowDetail(raw),
     amount: money(raw.amount),
     units: raw.type === 'product_edit' && raw.units === 0 ? null : raw.units,
@@ -181,6 +187,7 @@ export type RawMovementDetail = {
   id: number
   ref: string
   type: MovementType
+  productActive?: boolean | null
   status: MovementStatus
   reason: string | null
   createdAt: string
@@ -236,14 +243,17 @@ const CREATED_TITLE: Record<MovementType, string> = {
 }
 
 /** Títulos del historial del movimiento: los textos los arma el front, la API manda tipo y datos. */
-export function mapTimeline(type: MovementType, events: RawEvent[]): TimelineEntry[] {
+export function mapTimeline(type: MovementType, events: RawEvent[], productActive?: boolean | null): TimelineEntry[] {
   return events.map((e, i) => {
     const userName = e.user?.name ?? '—'
     const reason = e.data.reason ? ` · «${e.data.reason}»` : ''
     let title: string
     switch (e.kind) {
       case 'created':
-        title = CREATED_TITLE[type]
+        title =
+          type === 'product_edit' && typeof productActive === 'boolean'
+            ? productActive ? 'Producto reactivado' : 'Producto dado de baja'
+            : CREATED_TITLE[type]
         break
       case 'payment':
         title = `${e.data.status === 'voided' ? 'Cobro anulado' : 'Cobro registrado'} · ${formatMoney(parseApiMoney(e.data.amount ?? '0'))}`
@@ -373,7 +383,8 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
     createdAt: raw.createdAt,
     userName: raw.user.name,
     userRole: raw.user.role ?? null,
-    timeline: mapTimeline(raw.type, raw.events),
+    timeline: mapTimeline(raw.type, raw.events, raw.productActive),
+    ...activeChange(raw.productActive),
     voidInfo,
   }
 

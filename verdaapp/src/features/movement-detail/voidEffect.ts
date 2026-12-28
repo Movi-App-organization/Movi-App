@@ -54,4 +54,8 @@ const VOID_LABEL: Record<MovementDetail['type'], { action: string; done: string 
   product_create: { action: 'Anular alta', done: 'Alta anulada' },
 }
 
-export const voidLabels = (type: MovementDetail['type']) => VOID_LABEL[type]
+export function voidLabels(type: MovementDetail['type'], productActive?: boolean) {
+  if (type === 'product_edit' && productActive === false) return { action: 'Anular baja', done: 'Baja anulada' }
+  if (type === 'product_edit' && productActive === true) return { action: 'Anular reactivación', done: 'Reactivación anulada' }
+  return VOID_LABEL[type]
+}

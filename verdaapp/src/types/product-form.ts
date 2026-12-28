@@ -1,5 +1,7 @@
 /** Tipos de los formularios de Registrar y Editar producto. Montos en pesos enteros. */
 
+import type { ProductAttribute, ProductVariant } from './products'
+
 export type Category = { id: string | number; name: string }
 
 export type CreateProductPayload = {
@@ -17,12 +19,18 @@ export type CreatedProduct = {
   createdAt?: string
 }
 
+/** Variante nueva desde Editar: valores por nombre de atributo. Nace con stock 0. */
+export type NewVariantPayload = { values: Record<string, string>; price: number; cost: number }
+
 /** Solo lo que cambió. `stockAdjustment` es la diferencia contra el valor al abrir el formulario. */
 export type UpdateProductPayload = {
   reason: string
   name?: string
   categoryId?: string | number
-  variants: { id: string | number; price?: number; cost?: number; stockAdjustment?: number }[]
+  /** `false` = dar de baja el producto. */
+  active?: boolean
+  variants: { id: string | number; price?: number; cost?: number; stockAdjustment?: number; active?: boolean }[]
+  add?: NewVariantPayload[]
 }
 
 export type UpdatedProduct = {
@@ -35,6 +43,9 @@ export type UpdatedProduct = {
     name: string
     category: string
     categoryId: string | number
-    variants: { id: string | number; price: number; cost?: number; stock: number }[]
+    totalStock: number
+    attributes: ProductAttribute[]
+    variants: ProductVariant[]
+    inactiveVariants: ProductVariant[]
   }
 }

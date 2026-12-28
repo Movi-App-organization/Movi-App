@@ -9,8 +9,8 @@ export type ProductFilters = {
   q: string
   /** Id de la categoría; null = todas */
   categoryId: string | null
-  /** null = todos */
-  stock: 'out' | null
+  /** null = todos · 'inactive' = dados de baja (solo admin). */
+  stock: 'out' | 'inactive' | null
 }
 
 export type ProductListItem = {
@@ -58,6 +58,7 @@ export type ProductHistoryEntry = {
   ref: string
   type: MovementType
   status: MovementStatus
+  productActive?: boolean
   /** Texto de la fila, armado en el front a partir de los cambios y las unidades. */
   detail: string
   userId: number | string
@@ -73,6 +74,8 @@ export type ProductDetail = {
   id: number | string
   name: string
   active: boolean
+  /** El alta está anulada: no se reactiva, se recupera desde Papelera. */
+  creationVoided: boolean
   category: string
   categoryId: number | string
   createdAt: string
@@ -85,5 +88,7 @@ export type ProductDetail = {
   attributes: ProductAttribute[]
   /** Solo variantes activas. */
   variants: ProductVariant[]
+  /** Dadas de baja: para no repetir combinaciones y poder reactivarlas al editar. */
+  inactiveVariants: ProductVariant[]
   history: ProductHistoryEntry[]
 }

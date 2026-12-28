@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { InactiveProductLinks } from '../products/InactiveProductLinks'
 import type { VoidBlock } from './detailState'
 import { movementLink } from './content/shared'
 
@@ -19,6 +20,12 @@ export function VoidNotice({ block, locked, className = '' }: { block: VoidBlock
   let text: ReactNode = null
   if (block && (block.kind === 'productInUse' || block.kind === 'notLatestEdit')) {
     text = block.message
+  } else if (block?.kind === 'productInactive') {
+    text = (
+      <>
+        {block.message} <InactiveProductLinks products={block.products ?? []} />
+      </>
+    )
   } else if (block?.kind === 'exchange') {
     text = (
       <>

@@ -23,6 +23,8 @@ type Base = {
   id: string | number
   /** "V-0249" */
   ref: string
+  /** Solo ediciones: false = baja, true = reactivación. */
+  productActive?: boolean
   status: MovementStatus
   createdAt: string
   userName: string

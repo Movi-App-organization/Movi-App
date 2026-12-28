@@ -1,14 +1,19 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Undo2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { DialogShell } from '../../components/ui/DialogShell'
 import { useToast } from '../../components/ui/useToast'
+import { invalidateMovementData } from '../../hooks/useMovementActions'
 import { useRestoreMovement } from '../../hooks/useRestoreMovement'
 import { ApiError } from '../../lib/api'
-import { readInsufficientStock } from '../../lib/apiErrors'
+import { readInsufficientStock, readInactiveBlock, readStockNotZero } from '../../lib/apiErrors'
+import type { InactiveProduct } from '../../lib/apiErrors'
 import { getErrorMessage } from '../../lib/errorMessage'
 import type { StockShortage, VoidedMovement } from '../../types/trash'
 import type { NotReverted } from '../../utils/not-reverted'
+import { stockNotZeroMessage } from '../products/deactivation'
+import { InactiveProductLinks } from '../products/InactiveProductLinks'
 import { pronounSuffix, restoreEffectText, shortageMessage } from './restoreEffect'
 
 /** Confirmación de "Recuperar": explica el efecto en el stock. Sin stock suficiente no se recupera. */
@@ -26,7 +31,10 @@ export function RestoreDialog({
   const uid = useId()
   const toast = useToast()
   const restore = useRestoreMovement()
+  const qc = useQueryClient()
   const [shortages, setShortages] = useState<StockShortage[] | null>(null)
+  /** El producto está dado de baja: no hay nada que reintentar acá. */
+  const [inactive, setInactive] = useState<{ message: string; products: InactiveProduct[] } | null>(null)
   const alertRef = useRef<HTMLDivElement>(null)
 
   const confirm = async () => {
@@ -46,6 +54,18 @@ export function RestoreDialog({
           void el.offsetWidth
           el.classList.add('shake')
         }
+        return
+      }
+      const block = readInactiveBlock(err)
+      if (block) {
+        setInactive(block)
+        return
+      }
+      const stockBlock = stockNotZeroMessage(readStockNotZero(err))
+      if (stockBlock) {
+        toast.show(stockBlock, 'info')
+        void invalidateMovementData(qc)
+        onClose()
         return
       }
       if (err instanceof ApiError && err.status === 409 && err.code === 'NOT_VOIDED') {
@@ -90,8 +110,16 @@ export function RestoreDialog({
         </div>
       )}
 
+      {inactive && (
+        <p role="alert" className="rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-3 text-[13px] font-medium leading-[1.45] text-warning-700">
+          {inactive.message}
+        </p>
+      )}
+
       <div className="flex flex-col gap-2 md:flex-row-reverse">
-        {noStock ? (
+        {inactive ? (
+          <InactiveProductLinks products={inactive.products} asButtons />
+        ) : noStock ? (
           <ButtonLink to="/ingreso" size="lg" className="md:h-10">
             Cargar compra
           </ButtonLink>

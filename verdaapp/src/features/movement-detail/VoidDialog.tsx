@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQueryClient } from '@tanstack/react-query'
 import { Ban } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -7,12 +8,13 @@ import { Button } from '../../components/ui/Button'
 import { Field } from '../../components/ui/Field'
 import { inputClass } from '../../components/ui/fieldStyles'
 import { useToast } from '../../components/ui/useToast'
-import { useVoidMovement } from '../../hooks/useMovementActions'
+import { invalidateMovementData, useVoidMovement } from '../../hooks/useMovementActions'
 import { ApiError } from '../../lib/api'
-import { readInsufficientStock } from '../../lib/apiErrors'
+import { readInsufficientStock, readInactiveBlock, readStockNotZero } from '../../lib/apiErrors'
 import { getErrorMessage } from '../../lib/errorMessage'
 import type { EntityRef, MovementDetail } from '../../types/movement-detail'
 import { notRevertedText } from '../../utils/not-reverted'
+import { stockNotZeroMessage } from '../products/deactivation'
 import { useShake } from '../stock/shared/useShake'
 import type { VoidBlock } from './detailState'
 import { DialogShell } from '../../components/ui/DialogShell'
@@ -50,8 +52,9 @@ export function VoidDialog({
 }) {
   const uid = useId()
   const toast = useToast()
+  const qc = useQueryClient()
   const mutation = useVoidMovement(detail.id)
-  const labels = voidLabels(detail.type)
+  const labels = voidLabels(detail.type, detail.productActive)
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { reason: '' } })
   const [attempt, setAttempt] = useState(0)
   const error = form.formState.errors.reason?.message
@@ -68,6 +71,19 @@ export function VoidDialog({
         const kind = err instanceof ApiError && err.status === 409 ? CONFLICT_CODES[err.code] : undefined
         if (kind) {
           onBlocked({ kind, refs: readRefs((err as ApiError).details), message: (err as ApiError).message })
+          onClose()
+          return
+        }
+        const inactive = readInactiveBlock(err)
+        if (inactive) {
+          onBlocked({ kind: 'productInactive', refs: [], ...inactive })
+          onClose()
+          return
+        }
+        const stockBlock = stockNotZeroMessage(readStockNotZero(err))
+        if (stockBlock) {
+          toast.show(stockBlock, 'info')
+          void invalidateMovementData(qc)
           onClose()
           return
         }

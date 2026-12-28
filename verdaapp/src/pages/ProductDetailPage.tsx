@@ -9,11 +9,13 @@ import { ROLES } from '../auth/types'
 import { Reveal } from '../components/ui/Reveal'
 import { Skeleton } from '../components/ui/Skeleton'
 import { StockBadge } from '../components/ui/Badge'
+import { DeactivateProduct } from '../features/products/DeactivateProduct'
 import { ProductNotFound } from '../features/products/ProductNotFound'
-import { ProductUnavailable } from '../features/products/ProductUnavailable'
+import { InactiveProductNotice } from '../features/products/InactiveProductNotice'
 import { ProductHistory } from '../features/products/ProductHistory'
 import { ProductStats } from '../features/products/ProductStats'
 import { VariantsTable } from '../features/products/VariantsTable'
+import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useProduct } from '../hooks/useProduct'
 import { getErrorMessage } from '../lib/errorMessage'
 import { formatDate } from '../utils/format'
@@ -38,7 +40,8 @@ export function ProductDetailPage() {
   const { data, isLoading, error, notFound, refetch } = useProduct(id)
   const [tab, setTab] = useState<'variants' | 'history'>('variants')
   const { session } = useAuth()
-  // Editar: solo admin, y nunca un producto dado de baja.
+  const desktop = useIsDesktop()
+  // Editar, comprar y dar de baja: solo admin, y nunca un producto dado de baja.
   const isAdmin = session?.role === ROLES.ADMIN
   const canEdit = isAdmin && data?.active === true
 
@@ -104,17 +107,18 @@ export function ProductDetailPage() {
                 Editar
               </ButtonLink>
             )}
-            {isAdmin && (
+            {canEdit && (
               <ButtonLink to={`/ingreso?producto=${p.id}`} variant="secondary" icon={<ArrowDownToLine className="h-[18px] w-[18px] text-success-700" aria-hidden />}>
                 Cargar compra
               </ButtonLink>
             )}
+            {canEdit && desktop && <DeactivateProduct product={p} />}
           </div>
         </Reveal>
 
         {!p.active && (
           <Reveal index={1}>
-            <ProductUnavailable />
+            <InactiveProductNotice product={p} isAdmin={isAdmin} />
           </Reveal>
         )}
 
@@ -122,7 +126,7 @@ export function ProductDetailPage() {
           <ProductStats product={p} />
         </Reveal>
 
-        {isAdmin && (
+        {canEdit && (
           <ButtonLink
             to={`/ingreso?producto=${p.id}`}
             variant="secondary"
@@ -132,6 +136,8 @@ export function ProductDetailPage() {
             Cargar compra
           </ButtonLink>
         )}
+
+        {canEdit && !desktop && <DeactivateProduct product={p} />}
 
         {/* Mobile: tabs Variantes / Historial */}
         <div role="tablist" className="flex gap-1 rounded-xl bg-ink-100 p-1 md:hidden">

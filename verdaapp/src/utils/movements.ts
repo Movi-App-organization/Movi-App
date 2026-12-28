@@ -2,6 +2,7 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Ban,
+  CircleCheck,
   PackagePlus,
   Pencil,
   RotateCcw,
@@ -23,8 +24,18 @@ const META: Record<MovementType, Meta> = {
 
 const VOIDED_TONE = 'bg-warning-50 text-warning-700'
 
-export function getMovementView(type: MovementType, status: MovementStatus) {
-  const meta = META[type]
+/** Una edición puede ser una baja o una reactivación (`productActive` de la API). */
+const DEACTIVATION: Meta = { label: 'Baja de producto', feminine: true, icon: Ban, tone: 'bg-ink-100 text-ink-600' }
+const REACTIVATION: Meta = { label: 'Reactivación de producto', feminine: true, icon: CircleCheck, tone: 'bg-ink-100 text-ink-600' }
+
+function metaOf(type: MovementType, productActive?: boolean | null): Meta {
+  if (type === 'product_edit' && productActive === false) return DEACTIVATION
+  if (type === 'product_edit' && productActive === true) return REACTIVATION
+  return META[type]
+}
+
+export function getMovementView(type: MovementType, status: MovementStatus, productActive?: boolean | null) {
+  const meta = metaOf(type, productActive)
   if (status === 'voided') {
     return {
       title: `${meta.label} ${meta.feminine ? 'anulada' : 'anulado'}`,
@@ -36,8 +47,8 @@ export function getMovementView(type: MovementType, status: MovementStatus) {
 }
 
 /** Tipo de movimiento sin estado: etiqueta corta, ícono y color (badge del Historial). */
-export function getTypeMeta(type: MovementType) {
-  const { label, icon, tone } = META[type]
+export function getTypeMeta(type: MovementType, productActive?: boolean | null) {
+  const { label, icon, tone } = metaOf(type, productActive)
   return { label, icon, tone }
 }
 

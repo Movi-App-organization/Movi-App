@@ -7,7 +7,7 @@ import { formatMoney } from '../../../utils/format'
 const product = (stocks: [number, number] = [8, 12]): ProductDetail => ({
   id: 1448,
   name: 'Remera',
-  active: true,
+  active: true, creationVoided: false,
   category: 'Remeras',
   categoryId: 3,
   createdAt: '2026-12-01T12:00:00.000Z',
@@ -21,6 +21,7 @@ const product = (stocks: [number, number] = [8, 12]): ProductDetail => ({
     { id: 10, code: '00144801', values: { Talle: 'S' }, price: 100, cost: 60, stock: stocks[0] },
     { id: 11, code: '00144802', values: { Talle: 'M' }, price: 100, cost: 60, stock: stocks[1] },
   ],
+  inactiveVariants: [],
   history: [
     { id: 90, ref: 'P-0090', type: 'product_edit', status: 'active', detail: '', userId: 7, userName: 'Ana', reason: 'x', units: 0, createdAt: '2026-12-02T12:00:00.000Z' },
     { id: 80, ref: 'P-0080', type: 'product_create', status: 'active', detail: '', userId: 7, userName: 'Ana', reason: null, units: 20, createdAt: '2026-12-01T12:00:00.000Z' },
@@ -101,7 +102,10 @@ describe('openBase y rebase', () => {
     const next = rebase(base, {
       movementId: 91,
       movementRef: 'P-0091',
-      product: { name: 'Remera premium', category: 'Buzos', categoryId: 4, variants: [{ id: 10, price: 150, cost: 70, stock: 5 }, { id: 11, price: 100, cost: 60, stock: 12 }] },
+      product: {
+        name: 'Remera premium', category: 'Buzos', categoryId: 4, totalStock: 17, attributes: base.product.attributes, inactiveVariants: [],
+        variants: [{ ...base.product.variants[0], price: 150, cost: 70, stock: 5 }, base.product.variants[1]],
+      },
     })
     expect(next.product.name).toBe('Remera premium')
     expect(next.product.categoryId).toBe(4)

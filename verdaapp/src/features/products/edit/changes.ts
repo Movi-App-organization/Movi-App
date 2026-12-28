@@ -1,8 +1,8 @@
 import type { UpdatedProduct, UpdateProductPayload } from '../../../types/product-form'
-import type { ProductDetail } from '../../../types/products'
+import type { ProductDetail, ProductVariant } from '../../../types/products'
 import { lastHistoryId } from '../../../lib/saveFeedback'
 import { formatMoney } from '../../../utils/format'
-import { parsePrice, parseQty } from '../../../utils/product-form'
+import { normalizeText, parsePrice, parseQty } from '../../../utils/product-form'
 import type { EditFormValues } from './editSchema'
 
 /**
@@ -22,17 +22,17 @@ export function openBase(product: ProductDetail): EditBase {
 
 /** Después de guardar: el nuevo punto de partida es lo que la API dejó guardado. */
 export function rebase(base: EditBase, updated: UpdatedProduct): EditBase {
-  const byId = new Map(updated.product.variants.map((v) => [String(v.id), v]))
   return {
     product: {
       ...base.product,
       name: updated.product.name,
       category: updated.product.category,
       categoryId: updated.product.categoryId,
-      variants: base.product.variants.map((v) => {
-        const next = byId.get(String(v.id))
-        return next ? { ...v, price: next.price, cost: next.cost, stock: next.stock } : v
-      }),
+      totalStock: updated.product.totalStock,
+      variantCount: updated.product.variants.length,
+      attributes: updated.product.attributes,
+      variants: updated.product.variants,
+      inactiveVariants: updated.product.inactiveVariants,
     },
     lastHistoryId: updated.movementId !== undefined ? Number(updated.movementId) : base.lastHistoryId,
   }
@@ -48,7 +48,10 @@ export function initialValues(base: EditBase): EditFormValues {
       cost: v.cost === undefined ? '' : formatMoney(v.cost),
       price: formatMoney(v.price),
       stock: String(v.stock),
+      remove: false,
     })),
+    added: [],
+    reactivated: [],
     reason: '',
   }
 }
@@ -59,6 +62,9 @@ export type EditChanges = {
   name: boolean
   category: boolean
   variants: VariantChange[]
+  added: number
+  removed: number
+  reactivated: number
   count: number
 }
 
@@ -66,6 +72,7 @@ export type EditChanges = {
 export function diffChanges(product: ProductDetail, v: Partial<EditFormValues>): EditChanges {
   const variants: VariantChange[] = product.variants.map((orig, i) => {
     const cur = v.variants?.[i]
+    if (cur?.remove) return { costChanged: false, priceChanged: false, stockChanged: false }
     return {
       costChanged: !cur || parsePrice(cur.cost ?? '') !== orig.cost,
       priceChanged: !cur || parsePrice(cur.price ?? '') !== orig.price,
@@ -74,11 +81,17 @@ export function diffChanges(product: ProductDetail, v: Partial<EditFormValues>):
   })
   const name = (v.name ?? '').trim() !== product.name
   const category = (v.categoryId ?? '') !== String(product.categoryId)
+  const added = v.added?.length ?? 0
+  const removed = v.variants?.filter((x) => x?.remove).length ?? 0
+  const reactivated = v.reactivated?.length ?? 0
   const count =
+    added +
+    removed +
+    reactivated +
     Number(name) +
     Number(category) +
     variants.reduce((n, x) => n + Number(x.costChanged) + Number(x.priceChanged) + Number(x.stockChanged), 0)
-  return { name, category, variants, count }
+  return { name, category, variants, added, removed, reactivated, count }
 }
 
 /**
@@ -93,6 +106,10 @@ export function buildUpdatePayload(product: ProductDetail, values: EditFormValue
   product.variants.forEach((orig, i) => {
     const cur = values.variants[i]
     if (!cur) return
+    if (cur.remove) {
+      payload.variants.push({ id: orig.id, active: false })
+      return
+    }
     const cost = parsePrice(cur.cost)
     const price = parsePrice(cur.price)
     const stock = parseQty(cur.stock)
@@ -102,7 +119,43 @@ export function buildUpdatePayload(product: ProductDetail, values: EditFormValue
     if (stock !== null && stock !== orig.stock) change.stockAdjustment = stock - orig.stock
     if (change.cost !== undefined || change.price !== undefined || change.stockAdjustment !== undefined) payload.variants.push(change)
   })
+  for (const id of values.reactivated) {
+    const orig = product.inactiveVariants.find((x) => String(x.id) === id)
+    if (orig) payload.variants.push({ id: orig.id, active: true })
+  }
+  if (values.added.length > 0) {
+    payload.add = values.added.map((row) => ({
+      values: Object.fromEntries(product.attributes.map((a, i) => [a.name, (row.values[i] ?? '').trim()])),
+      cost: parsePrice(row.cost) ?? 0,
+      price: parsePrice(row.price) ?? 0,
+    }))
+  }
   return payload
+}
+
+export type AdditionProblem =
+  | { kind: 'exists' }
+  | { kind: 'repeated' }
+  | { kind: 'inactive'; variant: ProductVariant }
+
+/** ¿La combinación de la fila nueva `index` ya existe? `null` si no, o si todavía está incompleta. */
+export function additionProblem(
+  product: ProductDetail,
+  added: { values?: (string | undefined)[] }[],
+  index: number,
+  reactivated: string[],
+): AdditionProblem | null {
+  const key = (values: (string | undefined)[]) => values.map((x) => normalizeText(x ?? '')).join('\u0000')
+  const typed = product.attributes.map((_, i) => added[index]?.values?.[i] ?? '')
+  if (typed.some((x) => !x.trim())) return null
+  const wanted = key(typed)
+  const same = (v: ProductVariant) => key(product.attributes.map((a) => v.values[a.name])) === wanted
+
+  if (product.variants.some(same)) return { kind: 'exists' }
+  const inactive = product.inactiveVariants.find(same)
+  if (inactive) return reactivated.includes(String(inactive.id)) ? { kind: 'exists' } : { kind: 'inactive', variant: inactive }
+  const earlier = added.slice(0, index).some((row) => key(product.attributes.map((_, i) => row.values?.[i])) === wanted)
+  return earlier ? { kind: 'repeated' } : null
 }
 
 export function changesText(n: number) {
@@ -128,6 +181,12 @@ export function summarizeChanges(product: ProductDetail, c: EditChanges, v: Part
   }
   money('cost', c.variants.map((x) => x.costChanged), 'costo modificado', 'costos modificados')
   money('price', c.variants.map((x) => x.priceChanged), 'precio modificado', 'precios modificados')
+  const count = (n: number, one: string, many: string) => {
+    if (n > 0) lines.push(`${n} ${n === 1 ? one : many}`)
+  }
+  count(c.added, 'variante nueva', 'variantes nuevas')
+  count(c.removed, 'variante dada de baja', 'variantes dadas de baja')
+  count(c.reactivated, 'variante reactivada', 'variantes reactivadas')
   const stocked = c.variants.filter((x) => x.stockChanged).length
   if (stocked > 0) lines.push(`${stocked} ${stocked === 1 ? 'cantidad modificada' : 'cantidades modificadas'}`)
   return lines

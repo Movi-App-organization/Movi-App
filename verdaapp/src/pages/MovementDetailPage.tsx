@@ -103,7 +103,7 @@ export function MovementDetailPage() {
 
   return (
     <div className="flex flex-col md:gap-[18px]">
-      <MobileDetailBar title={getTypeMeta(d.type).label} code={d.ref} voided={voided} detail={d} />
+      <MobileDetailBar title={getTypeMeta(d.type, d.productActive).label} code={d.ref} voided={voided} detail={d} />
       <Reveal index={0}>
         <DetailHeader detail={d} perms={perms} actions={actions} />
       </Reveal>

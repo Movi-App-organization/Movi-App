@@ -17,7 +17,7 @@ export function VoidedCard({ item: m, leaving, onRestore }: { item: VoidedMoveme
     >
       {/* En mobile: tipo · ID tachado · importe. En desktop los hijos pasan a la fila. */}
       <div className="flex items-center gap-2 md:contents">
-        <TypeBadge type={m.type} />
+        <TypeBadge type={m.type} productActive={m.productActive} />
         <span className="font-mono text-[11.5px] text-text-muted line-through md:hidden">{m.ref}</span>
         <span className="flex-1 md:hidden" />
         {amount && <span className="text-body-sm font-bold tabular-nums md:hidden">{amount}</span>}

@@ -10,7 +10,8 @@ import { ApiError } from '../lib/api'
 import { getErrorMessage } from '../lib/errorMessage'
 import { isUnconfirmed } from '../lib/saveFeedback'
 import { isReturnExceeded } from '../services/returns-service'
-import { readInsufficientStock } from '../lib/apiErrors'
+import { readInactiveBlock, readInsufficientStock } from '../lib/apiErrors'
+import { InactiveProductLinks } from '../features/products/InactiveProductLinks'
 import { ReasonCard } from '../features/returns/ReasonCard'
 import { ResolutionCard } from '../features/returns/ResolutionCard'
 import { ReturnDoneModal } from '../features/returns/ReturnDoneModal'
@@ -169,10 +170,18 @@ function ReturnScreen({ onRestart }: { onRestart: () => void }) {
   }
 
   const exit = () => (dirty ? setExitAsk(true) : setLeaving(true))
+  // Algo dado de baja: la devolución queda armada y el producto se abre en otra pestaña.
+  const inactive = createReturn.isError ? readInactiveBlock(createReturn.error) : null
   const failure: ReturnFailure = exceeded
     ? exceeded
     : createReturn.isError
-      ? stockChanged
+      ? inactive
+        ? (
+            <>
+              {inactive.message} <InactiveProductLinks products={inactive.products} newTab />
+            </>
+          )
+        : stockChanged
         ? 'El stock del reemplazo cambió y no alcanza. Revisá las filas marcadas en rojo.'
         : getErrorMessage(createReturn.error)
       : null

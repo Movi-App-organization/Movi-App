@@ -34,7 +34,7 @@ export function RecentMovements({
     >
       {/* Desktop muestra 6, mobile 4 */}
       {movements?.slice(0, 6).map((m, i) => {
-        const view = getMovementView(m.type, m.status)
+        const view = getMovementView(m.type, m.status, m.productActive)
         return (
           <Link
             key={m.id}

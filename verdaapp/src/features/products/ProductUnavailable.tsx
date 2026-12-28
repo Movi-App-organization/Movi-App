@@ -1,7 +1,7 @@
 import { Ban } from 'lucide-react'
 import { ButtonLink } from '../../components/ui/Button'
 
-/** Aviso de un producto dado de baja (su alta se anuló): se puede ver, no se puede editar. */
+/** Aviso de un producto dado de baja (o con el alta anulada): se puede ver, no se puede editar. */
 export const UNAVAILABLE_MESSAGE = 'Este producto no está disponible'
 
 export function ProductUnavailable({ backTo, backLabel }: { backTo?: string; backLabel?: string }) {

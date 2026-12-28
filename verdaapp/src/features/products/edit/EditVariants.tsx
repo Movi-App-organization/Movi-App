@@ -1,5 +1,7 @@
 import { Controller } from 'react-hook-form'
 import type { Control, UseFormRegister } from 'react-hook-form'
+import type { ReactNode } from 'react'
+import { Button } from '../../../components/ui/Button'
 import { inputClass } from '../../../components/ui/fieldStyles'
 import { MoneyInput } from '../../../components/ui/MoneyInput'
 import { useIsDesktop } from '../../../hooks/useMediaQuery'
@@ -25,6 +27,11 @@ export function EditVariants({
   control,
   register,
   errors,
+  removed,
+  blocked,
+  onRemove,
+  onUndoRemove,
+  extra,
 }: {
   attributes: ProductAttribute[]
   variants: ProductVariant[]
@@ -32,10 +39,38 @@ export function EditVariants({
   control: Control<EditFormValues>
   register: UseFormRegister<EditFormValues>
   errors: { cost?: string; price?: string; stock?: string }[]
+  /** Por fila: marcada para dar de baja al guardar. */
+  removed: boolean[]
+  /** Por fila: con stock o es la última (el botón avisa en vez de dar de baja). */
+  blocked: boolean[]
+  onRemove: (index: number) => void
+  onUndoRemove: (index: number) => void
+  /** Variantes nuevas, reactivadas y el botón "Agregar variante". */
+  extra?: ReactNode
 }) {
   const desktop = useIsDesktop()
   const label = (v: ProductVariant) =>
     attributes.length ? attributes.map((a) => v.values[a.name]).join(' · ') : 'Variante única'
+
+  const action = (i: number, v: ProductVariant) =>
+    removed[i] ? (
+      <Button variant="ghost" size="sm" onClick={() => onUndoRemove(i)} aria-label={`Deshacer la baja de ${label(v)}`}>
+        Deshacer
+      </Button>
+    ) : (
+      // aria-disabled y no disabled: tiene que responder para explicar por qué no se puede.
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-disabled={blocked[i] ? true : undefined}
+        aria-label={`Dar de baja ${label(v)}`}
+        className="!text-danger-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        onClick={() => onRemove(i)}
+      >
+        Dar de baja
+      </Button>
+    )
+  const removedNote = <p className="text-[12px] font-semibold text-danger-700">Se da de baja al guardar</p>
 
   const cost = (i: number, v: ProductVariant, cls: string, id?: string) => (
     <Controller
@@ -49,9 +84,10 @@ export function EditVariants({
           value={field.value}
           onValueChange={field.onChange}
           onBlur={field.onBlur}
+          disabled={removed[i]}
           aria-label={`Costo ${label(v)}`}
           aria-invalid={Boolean(errors[i]?.cost)}
-          className={`${inputClass(Boolean(errors[i]?.cost), `tabular-nums ${cls}`)} ${changes[i]?.costChanged && !errors[i]?.cost ? chg : ''}`}
+          className={`${inputClass(Boolean(errors[i]?.cost), `tabular-nums disabled:opacity-50 ${cls}`)} ${changes[i]?.costChanged && !errors[i]?.cost ? chg : ''}`}
         />
       )}
     />
@@ -68,9 +104,10 @@ export function EditVariants({
           value={field.value}
           onValueChange={field.onChange}
           onBlur={field.onBlur}
+          disabled={removed[i]}
           aria-label={`Precio ${label(v)}`}
           aria-invalid={Boolean(errors[i]?.price)}
-          className={`${inputClass(Boolean(errors[i]?.price), `tabular-nums ${cls}`)} ${changes[i]?.priceChanged && !errors[i]?.price ? chg : ''}`}
+          className={`${inputClass(Boolean(errors[i]?.price), `tabular-nums disabled:opacity-50 ${cls}`)} ${changes[i]?.priceChanged && !errors[i]?.price ? chg : ''}`}
         />
       )}
     />
@@ -80,9 +117,11 @@ export function EditVariants({
       id={id}
       {...register(`variants.${i}.stock`)}
       inputMode="numeric"
+      readOnly={removed[i]}
+      disabled={removed[i]}
       aria-label={`Cantidad ${label(v)}`}
       aria-invalid={Boolean(errors[i]?.stock)}
-      className={`${inputClass(Boolean(errors[i]?.stock), `tabular-nums ${cls}`)} ${changes[i]?.stockChanged && !errors[i]?.stock ? chg : ''}`}
+      className={`${inputClass(Boolean(errors[i]?.stock), `tabular-nums disabled:opacity-50 ${cls}`)} ${changes[i]?.stockChanged && !errors[i]?.stock ? chg : ''}`}
     />
   )
 
@@ -102,7 +141,7 @@ export function EditVariants({
                 <th
                   key={i}
                   scope="col"
-                  className={`border-b border-border bg-ink-50 px-3.5 py-[11px] text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${i === 2 || i === 3 ? 'w-[160px]' : i === 4 ? 'w-[120px]' : i === 5 ? 'w-[90px]' : ''}`}
+                  className={`border-b border-border bg-ink-50 px-3.5 py-[11px] text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted ${i === 2 || i === 3 ? 'w-[160px]' : i === 4 ? 'w-[120px]' : i === 5 ? 'w-[190px]' : ''}`}
                 >
                   {h || <span className="sr-only">Estado</span>}
                 </th>
@@ -126,7 +165,10 @@ export function EditVariants({
                   {stock(i, v, 'md:h-9')}
                   {errors[i]?.stock && <p className="mt-1 text-[12px] text-danger-700">{errors[i].stock}</p>}
                 </td>
-                <td className="px-3.5 py-2.5">{(changes[i]?.costChanged || changes[i]?.priceChanged || changes[i]?.stockChanged) && <EditedMark />}</td>
+                <td className="px-3.5 py-2.5 text-right">
+                  {removed[i] ? removedNote : (changes[i]?.costChanged || changes[i]?.priceChanged || changes[i]?.stockChanged) && <EditedMark />}
+                  {action(i, v)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -168,11 +210,16 @@ export function EditVariants({
                     {[errors[i]?.cost, errors[i]?.price, errors[i]?.stock].filter(Boolean).join(' ')}
                   </p>
                 )}
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <div>{removed[i] && removedNote}</div>
+                  {action(i, v)}
+                </div>
               </li>
             )
           })}
         </ul>
       )}
+      {extra && <div className="flex flex-col gap-2.5 pt-2.5 md:border-t md:border-ink-100 md:px-[18px] md:py-4">{extra}</div>}
     </section>
   )
 }
