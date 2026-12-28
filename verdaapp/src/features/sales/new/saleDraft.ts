@@ -66,6 +66,8 @@ export function parseSaleDraft(raw: unknown): SaleDraft | null {
       price: it.price,
       quantity: it.quantity,
       discount,
+      ...(typeof it.reserved === 'number' ? { reserved: it.reserved } : {}),
+      ...(it.isBackorder === true ? { isBackorder: true } : {}),
     })
   }
   const methods = METHODS.map((m) => m.value)

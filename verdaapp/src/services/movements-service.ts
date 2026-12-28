@@ -69,8 +69,12 @@ export async function voidPurchasePayment(id: string | number, paymentId: string
   })
 }
 
-export async function markSaleDelivered(saleId: string | number): Promise<void> {
-  await apiFetch(`/sales/${encodeURIComponent(String(saleId))}/deliver`, { method: 'POST' })
+/** Sin `itemIds`, entrega todo lo pendiente. */
+export async function markSaleDelivered(saleId: string | number, itemIds?: number[]): Promise<void> {
+  await apiFetch(`/sales/${encodeURIComponent(String(saleId))}/deliver`, {
+    method: 'POST',
+    ...(itemIds ? { body: { itemIds } } : {}),
+  })
 }
 
 /** Devuelve lo que no se pudo revertir (vacío si volvió todo). */

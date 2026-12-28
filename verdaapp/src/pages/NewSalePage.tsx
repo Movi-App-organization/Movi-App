@@ -13,7 +13,7 @@ import { isUnconfirmed } from '../lib/saveFeedback'
 import { ConfirmPanel } from '../features/sales/new/ConfirmPanel'
 import type { Block, Failure } from '../features/sales/new/ConfirmPanel'
 import { CustomerDelivery } from '../features/sales/new/CustomerDelivery'
-import { NoStockNotice } from '../features/sales/new/NoStockNotice'
+import { BackorderDialog } from '../features/sales/new/BackorderDialog'
 import { PaymentsPanel } from '../features/sales/new/PaymentsPanel'
 import { SaleDoneModal } from '../features/sales/new/SaleDoneModal'
 import { EMPTY_SALE, isSaleEmpty, parseSaleDraft } from '../features/sales/new/saleDraft'
@@ -22,12 +22,16 @@ import { SaleItems } from '../features/sales/new/SaleItems'
 import {
   addSaleLine,
   applyPrices,
+  canToggleBackorder,
   computePayment,
   computeTotals,
   customerSchema,
+  deliveryUnits,
   isOverStock,
+  lineKey,
   lineName,
   normalizePhone,
+  planAdd,
 } from '../features/sales/new/saleMath'
 import type { CustomerForm } from '../features/sales/new/saleMath'
 import { SaleSearch } from '../features/sales/new/SaleSearch'
@@ -35,8 +39,9 @@ import { AnimatedMoney, GeneralDiscount, TotalsBreakdown } from '../features/sal
 import { useCreateSale } from '../hooks/useCreateSale'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useStockDraft } from '../hooks/useStockDraft'
+import { useToast } from '../components/ui/useToast'
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard'
-import type { Discount, SaleReceipt, SaleVariant } from '../types/sales'
+import type { Discount, SaleLine, SaleReceipt, SaleVariant } from '../types/sales'
 import { formatMoney, formatShortDateTime } from '../utils/format'
 import { getPendingLabel } from '../utils/sales'
 
@@ -47,10 +52,12 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
   const { session } = useAuth()
   const [draft, setDraft, discard] = useStockDraft<SaleDraft>('venta', EMPTY_SALE, parseSaleDraft, isSaleEmpty)
   const createSale = useCreateSale()
+  const toast = useToast()
   const searchRef = useRef<HTMLInputElement>(null)
 
   const [receipt, setReceipt] = useState<SaleReceipt | null>(null)
-  const [noStock, setNoStock] = useState<string | null>(null)
+  // Variante sin stock disponible que espera la confirmación para agregarse por encargo.
+  const [ask, setAsk] = useState<SaleVariant | null>(null)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [stockChanged, setStockChanged] = useState(false)
@@ -85,8 +92,14 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
   const totals = computeTotals(lines, general)
   const payment = computePayment(totals.total, payments)
   const hasOver = lines.some(isOverStock)
+  const units = deliveryUnits(lines)
+  const allBackorder = lines.length > 0 && units.normal === 0
+  // Estado de entrega con el que va a quedar la venta.
+  const saleDelivery = allBackorder ? 'pending' : units.backorder > 0 && delivery === 'delivered' ? 'partial' : delivery
   const pendingLabel =
-    lines.length > 0 ? getPendingLabel({ paymentStatus: payment.status, deliveryStatus: delivery, balance: payment.rest }) : null
+    lines.length > 0
+      ? getPendingLabel({ paymentStatus: payment.status, deliveryStatus: saleDelivery, balance: payment.rest, isBackorder: allBackorder })
+      : null
 
   // Qué impide confirmar (el primero que aplique), en el orden del diseño.
   const other: Block =
@@ -111,20 +124,36 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
     if (desktop) searchRef.current?.focus()
   }, [desktop])
 
-  const add = (v: SaleVariant) => {
-    if (v.stock <= 0) {
-      setNoStock(lineName(v))
-      return
-    }
-    setNoStock(null)
-    setLastAdded(String(v.variantId))
+  const addLine = (v: SaleVariant, isBackorder: boolean) => {
+    setLastAdded(lineKey({ variantId: v.variantId, isBackorder }))
     createSale.reset()
-    setDraft((d) => ({ ...d, items: addSaleLine(d.items, v) }))
+    setDraft((d) => ({ ...d, items: addSaleLine(d.items, v, isBackorder) }))
+  }
+
+  const add = (v: SaleVariant) => {
+    const plan = planAdd(lines, v)
+    if (plan === 'ask') setAsk(v)
+    else addLine(v, plan === 'backorder')
+  }
+
+  const confirmBackorder = () => {
+    if (!ask) return
+    addLine(ask, true)
+    toast.show(`1 × ${lineName(ask)} agregada por encargo`)
+    setAsk(null)
   }
 
   const onLines = (fn: (l: SaleDraft['items']) => SaleDraft['items']) => {
     createSale.reset()
     setDraft((d) => ({ ...d, items: fn(d.items) }))
+  }
+  const onLine = (line: SaleLine, change: Partial<SaleLine>) =>
+    onLines((cur) => cur.map((l) => (lineKey(l) === lineKey(line) ? { ...l, ...change } : l)))
+
+  // Pasar de lo que hay en stock ofrece sumar el resto por encargo.
+  const changeQuantity = (line: SaleLine, n: number) => {
+    if (!line.isBackorder && n > line.quantity && n > line.stock) setAsk(line)
+    else onLine(line, { quantity: Math.max(1, n) })
   }
 
   const doConfirm = (values: CustomerForm) => {
@@ -136,7 +165,7 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
         lines,
         general,
         customer: { name, phone: normalizePhone(values.phone) },
-        deliveryStatus: delivery,
+        deliveryStatus: allBackorder ? 'pending' : delivery,
         payments: payments.filter((p) => p.amount > 0).map((p) => ({ method: p.method, amount: p.amount })),
       },
       {
@@ -167,7 +196,7 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
             step: 'order',
             items: d.items.map((l) => {
               const c = conflicts.find((x) => String(x.variantId) === String(l.variantId))
-              return c ? { ...l, stock: c.available } : l
+              return c && !l.isBackorder ? { ...l, stock: c.available } : l
             }),
           }))
         },
@@ -177,7 +206,7 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
 
   // Intentar confirmar con datos del cliente incompletos muestra los errores (y sacude los campos).
   const attemptConfirm = () => {
-    if (createSale.isPending || receipt) return
+    if (createSale.isPending || receipt || ask) return
     setAttempt((a) => a + 1)
     void handleSubmit((values) => {
       if (other) return
@@ -208,15 +237,17 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
 
   const setGeneral = (d: Discount) => patch({ general: d })
   const search = <SaleSearch inputRef={searchRef} onPick={add} />
-  const notice = noStock && <NoStockNotice name={noStock} onClose={() => setNoStock(null)} />
   const items = (
     <SaleItems
       lines={lines}
       units={totals.units}
       lastAdded={lastAdded}
-      onQuantity={(id, n) => onLines((cur) => cur.map((l) => (l.variantId === id ? { ...l, quantity: Math.max(1, n) } : l)))}
-      onDiscount={(id, d) => onLines((cur) => cur.map((l) => (l.variantId === id ? { ...l, discount: d } : l)))}
-      onRemove={(id) => onLines((cur) => cur.filter((l) => l.variantId !== id))}
+      onQuantity={changeQuantity}
+      onDiscount={(line, d) => onLine(line, { discount: d })}
+      onRemove={(line) => onLines((cur) => cur.filter((l) => lineKey(l) !== lineKey(line)))}
+      onToggleBackorder={(line) => {
+        if (canToggleBackorder(lines, line)) onLine(line, { isBackorder: !line.isBackorder })
+      }}
     />
   )
   const customer = (
@@ -227,6 +258,7 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
       attempt={attempt}
       delivery={delivery}
       onDelivery={(d) => patch({ delivery: d })}
+      units={units}
       showTitle={desktop}
     />
   )
@@ -291,7 +323,6 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-4">
             <Reveal index={1} className="relative z-30">{search}</Reveal>
-            {notice}
             <Reveal index={2}>{items}</Reveal>
             <Reveal index={3} className="rounded-card border border-border bg-surface p-5 shadow-sh-1">
               {customer}
@@ -312,7 +343,6 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
       ) : step === 'order' ? (
         <>
           <div className="flex flex-col gap-3 p-4 pb-44">
-            {notice}
             {items}
             {lines.length > 0 && (
               <div className="rounded-card border border-border bg-surface p-3.5">
@@ -342,6 +372,8 @@ function SaleScreen({ onRestart }: { onRestart: () => void }) {
           </footer>
         </>
       )}
+
+      {ask && <BackorderDialog name={lineName(ask)} inStock={ask.stock} onConfirm={confirmBackorder} onCancel={() => setAsk(null)} />}
 
       {receipt && (
         <SaleDoneModal

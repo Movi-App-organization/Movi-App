@@ -35,6 +35,7 @@ export function SaleDoneModal({ receipt, onNew }: { receipt: SaleReceipt; onNew:
         <div key={i} className="flex justify-between gap-3">
           <span>
             {l.quantity} × {l.name}
+            {l.isBackorder && <strong className="whitespace-nowrap text-warning-700"> · por encargo</strong>}
           </span>
           <span className="shrink-0 whitespace-nowrap tabular-nums">{formatMoney(l.total)}</span>
         </div>

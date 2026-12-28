@@ -5,6 +5,7 @@ import { formatTimeMendoza } from '../../utils/dateRange'
 import type { DayGroup } from '../../utils/dateRange'
 import { formatMovementAmount } from '../../utils/movements'
 import { getRowStatus } from './rowStatus'
+import { pendingItemsText } from '../../utils/sales'
 import { StatusPill } from './StatusPill'
 import { TypeBadge } from './TypeBadge'
 
@@ -33,7 +34,10 @@ function Row({ m }: { m: HistoryMovement }) {
       </td>
       <td className="px-4 py-[13px] text-body-sm text-ink-600 tabular-nums">{formatTimeMendoza(m.createdAt)}</td>
       <td className="whitespace-nowrap px-4 py-[13px] text-body-sm text-ink-700">{m.userName}</td>
-      <td className="max-w-[300px] truncate px-4 py-[13px] text-body-sm text-ink-600">{m.detail}</td>
+      <td className="max-w-[300px] px-4 py-[13px] text-body-sm text-ink-600">
+        <p className="truncate">{m.detail}</p>
+        {m.pendingItems && m.status === 'active' && <p className="truncate text-[12.5px] text-warning-700">{pendingItemsText(m.pendingItems)}</p>}
+      </td>
       <td className={`whitespace-nowrap px-4 py-[13px] text-right text-body-sm font-semibold tabular-nums ${strike}`}>
         {formatMovementAmount(m, formatMoney)}
       </td>

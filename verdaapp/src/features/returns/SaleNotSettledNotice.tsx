@@ -3,7 +3,7 @@ import type { SaleSummary } from '../../types/returns'
 import { saleStatusLabel } from './saleStatusLabel'
 
 /** La venta no está activa, pagada y entregada: no admite devolución ni cambio. */
-export function SaleNotSettledNotice({ sale }: { sale: Pick<SaleSummary, 'id' | 'number' | 'status' | 'paymentStatus' | 'deliveryStatus' | 'balance'> }) {
+export function SaleNotSettledNotice({ sale }: { sale: Pick<SaleSummary, 'id' | 'number' | 'status' | 'paymentStatus' | 'deliveryStatus' | 'balance' | 'isBackorder'> }) {
   const state = sale.status === 'voided' ? 'Anulada' : saleStatusLabel(sale).text
   return (
     <div role="alert" className="step-in flex flex-wrap items-center gap-3 rounded-card border border-warning-200 bg-warning-50 px-3.5 py-3 md:flex-nowrap md:px-4">

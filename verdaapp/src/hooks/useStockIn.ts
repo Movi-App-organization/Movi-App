@@ -11,6 +11,8 @@ function useInvalidateStock() {
     void qc.invalidateQueries({ queryKey: ['sale-variants'] })
     // Historial e Inicio: el movimiento nuevo y los números del día.
     void qc.invalidateQueries({ queryKey: ['movements'] })
+    // El detalle de una venta por encargo muestra el stock para saber si ya se puede entregar.
+    void qc.invalidateQueries({ queryKey: ['movement'] })
     void qc.invalidateQueries({ queryKey: ['dashboard'] })
   }
 }

@@ -8,7 +8,10 @@ export type SaleVariant = {
   /** "M · Negro"; vacío si el producto tiene una sola variante. */
   label: string
   code: string
+  /** Lo que se puede vender ahora: stock menos lo encargado por otros clientes. */
   stock: number
+  /** Unidades encargadas y sin entregar. */
+  reserved?: number
   /** Precio unitario en pesos. */
   price: number
 }
@@ -16,7 +19,8 @@ export type SaleVariant = {
 export type DiscountType = 'percent' | 'amount'
 export type Discount = { type: DiscountType; value: number }
 
-export type SaleLine = SaleVariant & { quantity: number; discount: Discount }
+/** Una variante puede estar dos veces en el pedido: una fila normal y otra por encargo. */
+export type SaleLine = SaleVariant & { quantity: number; discount: Discount; isBackorder?: boolean }
 
 export type PaymentMethod = 'cash' | 'debit' | 'credit' | 'transfer'
 export type PaymentRow = { id: string; method: PaymentMethod; amount: number }
@@ -45,7 +49,7 @@ export type SaleReceipt = {
   customerName: string
   /** Etiqueta naranja si queda algo pendiente; null si quedó pagada y entregada. */
   pendingLabel: string | null
-  lines: { name: string; quantity: number; total: number }[]
+  lines: { name: string; quantity: number; total: number; isBackorder: boolean }[]
   paid: number
   total: number
 }

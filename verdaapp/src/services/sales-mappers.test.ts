@@ -108,8 +108,8 @@ describe('mapSaleReceipt', () => {
     const r = mapSaleReceipt(raw)
     expect(r.result).toEqual({ id: 249, number: 'V-0249', createdAt: '2026-12-18T14:00:00.000Z' })
     expect(r.lines).toEqual([
-      { name: 'Remera · M · Negro', quantity: 2, total: 5000 },
-      { name: 'Gorra', quantity: 1, total: 999 },
+      { name: 'Remera · M · Negro', quantity: 2, total: 5000, isBackorder: false },
+      { name: 'Gorra', quantity: 1, total: 999, isBackorder: false },
     ])
     expect(r.paid).toBe(3000)
     expect(r.total).toBe(5999)

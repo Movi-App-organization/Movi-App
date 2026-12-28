@@ -45,6 +45,13 @@ export type SaleLineView = {
   /** Porcentaje, si el descuento se cargó como porcentaje. */
   discountPercent: number | null
   total: number
+  /** Id de la línea en la API: con él se elige qué entregar. */
+  itemId?: number
+  variantId?: number
+  isBackorder?: boolean
+  isDelivered?: boolean
+  /** Stock físico actual de la variante. */
+  stock?: number
 }
 
 export type SalePaymentView = { id: string | number; method: PaymentMethod; amount: number; at: string; userName: string }
@@ -75,6 +82,8 @@ export type SaleMovement = Base & {
   payments: SalePaymentView[]
   paymentStatus: PaymentStatus
   deliveryStatus: DeliveryStatus
+  /** Nada entregado y todo por encargo. */
+  isBackorder?: boolean
   /** ISO 8601, si ya se entregó. */
   deliveredAt: string | null
   /** Saldo que falta cobrar. */

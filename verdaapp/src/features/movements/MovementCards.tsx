@@ -5,6 +5,7 @@ import { formatTimeMendoza } from '../../utils/dateRange'
 import type { DayGroup } from '../../utils/dateRange'
 import { formatMovementAmount, getTypeMeta } from '../../utils/movements'
 import { getRowStatus } from './rowStatus'
+import { pendingItemsText } from '../../utils/sales'
 
 const STATUS_TEXT = { active: '', pending: 'text-warning-700', voided: 'text-ink-500' } as const
 
@@ -28,6 +29,7 @@ function Card({ m }: { m: HistoryMovement }) {
         <span className="truncate text-[12.5px] text-text-muted tabular-nums">
           {formatTimeMendoza(m.createdAt)} · {m.detail}
         </span>
+        {m.pendingItems && !voided && <span className="text-[12.5px] text-warning-700 tabular-nums">{pendingItemsText(m.pendingItems)}</span>}
         {status.tone !== 'active' && <span className={`text-caption font-semibold ${STATUS_TEXT[status.tone]}`}>{status.label}</span>}
       </span>
       <span className={`whitespace-nowrap text-body-sm font-bold tabular-nums ${strike}`}>{formatMovementAmount(m, formatMoney)}</span>
