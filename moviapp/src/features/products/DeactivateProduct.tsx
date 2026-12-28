@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Ban } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import { Button } from '../../components/ui/Button'
@@ -89,37 +90,40 @@ export function DeactivateProduct({ product, className = '' }: { product: Produc
         Dar de baja
       </Button>
 
-      {open && (
-        <DialogShell labelledBy={titleId} closeLabel="Cancelar" onClose={() => setOpen(false)} busy={busy} width="sm">
-          <form onSubmit={confirm} noValidate className="flex flex-col gap-3">
-            <p id={titleId} className="text-h2 text-text">
-              ¿Dar de baja {product.name}?
-            </p>
-            <p className="text-body-sm text-ink-600">{DEACTIVATE_PRODUCT_TEXT}</p>
-            <ReasonField
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              maxLength={255}
-              error={error}
-              shakeKey={attempts}
-              placeholder="Ej.: no se vende más"
-            />
-            {notice && (
-              <p role="alert" className="text-[13px] font-medium text-danger-700">
-                {notice}
+      {/* En el body: un ancestro con transform (.reveal) encerraría el `fixed` del modal. */}
+      {open &&
+        createPortal(
+          <DialogShell labelledBy={titleId} closeLabel="Cancelar" onClose={() => setOpen(false)} busy={busy} width="sm">
+            <form onSubmit={confirm} noValidate className="flex flex-col gap-3">
+              <p id={titleId} className="text-h2 text-text">
+                ¿Dar de baja {product.name}?
               </p>
-            )}
-            <div className="mt-2 flex flex-col gap-2 md:flex-row-reverse">
-              <Button type="submit" variant="danger" size="lg" className="md:h-10" loading={busy}>
-                Dar de baja
-              </Button>
-              <Button variant="secondary" size="lg" className="md:h-10" disabled={busy} onClick={() => setOpen(false)}>
-                Cancelar
-              </Button>
-            </div>
-          </form>
-        </DialogShell>
-      )}
+              <p className="text-body-sm text-ink-600">{DEACTIVATE_PRODUCT_TEXT}</p>
+              <ReasonField
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={255}
+                error={error}
+                shakeKey={attempts}
+                placeholder="Ej.: no se vende más"
+              />
+              {notice && (
+                <p role="alert" className="text-[13px] font-medium text-danger-700">
+                  {notice}
+                </p>
+              )}
+              <div className="mt-2 flex flex-col gap-2 md:flex-row-reverse">
+                <Button type="submit" variant="danger" size="lg" className="md:h-10" loading={busy}>
+                  Dar de baja
+                </Button>
+                <Button variant="secondary" size="lg" className="md:h-10" disabled={busy} onClick={() => setOpen(false)}>
+                  Cancelar
+                </Button>
+              </div>
+            </form>
+          </DialogShell>,
+          document.body,
+        )}
     </>
   )
 }
