@@ -55,6 +55,7 @@ vive en `repository`.
 
 | Módulo | Route | Controller | Service | Repository | Validator |
 |---|---|---|---|---|---|
+| **business-settings** (configuración del negocio ✅) | `business-settings-routes.js` | `business-settings-controller.js` | `business-settings-service.js` | `business-settings-repository.js` | `business-settings-validator.js` |
 | **auth** | `auth-routes.js` | `auth-controller.js` | `auth-service.js` | `users-repository.js`, `businesses-repository.js` | `auth-validator.js` |
 | **categories** | `categories-routes.js` | `categories-controller.js` | `categories-service.js` | `categories-repository.js` | `catalog-validator.js` |
 | **attributes** | `attributes-routes.js` (rutas `/attributes` y `/attribute-values`) | `attributes-controller.js` | `attributes-service.js` | `attributes-repository.js` | `catalog-validator.js` |
@@ -302,6 +303,19 @@ Cada operación corre en una sola `withTransaction` con aislamiento `READ COMMIT
 validaciones vean lo confirmado mientras esperaban un bloqueo. Orden de bloqueo: **movimiento/venta →
 compra → cobros o pagos de la compra → productos (por id) → variantes (por id)**. Se valida todo el stock antes de escribir; si algo
 falla no se aplica nada. Un deadlock responde `409 LOCK_CONFLICT`.
+
+## Configuración del negocio y stock bajo
+
+- Tabla `business_settings`, una fila por negocio: `low_stock_threshold` y `suggested_markup`, de 0 a
+  999 (`0` = apagado). Sin fila se usan 0 y 0; la crea el primer `PUT` (`INSERT … ON DUPLICATE KEY
+  UPDATE`). El alta de un negocio no la crea.
+- `GET` y `PUT /business-settings`: solo `admin` (`SETTINGS_ROLES`), porque con el precio y el
+  porcentaje se puede deducir el costo. `business_id` sale del JWT.
+- El rango lo valida la API. En la base solo `suggested_markup` tiene `CHECK` (igual que producción).
+- `GET /dashboard` suma `lowStockCount` (total) y `lowStock` (las 5 primeras): variantes activas de
+  productos activos con `0 < stock <= umbral`, ordenadas por stock, nombre del producto e id. Las de
+  stock 0 cuentan en `outOfStockCount`, nunca en las dos. Es una sola consulta. La ven `admin` y `seller`.
+- La API no calcula precios sugeridos: lo hace cada front.
 
 ## Ventas
 

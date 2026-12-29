@@ -378,6 +378,17 @@ CREATE TABLE purchase_payments (
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 17. business_settings. Sin fila, la API usa 0 y 0 (apagado).
+
+CREATE TABLE business_settings (
+    business_id INT UNSIGNED NOT NULL,
+    low_stock_threshold SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    suggested_markup SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY (business_id),
+    CONSTRAINT fk_bs_business FOREIGN KEY (business_id) REFERENCES businesses (id),
+    CONSTRAINT chk_bs_markup CHECK (suggested_markup <= 999)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Validaciones a cargo de la API (la base no puede garantizarlas):
 -- * El business_id siempre sale del JWT, nunca del body ni de la URL.
 -- * El usuario que opera debe tener acceso al negocio (user_businesses) y estar activo.

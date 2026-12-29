@@ -53,6 +53,7 @@ const sellerEmail = `vendedor@${slug}.test`;
 
 // Tablas con business_id, de las hijas a las padres.
 const TABLES = [
+  'business_settings',
   'sale_payments',
   'sales',
   'purchase_payments',

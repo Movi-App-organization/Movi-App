@@ -10,6 +10,9 @@ export const MOVEMENT_ROLES = Object.freeze({
 // Dar de alta productos y categorías: solo admin.
 export const CATALOG_CREATE_ROLES = Object.freeze([ROLES.ADMIN]);
 
+// Ver y cambiar la configuración del negocio: solo admin (incluye el porcentaje de ganancia).
+export const SETTINGS_ROLES = Object.freeze([ROLES.ADMIN]);
+
 // Anular y recuperar es solo de admin, sea cual sea el tipo.
 export const VOID_ROLES = Object.freeze([ROLES.ADMIN]);
 

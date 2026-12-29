@@ -10,6 +10,7 @@ import { deliverySummary, withNames } from '../utils/pending-delivery.js';
 // Límites de las listas de Inicio.
 export const PENDING_SALES_LIMIT = 10;
 export const RECENT_MOVEMENTS_LIMIT = 6;
+export const LOW_STOCK_LIMIT = 5;
 
 // Día calendario del negocio (Mendoza, UTC−3 fijo, sin horario de verano) en el instante `now`: "YYYY-MM-DD".
 export function businessDay(now) {
@@ -22,11 +23,12 @@ export async function getDashboard(businessId, now = new Date()) {
   const day = businessDay(now);
   const { fromUtc, toUtc } = movementsService.resolveDateRange(day, day);
 
-  const [sold, pendingCount, pendingRows, outOfStockCount, recent] = await Promise.all([
+  const [sold, pendingCount, pendingRows, outOfStockCount, lowStock, recent] = await Promise.all([
     dashboardRepository.soldBetween(businessId, fromUtc, toUtc),
     dashboardRepository.countPending(businessId),
     dashboardRepository.findPending(businessId, PENDING_SALES_LIMIT),
     dashboardRepository.countOutOfStock(businessId),
+    dashboardRepository.findLowStock(businessId, LOW_STOCK_LIMIT),
     // Con anulados (status=all), como el "Todos" del historial.
     movementsService.search(businessId, { status: 'all', page: 1, limit: RECENT_MOVEMENTS_LIMIT }),
   ]);
@@ -55,6 +57,8 @@ export async function getDashboard(businessId, now = new Date()) {
       createdAt: row.createdAt,
     })),
     outOfStockCount,
+    lowStockCount: lowStock.total,
+    lowStock: lowStock.items,
     recentMovements: recent.items,
   };
 }

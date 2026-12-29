@@ -176,6 +176,19 @@ queda ninguno. El detalle incluye
 curl -X POST http://localhost:3000/api/v1/movements/stock-in -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{\"items\":[{\"variantId\":1,\"quantity\":10,\"unitCost\":500}]}'
 ```
 
+## Configuración del negocio
+
+Solo `admin` (`seller`: 403). Cada negocio tiene dos valores, enteros de 0 a 999; `0` = apagado.
+
+- `GET /api/v1/business-settings` → `{ "lowStockThreshold": 0, "suggestedMarkup": 0 }` (ceros si nunca se guardó)
+- `PUT /api/v1/business-settings` `{ "lowStockThreshold": 3, "suggestedMarkup": 60 }` → lo guardado.
+  Los dos campos son obligatorios y numéricos; un campo de más, texto, decimales o un valor fuera de
+  rango responden `400 VALIDATION_ERROR`.
+
+El umbral define el stock bajo de `GET /api/v1/dashboard` (`admin` y `seller`): `lowStockCount` y
+`lowStock` (hasta 5 variantes `{ variantId, productId, productName, label, stock }`). El precio
+sugerido lo calcula el front: la API solo guarda el porcentaje.
+
 ## Ventas y cobros
 
 Vender, consultar, entregar y cobrar: `admin` y `seller`. Anular un cobro: solo `admin`.

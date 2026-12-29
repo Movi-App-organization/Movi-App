@@ -298,4 +298,73 @@ describe('GET /dashboard (Fase 6)', () => {
     assert.equal(await measure(), few);
     assert.ok(few <= 15, `demasiadas consultas: ${few}`);
   });
+
+  describe('stock bajo', () => {
+    const setStock = (business, variant, stock) =>
+      pool.query('UPDATE variants SET stock = ? WHERE business_id = ? AND id = ?', [stock, business.id, variant.id]);
+    const setThreshold = async (business, lowStockThreshold) => {
+      const res = await request(business.admin, 'PUT', '/business-settings', { lowStockThreshold, suggestedMarkup: 0 });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+    };
+    const read = async (user) => (await request(user, 'GET', '/dashboard')).body;
+    const summary = (d) => [d.lowStockCount, d.lowStock.map((item) => item.stock)];
+
+    it('sin fila o con umbral 0 no devuelve nada', async () => {
+      const { business, first } = await setup();
+      await setStock(business, first, 1);
+      assert.deepEqual(summary(await read(business.admin)), [0, []]);
+      await setThreshold(business, 0);
+      assert.deepEqual(summary(await read(business.admin)), [0, []]);
+    });
+
+    it('con umbral 2 entran 1 y 2, no 0 ni 3; el vendedor recibe la lista', async () => {
+      const { business, product, first, second } = await setup();
+      const other = await createProduct(business);
+      const [third, fourth] = other.variants;
+      await setStock(business, first, 2);
+      await setStock(business, second, 1);
+      await setStock(business, third, 0);
+      await setStock(business, fourth, 3);
+      await setThreshold(business, 2);
+
+      const d = await read(business.seller);
+      assert.equal(d.lowStockCount, 2);
+      assert.equal(d.outOfStockCount, 1);
+      assert.deepEqual(d.lowStock, [
+        { variantId: second.id, productId: product.id, productName: 'Remera', label: 'M', stock: 1 },
+        { variantId: first.id, productId: product.id, productName: 'Remera', label: 'S', stock: 2 },
+      ]);
+    });
+
+    it('no cuentan las variantes inactivas ni los productos inactivos', async () => {
+      const { business, first, second } = await setup();
+      const inactive = await createProduct(business);
+      await setStock(business, first, 1);
+      await setStock(business, second, 1);
+      await setStock(business, inactive.variants[0], 1);
+      await pool.query('UPDATE variants SET active = 0 WHERE business_id = ? AND id = ?', [business.id, second.id]);
+      await pool.query('UPDATE products SET active = 0 WHERE business_id = ? AND id = ?', [business.id, inactive.id]);
+      await setThreshold(business, 2);
+      assert.deepEqual(summary(await read(business.admin)), [1, [1]]);
+    });
+
+    it('la lista trae las 5 de menor stock y el conteo trae el total', async () => {
+      const { business, first, second } = await setup();
+      const variants = [first, second];
+      for (let i = 0; i < 2; i += 1) variants.push(...(await createProduct(business)).variants);
+      for (const [index, stock] of [6, 5, 4, 3, 2, 1].entries()) await setStock(business, variants[index], stock);
+      await setThreshold(business, 6);
+      assert.deepEqual(summary(await read(business.admin)), [6, [1, 2, 3, 4, 5]]);
+    });
+
+    it('cada negocio ve solo lo suyo', async () => {
+      const a = await setup();
+      const b = await setup();
+      await setStock(a.business, a.first, 1);
+      await setStock(b.business, b.first, 1);
+      await setThreshold(a.business, 2);
+      assert.deepEqual(summary(await read(a.business.admin)), [1, [1]]);
+      assert.deepEqual(summary(await read(b.business.admin)), [0, []]);
+    });
+  });
 });

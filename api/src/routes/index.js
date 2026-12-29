@@ -12,12 +12,14 @@ import returnsRoutes from './returns-routes.js';
 import purchasesRoutes from './purchases-routes.js';
 import dashboardRoutes from './dashboard-routes.js';
 import usersRoutes from './users-routes.js';
+import businessSettingsRoutes from './business-settings-routes.js';
 
 const router = Router();
 
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
 router.use('/categories', categoriesRoutes);
+router.use('/business-settings', businessSettingsRoutes);
 router.use('/attributes', attributesRoutes);
 router.use('/attribute-values', attributeValuesRouter);
 router.use('/products', productsRoutes);

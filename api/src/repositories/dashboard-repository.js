@@ -69,3 +69,34 @@ export async function countOutOfStock(businessId, conn = pool) {
   );
   return Number(rows[0].n);
 }
+
+// Variantes activas, de productos activos, con 0 < stock <= umbral. Sin fila de configuración el
+// umbral es NULL, y con umbral 0 ningún stock cumple: en los dos casos no vuelve nada.
+// `total` cuenta todas las que cumplen, antes del LIMIT.
+export async function findLowStock(businessId, limit, conn = pool) {
+  const [rows] = await conn.query(
+    `SELECT v.id, v.product_id, p.name, v.stock, COUNT(*) OVER() AS total,
+            (SELECT GROUP_CONCAT(av.value ORDER BY av.attribute_id SEPARATOR ' · ')
+             FROM variant_values vv
+             JOIN attribute_values av ON av.business_id = vv.business_id AND av.id = vv.attribute_value_id
+             WHERE vv.business_id = v.business_id AND vv.variant_id = v.id) AS label
+     FROM variants v
+     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+     LEFT JOIN business_settings bs ON bs.business_id = v.business_id
+     WHERE v.business_id = ? AND v.active = 1 AND p.active = 1
+       AND v.stock > 0 AND v.stock <= bs.low_stock_threshold
+     ORDER BY v.stock ASC, p.name ASC, v.id ASC
+     LIMIT ?`,
+    [businessId, limit],
+  );
+  return {
+    total: Number(rows[0]?.total ?? 0),
+    items: rows.map((row) => ({
+      variantId: row.id,
+      productId: row.product_id,
+      productName: row.name,
+      label: row.label ?? '',
+      stock: row.stock,
+    })),
+  };
+}
