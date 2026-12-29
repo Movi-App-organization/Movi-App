@@ -22,12 +22,12 @@ export async function importTemplate(req, res) {
 }
 
 export async function importProducts(req, res) {
-  const { rows } = req.validated.body;
+  const { rows, createCategories } = req.validated.body;
   if (req.validated.query.dryRun === 'true') {
     res.status(200).json(await importService.preview(req.user.businessId, rows));
     return;
   }
-  res.status(201).json(await importService.confirm(req.user.businessId, req.user.id, rows));
+  res.status(201).json(await importService.confirm(req.user.businessId, req.user.id, rows, createCategories));
 }
 
 export async function getProduct(req, res) {

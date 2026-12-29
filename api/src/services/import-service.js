@@ -10,6 +10,7 @@ import * as productsRepository from '../repositories/products-repository.js';
 import * as categoriesRepository from '../repositories/categories-repository.js';
 import * as attributesRepository from '../repositories/attributes-repository.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
+import * as categoriesService from './categories-service.js';
 import { insertProduct, MAX_VARIANTS_PER_PRODUCT } from './products-service.js';
 import { insertStockIn } from './movements-service.js';
 
@@ -19,6 +20,7 @@ const FIXED_AFTER = ['precio', 'costo', 'stock'];
 // Columnas que trae el export y no se pueden importar: los códigos los genera la API.
 const RESERVED = new Set([...FIXED_BEFORE, ...FIXED_AFTER, 'codigo', 'activo']);
 const MAX_PRODUCT_NAME = 150;
+const MAX_CATEGORY_NAME = 100;
 const MAX_ATTRIBUTE_TEXT = 50;
 const MAX_ATTRIBUTES = 10;
 const MAX_STOCK = 1_000_000;
@@ -29,8 +31,9 @@ export async function template(businessId) {
   return toCsv([...FIXED_BEFORE, ...names, ...FIXED_AFTER], []);
 }
 
-// Lo que se puede validar mirando una sola fila.
-function checkRow(row, categories, error) {
+// Lo que se puede validar mirando una sola fila. Una categoría desconocida es error solo si hay una lista
+// de aprobadas (al confirmar) y no está en ella.
+function checkRow(row, categories, approved, error) {
   const required = (field, value, message) => {
     if (value === '') error(row, field, 'REQUIRED', message);
   };
@@ -40,8 +43,16 @@ function checkRow(row, categories, error) {
   }
   required('categoria', row.categoria, 'Falta la categoría');
   const category = categories.get(nameKey(row.categoria));
+  let newCategory = null;
   if (row.categoria !== '' && !category) {
-    error(row, 'categoria', 'INVALID_CATEGORY', `No existe la categoría "${row.categoria}"`);
+    if (row.categoria.length > MAX_CATEGORY_NAME) {
+      error(row, 'categoria', 'TOO_LONG', `La categoría no puede tener más de ${MAX_CATEGORY_NAME} caracteres`);
+    } else {
+      newCategory = row.categoria;
+      if (approved && !approved.has(nameKey(row.categoria))) {
+        error(row, 'categoria', 'INVALID_CATEGORY', `No existe la categoría "${row.categoria}"`);
+      }
+    }
   }
 
   for (const [field, label] of [['precio', 'precio'], ['costo', 'costo']]) {
@@ -56,7 +67,7 @@ function checkRow(row, categories, error) {
     error(row, 'stock', 'INVALID_STOCK', `El stock tiene que ser un número entero de 0 a ${MAX_STOCK} (recibimos ${row.stock})`);
   }
 
-  return { categoryId: category?.id, stock: validStock ? Number(row.stock) : 0 };
+  return { categoryId: category?.id, newCategory, stock: validStock ? Number(row.stock) : 0 };
 }
 
 // Los atributos de una fila, por clave sin mayúsculas ni tildes. Las celdas vacías no cuentan.
@@ -89,7 +100,7 @@ function rowAttributes(row, error) {
 
 // Valida todo el archivo contra lo que hay en la base, sin escribir. La vista previa y la confirmación
 // usan esto mismo; al confirmar se vuelve a correr entero.
-async function analyze(businessId, rows, conn) {
+async function analyze(businessId, rows, conn, approved = null) {
   const categories = new Map(
     (await categoriesRepository.findAllByBusiness(businessId, conn)).map((c) => [nameKey(c.name), c]),
   );
@@ -108,11 +119,19 @@ async function analyze(businessId, rows, conn) {
   const products = new Map();
   // Atributos del archivo: el nombre y los valores que se van a guardar son los de la primera aparición.
   const attributes = new Map();
+  // Categorías que no existen, con los productos que tienen alguna fila en cada una.
+  const newCategories = new Map();
   let variantCount = 0;
   let units = 0;
 
   for (const row of rows) {
-    const { categoryId, stock } = checkRow(row, categories, error);
+    const { categoryId, newCategory, stock } = checkRow(row, categories, approved, error);
+    if (newCategory) {
+      const key = nameKey(newCategory);
+      const entry = newCategories.get(key) ?? { name: newCategory, products: new Set() };
+      if (row.producto !== '') entry.products.add(nameKey(row.producto));
+      newCategories.set(key, entry);
+    }
     const own = rowAttributes(row, error);
     units += stock;
     if (row.producto === '') continue;
@@ -176,6 +195,9 @@ async function analyze(businessId, rows, conn) {
       products: products.size,
       variants: variantCount,
       units,
+      newCategories: [...newCategories.values()]
+        .map(({ name, products: names }) => ({ name, products: names.size }))
+        .sort((a, b) => byName(a.name, b.name)),
       newAttributes: newAttributes.sort(byName),
       newValues: newValues.sort((a, b) => byName(a.attribute, b.attribute) || byName(a.value, b.value)),
     },
@@ -229,19 +251,29 @@ function assertNoErrors(errors) {
 
 // Todo o nada. El candado hace que dos importaciones del mismo negocio vayan de a una: como el nombre de
 // producto no tiene índice único, sin esto las dos pasarían el control de duplicados.
-export async function confirm(businessId, userId, rows) {
+export async function confirm(businessId, userId, rows, createCategories) {
   assertRowLimit(rows);
   return withTransaction(
     async (conn) => {
-      const { errors, summary, products, attributes, existing } = await analyze(businessId, rows, conn);
+      const approved = new Set(createCategories.map(nameKey));
+      const { errors, summary, products, attributes, existing } = await analyze(businessId, rows, conn, approved);
       assertNoErrors(errors);
+
+      // En orden alfabético, como los atributos. El resumen queda solo con las que se crearon acá.
+      const categoryIds = new Map();
+      const created = [];
+      for (const category of summary.newCategories) {
+        const found = await categoriesService.findOrCreate(businessId, category.name, conn);
+        categoryIds.set(nameKey(category.name), found.id);
+        if (found.created) created.push(category);
+      }
       const valueIds = await resolveValueIds(businessId, attributes, existing, conn);
 
       const stockItems = [];
       for (const product of products) {
         const { productId } = await insertProduct(conn, businessId, userId, {
           name: product.name,
-          categoryId: product.categoryId,
+          categoryId: product.categoryId ?? categoryIds.get(product.categoryKey),
           reason: REASON,
           variants: product.variants.map(({ row, attributes: own }) => ({
             valueIds: [...own].map(([key, a]) => valueIds.get(JSON.stringify([key, nameKey(a.value)]))),
@@ -250,8 +282,8 @@ export async function confirm(businessId, userId, rows) {
           })),
         });
         // Las variantes se crean en el orden de las filas, así que sus ids siguen ese orden.
-        const created = await variantsRepository.findByProductIds([productId], businessId, conn);
-        created
+        const variants = await variantsRepository.findByProductIds([productId], businessId, conn);
+        variants
           .sort((a, b) => a.id - b.id)
           .forEach((variant, index) => {
             const { row, stock } = product.variants[index];
@@ -265,7 +297,7 @@ export async function confirm(businessId, userId, rows) {
 
       return {
         ok: true,
-        summary,
+        summary: { ...summary, newCategories: created },
         stockInRef: movementId === null ? null : movementRef(MOVEMENT_TYPES.STOCK_IN, movementId),
       };
     },

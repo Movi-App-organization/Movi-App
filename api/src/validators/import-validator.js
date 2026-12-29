@@ -23,6 +23,8 @@ export const importBodySchema = z.object({
       }),
     )
     .min(1),
+  // Categorías que no existen y el admin aprobó crear. La vista previa no la mira.
+  createCategories: z.array(cell).max(MAX_IMPORT_ROWS).default([]),
 });
 
 // Estricto a propósito: un `dryrun` o un `dryRun=1` mal escrito no puede terminar guardando.
