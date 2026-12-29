@@ -1,12 +1,15 @@
-import { Plus } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ROLES } from '../../auth/types'
 import { useAuth } from '../../auth/useAuth'
+import { Button } from '../../components/ui/Button'
 import { PlusButton } from '../../components/ui/PlusButton'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { exportProducts } from '../../services/products-service'
 import type { ProductFilters, ProductTotals } from '../../types/products'
 import { ExportButton } from '../export/ExportButton'
+import { ImportDialog } from './import/ImportDialog'
 
 function summaryText(totals: ProductTotals | undefined) {
   if (!totals) return null
@@ -19,6 +22,7 @@ export function ProductsHeader({ totals, filters }: { totals: ProductTotals | un
   const summary = summaryText(totals)
   const { session } = useAuth()
   const isAdmin = session?.role === ROLES.ADMIN
+  const [importing, setImporting] = useState(false)
   return (
     <header className="flex items-end justify-between gap-4">
       <div className="min-w-0">
@@ -32,6 +36,25 @@ export function ProductsHeader({ totals, filters }: { totals: ProductTotals | un
       {/* Mobile: botón cuadrado con "+". Desktop: botón completo. */}
       {isAdmin && (
         <div className="flex shrink-0 gap-2">
+          {/* El div oculta: en el propio Button, su "inline-flex" le gana a "hidden". */}
+          <div className="hidden md:block">
+            <Button
+              variant="secondary"
+              className="h-11 text-body-sm"
+              icon={<Upload className="h-[18px] w-[18px]" aria-hidden />}
+              onClick={() => setImporting(true)}
+            >
+              Importar
+            </Button>
+          </div>
+          <button
+            type="button"
+            aria-label="Importar"
+            onClick={() => setImporting(true)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-ink-700 transition-[background-color,transform] duration-fast active:scale-90 active:bg-ink-100 md:hidden"
+          >
+            <Upload className="h-5 w-5" aria-hidden />
+          </button>
           <div className="hidden md:block">
             <ExportButton label="Exportar" download={download} />
           </div>
@@ -50,6 +73,7 @@ export function ProductsHeader({ totals, filters }: { totals: ProductTotals | un
           </Link>
         </div>
       )}
+      {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </header>
   )
 }

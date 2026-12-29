@@ -21,7 +21,7 @@ function firstDetailMessage(details: unknown): string | null {
 /**
  * Único lugar que decide qué texto ve el usuario ante un error de la API.
  *  - Red caída o timeout: si era un guardado (no GET), no sabemos si se guardó; si no, "no hay conexión".
- *  - 403: sin permiso. 409 y 422: el mensaje de la API. 429: el de la API.
+ *  - 403: sin permiso. 409, 413 y 422: el mensaje de la API. 429: el de la API.
  *  - 400 VALIDATION_ERROR: el primer detalle. Otros 400: el mensaje de la API.
  *  - 500 y todo lo demás: `fallback` (por defecto, un mensaje genérico).
  */
@@ -34,6 +34,7 @@ export function getErrorMessage(err: unknown, fallback: string = GENERIC_ERROR_M
     case 403:
       return FORBIDDEN_MESSAGE
     case 409:
+    case 413:
     case 422:
     case 429:
       return err.message || fallback

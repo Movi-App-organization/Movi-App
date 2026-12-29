@@ -91,6 +91,7 @@ export function ProductCreateContent({ detail: d }: { detail: ProductCreateMovem
                   'Sin stock inicial'
                 ),
               },
+              ...(d.reason ? [{ label: 'Motivo', value: d.reason }] : []),
               userItem(d),
             ]}
           />

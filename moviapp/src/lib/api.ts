@@ -52,11 +52,16 @@ export const REQUEST_TIMEOUT_MS = 15_000
 /** Una exportación grande tarda más que un pedido común. */
 export const DOWNLOAD_TIMEOUT_MS = 60_000
 
+/** Revisar o guardar una importación de hasta 1000 filas. */
+export const IMPORT_TIMEOUT_MS = 60_000
+
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
   /** false en el login: no manda token y un 401 no es "sesión vencida". Por defecto true. */
   auth?: boolean
+  /** Por defecto REQUEST_TIMEOUT_MS. */
+  timeoutMs?: number
 }
 
 /** Recibe el token con el que se hizo el pedido que devolvió 401. */
@@ -141,7 +146,7 @@ function parseJson(text: string): unknown {
 }
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  return send(path, { ...options, timeoutMs: REQUEST_TIMEOUT_MS }, async (response) =>
+  return send(path, { timeoutMs: REQUEST_TIMEOUT_MS, ...options }, async (response) =>
     response.status === 204 ? (undefined as T) : (parseJson(await response.text()) as T),
   )
 }
