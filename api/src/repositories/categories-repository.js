@@ -31,3 +31,12 @@ export async function update(id, businessId, name, conn = pool) {
     businessId,
   ]);
 }
+
+// Sin distinguir mayúsculas ni tildes: lo resuelve la colación utf8mb4_unicode_ci.
+export async function findByName(name, businessId, conn = pool) {
+  const [rows] = await conn.query('SELECT id, name FROM categories WHERE business_id = ? AND name = ? LIMIT 1', [
+    businessId,
+    name,
+  ]);
+  return rows[0] ?? null;
+}

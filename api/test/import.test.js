@@ -33,6 +33,7 @@ const preview = (business, rows) => request(business.admin, 'POST', PREVIEW, { r
 const confirm = (business, rows) => request(business.admin, 'POST', CONFIRM, { rows });
 
 const TABLES = [
+  'categories',
   'products',
   'variants',
   'variant_values',
@@ -142,6 +143,7 @@ describe('importar productos', () => {
           products: 2,
           variants: 3,
           units: 8,
+          newCategories: [],
           newAttributes: ['Color'],
           newValues: [
             { attribute: 'Color', value: 'Negro' },
@@ -172,7 +174,7 @@ describe('importar productos', () => {
           row(6, 'E', { stock: '1000001' }),
           row(7, 'x'.repeat(151), { attributes: { ['a'.repeat(51)]: 'v' } }),
           row(8, 'F', { attributes: { Talle: 'v'.repeat(51) } }),
-          row(9, 'G', { categoria: 'No existe' }),
+          row(9, 'G', { categoria: 'c'.repeat(101) }),
           row(10, 'H', { attributes: { codigo: '00000101', Activo: 'Sí' } }),
           row(11, 'I', { attributes: { Talle: 'S', talle: 'M' } }),
           row(12, 'J', { attributes: { '': 'S' } }),
@@ -194,7 +196,7 @@ describe('importar productos', () => {
           '7 producto TOO_LONG',
           `7 ${'a'.repeat(51)} TOO_LONG`,
           '8 Talle TOO_LONG',
-          '9 categoria INVALID_CATEGORY',
+          '9 categoria TOO_LONG',
           '10 codigo RESERVED_COLUMN',
           '10 Activo RESERVED_COLUMN',
           '11 talle DUPLICATE_ATTRIBUTE',
@@ -236,6 +238,126 @@ describe('importar productos', () => {
       assert.deepEqual(res.body.errors, [
         { row: 2, field: 'producto', code: 'DUPLICATE', message: 'Ya existe un producto llamado "Remera"' },
       ]);
+    });
+  });
+
+  describe('categorías nuevas', () => {
+    const approve = (business, rows, createCategories) =>
+      request(business.admin, 'POST', CONFIRM, { rows, createCategories });
+    const inCategory = (number, producto, categoria, extra) => row(number, producto, { categoria, ...extra });
+
+    async function categoryNames(business) {
+      const [rows] = await pool.query('SELECT name FROM categories WHERE business_id = ? ORDER BY name', [business.id]);
+      return rows.map((r) => r.name);
+    }
+
+    it('dryRun: las desconocidas van en newCategories, con sus productos, sin error y sin crear nada', async () => {
+      const business = await createBusiness();
+      const before = await counts(business);
+      const rows = [
+        inCategory(2, 'Campera', 'Camperas', { attributes: { Talle: 'S' } }),
+        inCategory(3, 'Campera', 'CAMPERAS', { attributes: { Talle: 'M' } }),
+        inCategory(4, 'Parka', 'camperas '),
+        inCategory(5, 'Media', 'Accesorios'),
+        inCategory(6, 'Remera', 'remeras'),
+      ];
+      // Con o sin createCategories, la vista previa no exige la aprobación.
+      for (const body of [{ rows }, { rows, createCategories: [] }]) {
+        const res = await request(business.admin, 'POST', PREVIEW, body);
+        assert.equal(res.status, 200, JSON.stringify(res.body));
+        assert.equal(res.body.ok, true);
+        assert.deepEqual(res.body.summary.newCategories, [
+          { name: 'Accesorios', products: 1 },
+          { name: 'Camperas', products: 2 },
+        ]);
+      }
+      assert.deepEqual(await counts(business), before);
+    });
+
+    it('aprobada: se crea con el texto de la primera fila, sin mayúsculas ni tildes al comparar', async () => {
+      const business = await createBusiness();
+      const res = await approve(
+        business,
+        [inCategory(2, 'Campera', 'Algodón'), inCategory(3, 'Parka', 'ALGODON'), inCategory(4, 'Remera', 'RÉMERAS')],
+        ['algodon', 'No usada'],
+      );
+      assert.equal(res.status, 201, JSON.stringify(res.body));
+      assert.deepEqual(res.body.summary.newCategories, [{ name: 'Algodón', products: 2 }]);
+      assert.deepEqual(await categoryNames(business), ['Algodón', 'Buzos', 'Remeras']);
+      const byName = new Map((await products(business)).map((p) => [p.name, p.categoryName]));
+      assert.deepEqual([byName.get('Campera'), byName.get('Parka'), byName.get('Remera')], ['Algodón', 'Algodón', 'Remeras']);
+    });
+
+    it('sin aprobar (o desmarcada una de varias): INVALID_CATEGORY en sus filas y no se crea ninguna', async () => {
+      const business = await createBusiness();
+      const before = await counts(business);
+      const rows = [inCategory(2, 'Campera', 'Camperas'), inCategory(3, 'Media', 'Accesorios')];
+      for (const [approved, failing] of [[undefined, [2, 3]], [['Camperas'], [3]]]) {
+        const res = await approve(business, rows, approved);
+        assert.equal(res.status, 400, JSON.stringify(res.body));
+        assert.equal(res.body.error.code, 'IMPORT_INVALID');
+        assert.deepEqual(res.body.error.details.map((e) => [e.row, e.code]), failing.map((n) => [n, 'INVALID_CATEGORY']));
+      }
+      assert.deepEqual(await counts(business), before);
+    });
+
+    it('desmarcada y ya sin sus filas: se crean solo las aprobadas', async () => {
+      const business = await createBusiness();
+      const res = await approve(business, [inCategory(2, 'Campera', 'Camperas')], ['Camperas']);
+      assert.equal(res.status, 201, JSON.stringify(res.body));
+      assert.deepEqual(await categoryNames(business), ['Buzos', 'Camperas', 'Remeras']);
+    });
+
+    it('nombre de más de 100 caracteres: TOO_LONG, no se ofrece crearla', async () => {
+      const business = await createBusiness();
+      const name = 'c'.repeat(101);
+      const res = await preview(business, [inCategory(2, 'Campera', name)]);
+      assert.deepEqual(res.body.summary.newCategories, []);
+      assert.deepEqual(res.body.errors.map((e) => e.code), ['TOO_LONG']);
+      assert.equal((await approve(business, [inCategory(2, 'Campera', name)], [name])).status, 400);
+      assert.equal((await approve(business, [inCategory(2, 'Campera', 'c'.repeat(100))], ['c'.repeat(100)])).status, 201);
+    });
+
+    it('todo o nada: si falla la carga, tampoco queda la categoría', async () => {
+      const business = await createBusiness();
+      const before = await counts(business);
+      await pool.query(`CREATE TRIGGER import_test_fail BEFORE INSERT ON movement_items FOR EACH ROW
+        IF NEW.business_id = ${Number(business.id)} THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'falla de prueba'; END IF`);
+      try {
+        const res = await approve(business, [inCategory(2, 'Campera', 'Camperas')], ['Camperas']);
+        assert.equal(res.status, 500, JSON.stringify(res.body));
+        assert.deepEqual(await counts(business), before);
+      } finally {
+        await pool.query('DROP TRIGGER import_test_fail');
+      }
+    });
+
+    it('otro pedido la crea al mismo tiempo: se reutiliza y no se cuenta como creada', async () => {
+      const business = await createBusiness();
+      const other = await pool.getConnection();
+      try {
+        // Sin confirmar todavía: la importación no la ve y su INSERT tiene que esperar.
+        await other.beginTransaction();
+        await other.query('INSERT INTO categories (business_id, name) VALUES (?, ?)', [business.id, 'Camperas']);
+        const pending = approve(business, [inCategory(2, 'Campera', 'camperas')], ['camperas']);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        await other.commit();
+        const res = await pending;
+        assert.equal(res.status, 201, JSON.stringify(res.body));
+        assert.deepEqual(res.body.summary.newCategories, []);
+      } finally {
+        other.release();
+      }
+      assert.deepEqual(await categoryNames(business), ['Buzos', 'Camperas', 'Remeras']);
+      assert.equal((await products(business))[0].categoryName, 'Camperas');
+    });
+
+    it('solo admin: el vendedor no crea categorías importando', async () => {
+      const business = await createBusiness();
+      const before = await counts(business);
+      const body = { rows: [inCategory(2, 'Campera', 'Camperas')], createCategories: ['Camperas'] };
+      assert.equal((await request(business.seller, 'POST', CONFIRM, body)).status, 403);
+      assert.deepEqual(await counts(business), before);
     });
   });
 
@@ -370,7 +492,9 @@ describe('importar productos', () => {
       const otherBefore = await counts(other);
 
       const wrong = await preview(mine, [row(2, 'Remera', { categoria: 'Ajena' })]);
-      assert.deepEqual(wrong.body.errors.map((e) => e.code), ['INVALID_CATEGORY']);
+      assert.deepEqual(wrong.body.summary.newCategories, [{ name: 'Ajena', products: 1 }]);
+      const rejected = await confirm(mine, [row(2, 'Remera', { categoria: 'Ajena' })]);
+      assert.deepEqual(rejected.body.error.details.map((e) => e.code), ['INVALID_CATEGORY']);
       const res = await confirm(mine, [row(2, 'Remera', { attributes: { Secreto: 'x', Talle: 'S' } })]);
       assert.equal(res.status, 201, JSON.stringify(res.body));
       assert.deepEqual(res.body.summary.newAttributes, ['Secreto']);
