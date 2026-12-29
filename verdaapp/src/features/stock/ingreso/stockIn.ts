@@ -1,6 +1,7 @@
 import type { ExtraCost, PayDraft, StockInLine, StockInPayload, VariantResult } from '../../../types/stock'
 import { formatMoney } from '../../../utils/format'
 import { parsePrice } from '../../../utils/product-form'
+import { suggestedPrice } from '../../../utils/suggested-price'
 import { MAX_QTY, parseLines, sameVariant } from '../shared/stockLines'
 import { hasExtraError, isFilled, parseExtras, toExtraPayload } from './extras'
 import { EMPTY_PAY, parsePay, toPaymentPayload } from './purchasePay'
@@ -36,8 +37,13 @@ export function addInLine(lines: StockInLine[], v: VariantResult): StockInLine[]
 export const patchInLine = (
   lines: StockInLine[],
   id: string | number,
-  patch: Partial<Pick<StockInLine, 'newCost' | 'newPrice'>>,
-): StockInLine[] => lines.map((l) => (sameVariant(l.variantId, id) ? { ...l, ...patch } : l))
+  patch: Partial<Pick<StockInLine, 'newCost' | 'newPrice' | 'priceTouched'>>,
+): StockInLine[] =>
+  lines.map((l) =>
+    sameVariant(l.variantId, id)
+      ? { ...l, ...(patch.newPrice !== undefined ? { priceTouched: true } : {}), ...patch }
+      : l,
+  )
 
 export function costError(l: StockInLine): string | undefined {
   if (!l.newCost.trim()) return 'Ingresá el costo.'
@@ -52,6 +58,20 @@ export function priceError(l: StockInLine): string | undefined {
 export const lineCost = (l: StockInLine) => (parsePrice(l.newCost) ?? 0) * l.quantity
 /** Costo de una unidad con su parte de los adicionales: el que queda en el producto. */
 export const finalCost = (l: StockInLine, perUnit: number) => (parsePrice(l.newCost) ?? 0) + perUnit
+/** El costo final de la línea es distinto del costo actual del producto. */
+export const costChanged = (l: StockInLine, perUnit: number) =>
+  l.cost !== undefined && parsePrice(l.newCost) !== null && finalCost(l, perUnit) !== l.cost
+
+export const lineSuggestion = (l: StockInLine, perUnit: number, markup: number): number | null =>
+  costChanged(l, perUnit) ? suggestedPrice(finalCost(l, perUnit), markup) : null
+
+/** El precio que se ve y se manda: el elegido por el usuario; si no eligió, el sugerido o el actual. */
+export const withSuggested = (lines: StockInLine[], perUnit: number, markup: number): StockInLine[] =>
+  lines.map((l) => {
+    if (l.priceTouched) return l
+    const price = lineSuggestion(l, perUnit, markup) ?? l.price
+    return price === undefined ? l : { ...l, newPrice: asText(price) }
+  })
 /** Mercadería: solo la compra, sin adicionales. */
 export const totalCost = (lines: StockInLine[]) => lines.reduce((sum, l) => sum + lineCost(l), 0)
 
@@ -88,13 +108,17 @@ export function parseInDraft(raw: unknown): InDraft | null {
   const source = o?.items as Record<string, unknown>[]
   const num = (v: unknown) => (typeof v === 'number' ? v : undefined)
   const items = base.map((l, i): StockInLine => {
-    const { cost, price, newCost, newPrice } = source[i]
+    const { cost, price, newCost, newPrice, priceTouched } = source[i]
+    // Borrador anterior al sugerido: un precio distinto del actual lo escribió el usuario.
+    const touched =
+      typeof priceTouched === 'boolean' ? priceTouched : typeof newPrice === 'string' && newPrice !== asText(num(price))
     return {
       ...l,
       cost: num(cost),
       price: num(price),
       newCost: typeof newCost === 'string' ? newCost : asText(num(cost)),
       newPrice: typeof newPrice === 'string' ? newPrice : asText(num(price)),
+      priceTouched: touched,
     }
   })
   const extras = parseExtras(o?.extras)

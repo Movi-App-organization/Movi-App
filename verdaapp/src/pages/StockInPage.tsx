@@ -24,10 +24,12 @@ import {
   priceError,
   toInLine,
   totalCost,
+  withSuggested,
 } from '../features/stock/ingreso/stockIn'
 import type { InDraft, InStep } from '../features/stock/ingreso/stockIn'
 import { removeLine, setQuantity, totalUnits } from '../features/stock/shared/stockLines'
 import { CreateInlineLink, VariantSearch } from '../features/stock/shared/VariantSearch'
+import { useBusinessSettings } from '../hooks/useBusinessSettings'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useStockDraft } from '../hooks/useStockDraft'
 import { useStockIn } from '../hooks/useStockIn'
@@ -53,6 +55,9 @@ export function StockInPage() {
   const units = totalUnits(lines)
   const perUnit = extraPerUnit(extras, units)
   const goods = totalCost(lines)
+  // Sin porcentaje (cargando o con error) se ven los precios actuales; el error se avisa en el paso 2.
+  const settings = useBusinessSettings()
+  const priced = withSuggested(lines, perUnit, settings.data?.suggestedMarkup ?? 0)
   const extrasSum = extrasTotal(extras)
   const pays = payRows(goods, draft.goodsPay, extras)
   const setPay = (id: string, pay: PayDraft) =>
@@ -150,7 +155,7 @@ export function StockInPage() {
 
   const send = () => {
     stockIn.mutate(
-      buildStockInPayload(lines, extras, draft),
+      buildStockInPayload(priced, extras, draft),
       {
         // El borrador se borra solo con éxito confirmado (o al cancelar).
         onSuccess: () => {
@@ -170,7 +175,7 @@ export function StockInPage() {
 
   const finish = () => {
     if (lines.length === 0 || stockIn.isPending) return
-    if (lines.some((l) => costError(l) || priceError(l))) return setShowErrors(true)
+    if (priced.some((l) => costError(l) || priceError(l))) return setShowErrors(true)
     // Un pago de más no deja finalizar. El error ya se ve en la fila.
     if (pays.some((r) => payError(r.pay, r.total))) return
     if (unconfirmed) setAskRepeat(true)
@@ -282,11 +287,16 @@ export function StockInPage() {
               />
             ) : (
               <IngresoPrices
-                lines={lines}
+                lines={priced}
                 perUnit={perUnit}
+                markup={settings.data?.suggestedMarkup ?? null}
+                markupError={settings.data ? null : settings.error}
+                onRetryMarkup={() => void settings.refetch()}
                 readOnly={readOnly}
                 showErrors={showErrors}
                 onPrice={(id, newPrice) => setLines((cur) => patchInLine(cur, id, { newPrice }))}
+                onSuggested={(id) => setLines((cur) => patchInLine(cur, id, { priceTouched: false }))}
+                onAllSuggested={() => setLines((cur) => cur.map((l) => ({ ...l, priceTouched: false })))}
               />
             )}
           </Reveal>

@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Trash2,
   Activity,
+  SlidersHorizontal,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Role } from '../../auth/types'
@@ -26,6 +27,7 @@ export const navItems: NavItem[] = [
   { to: '/egreso', label: 'Egreso', icon: ArrowUpFromLine, roles: [ROLES.ADMIN] },
   { to: '/devoluciones', label: 'Devolución / cambio', icon: RotateCcw },
   { to: '/papelera', label: 'Papelera', icon: Trash2, roles: [ROLES.ADMIN] },
+  { to: '/configuracion', label: 'Configuración', icon: SlidersHorizontal, roles: [ROLES.ADMIN] },
 ]
 
 export function visibleNavItems(role: Role | undefined) {

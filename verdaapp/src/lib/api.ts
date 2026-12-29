@@ -51,7 +51,7 @@ export class TimeoutError extends Error {
 export const REQUEST_TIMEOUT_MS = 15_000
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   /** false en el login: no manda token y un 401 no es "sesión vencida". Por defecto true. */
   auth?: boolean

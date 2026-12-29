@@ -16,7 +16,8 @@ export function AppShell() {
   // El detalle trae su propia barra superior y su footer de acciones.
   const isMovementDetail = useMatch('/movimientos/:id') !== null
   const isStock = isStockIn || isStockOut
-  const focusMode = isCreate || isEdit || isStock || isSale || isReturn || isMovementDetail
+  const isSettings = useMatch('/configuracion') !== null
+  const focusMode = isCreate || isEdit || isStock || isSale || isReturn || isMovementDetail || isSettings
   const ownHeader = focusMode || (productMatch !== null && productMatch.params.id !== 'nuevo')
 
   return (

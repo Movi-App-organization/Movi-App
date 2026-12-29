@@ -6,9 +6,9 @@ const paths = (role: Parameters<typeof visibleNavItems>[0]) => visibleNavItems(r
 
 describe('menú por rol', () => {
   it('el admin ve todo', () => {
-    expect(paths(ROLES.ADMIN)).toEqual(['/', '/productos', '/movimientos', '/ingreso', '/egreso', '/devoluciones', '/papelera'])
+    expect(paths(ROLES.ADMIN)).toEqual(['/', '/productos', '/movimientos', '/ingreso', '/egreso', '/devoluciones', '/papelera', '/configuracion'])
   })
-  it('el vendedor no ve ingreso, egreso ni papelera', () => {
+  it('el vendedor no ve ingreso, egreso, papelera ni configuración', () => {
     expect(paths(ROLES.SELLER)).toEqual(['/', '/productos', '/movimientos', '/devoluciones'])
   })
 })

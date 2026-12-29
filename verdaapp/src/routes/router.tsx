@@ -15,6 +15,7 @@ import { ProductEditPage } from '../pages/ProductEditPage'
 import { ProductsPage } from '../pages/ProductsPage'
 import { NewSalePage } from '../pages/NewSalePage'
 import { ReturnPage } from '../pages/ReturnPage'
+import { SettingsPage } from '../pages/SettingsPage'
 import { StockInPage } from '../pages/StockInPage'
 import { StockOutPage } from '../pages/StockOutPage'
 
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
               { path: 'productos/:id/editar', element: <ProductEditPage /> },
               { path: 'egreso', element: <StockOutPage /> },
               { path: 'papelera', element: <TrashPage /> },
+              { path: 'configuracion', element: <SettingsPage /> },
             ],
           },
         ],
