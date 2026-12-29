@@ -1,7 +1,8 @@
 import { CircleAlert, Upload } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '../../../components/ui/Button'
-import type { ImportPreview, ImportResult, ImportSummary } from '../../../types/import'
+import type { ImportPreview, ImportResult, ImportSummary, NewCategory } from '../../../types/import'
+import { categoryKey } from './importFlow'
 
 const SHOWN_ERRORS = 50
 
@@ -13,27 +14,91 @@ const summaryParts = (s: ImportSummary) => [
   plural(s.units, 'unidad', 'unidades'),
 ]
 
+const categoryCount = (n: number) => plural(n, 'categoría', 'categorías')
+
+function CategoryChecks({
+  categories,
+  unchecked,
+  disabled,
+  onToggle,
+  onToggleAll,
+}: {
+  categories: NewCategory[]
+  unchecked: string[]
+  disabled: boolean
+  onToggle: (key: string, checked: boolean) => void
+  onToggleAll: (checked: boolean) => void
+}) {
+  const box = 'h-4 w-4 shrink-0 accent-primary-600'
+  const label = 'flex min-h-8 cursor-pointer items-center gap-2.5 text-body-sm'
+  return (
+    <fieldset className="m-0 flex shrink-0 flex-col gap-1 rounded-xl border border-border p-3">
+      <legend className="px-1 text-[13px] text-text-muted">Categorías nuevas</legend>
+      <label className={`${label} font-semibold text-text`}>
+        <input type="checkbox" className={box} checked={unchecked.length === 0} disabled={disabled} onChange={(e) => onToggleAll(e.target.checked)} />
+        Crear todas
+      </label>
+      <div className="flex max-h-[18dvh] flex-col gap-1 overflow-y-auto">
+        {categories.map(({ name, products }) => {
+          const key = categoryKey(name)
+          return (
+            <label key={key} className={`${label} text-ink-700`}>
+              <input type="checkbox" className={box} checked={!unchecked.includes(key)} disabled={disabled} onChange={(e) => onToggle(key, e.target.checked)} />
+              <span className="min-w-0 break-words">
+                {name} <span className="text-text-muted">· {plural(products, 'producto', 'productos')}</span>
+              </span>
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
+
 const chip = 'rounded-pill bg-primary-50 px-2.5 py-1 text-[13px] font-semibold text-primary-700'
 
 export function PreviewView({
   preview,
   notice,
   confirming,
+  categories,
+  unchecked,
+  recalculating,
+  onToggle,
+  onToggleAll,
   onConfirm,
   onPickOther,
+  onCancel,
 }: {
   preview: ImportPreview
   notice?: string
   confirming: boolean
+  categories: NewCategory[]
+  unchecked: string[]
+  recalculating: boolean
+  onToggle: (key: string, checked: boolean) => void
+  onToggleAll: (checked: boolean) => void
   onConfirm: () => void
   onPickOther: () => void
+  onCancel: () => void
 }) {
   const { summary, errors } = preview
   const parts = summaryParts(summary)
   const hidden = errors.length - SHOWN_ERRORS
+  const created = summary.newCategories.length
+  const action = created > 0 ? [categoryCount(created), ...parts] : parts
+  const confirmLabel = () => {
+    if (confirming) return 'Importando…'
+    if (recalculating) return 'Recalculando…'
+    return summary.products === 0 ? 'No hay productos para crear' : `Crear ${action.join(', ')}`
+  }
   return (
     <>
       <p className="text-body-sm font-semibold text-text tabular-nums">{parts.join(' · ')}</p>
+
+      {categories.length > 0 && (
+        <CategoryChecks categories={categories} unchecked={unchecked} disabled={confirming} onToggle={onToggle} onToggleAll={onToggleAll} />
+      )}
 
       {(summary.newAttributes.length > 0 || summary.newValues.length > 0) && (
         <div className="flex shrink-0 flex-col gap-1.5">
@@ -78,11 +143,14 @@ export function PreviewView({
       )}
 
       <div className="flex shrink-0 flex-col gap-2 md:flex-row-reverse">
-        <Button variant="confirm" size="lg" className="h-auto! min-h-12 py-2 md:min-h-10 md:flex-1" loading={confirming} disabled={errors.length > 0} onClick={onConfirm}>
-          {confirming ? 'Importando…' : `Crear ${parts.join(', ')}`}
+        <Button variant="confirm" size="lg" className="h-auto! min-h-12 py-2 md:min-h-10 md:flex-1" loading={confirming || recalculating} disabled={errors.length > 0 || summary.products === 0} onClick={onConfirm}>
+          {confirmLabel()}
         </Button>
         <Button variant="secondary" size="lg" className="md:h-10" disabled={confirming} onClick={onPickOther}>
           Elegir otro archivo
+        </Button>
+        <Button variant="ghost" size="lg" className="md:h-10" disabled={confirming} onClick={onCancel}>
+          Cancelar
         </Button>
       </div>
     </>
@@ -126,6 +194,7 @@ export function StartView({
 
 export function DoneView({ result, onClose }: { result: ImportResult; onClose: () => void }) {
   const { summary, stockInRef } = result
+  const categories = summary.newCategories.length
   const movementId = stockInRef === null ? null : Number(stockInRef.replace(/\D/g, ''))
   return (
     <>
@@ -133,6 +202,12 @@ export function DoneView({ result, onClose }: { result: ImportResult; onClose: (
         <p className="font-bold text-text">
           {summary.products === 1 ? 'Se creó 1 producto' : `Se crearon ${summary.products} productos`}
         </p>
+        {categories > 0 && (
+          <p className="text-ink-600">
+            {categories === 1 ? 'Se creó 1 categoría' : `Se crearon ${categories} categorías`}. Deshacer la importación no
+            borra las categorías.
+          </p>
+        )}
         <p className="text-ink-600">
           {stockInRef === null ? (
             'Ninguna fila tenía stock, así que no se registró una compra.'

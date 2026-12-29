@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 
 /** Lo que cambia con una importación. */
-const KEYS = ['products', 'movements', 'variants', 'sale-variants', 'dashboard', 'attributes']
+const KEYS = ['products', 'movements', 'variants', 'sale-variants', 'dashboard', 'attributes', 'categories']
 
 export function useInvalidateImport() {
   const qc = useQueryClient()

@@ -10,10 +10,15 @@ export type ImportRow = {
   stock: string
 }
 
+/** Categoría que no existe, con cuántos productos del archivo la usan. */
+export type NewCategory = { name: string; products: number }
+
 export type ImportSummary = {
   products: number
   variants: number
   units: number
+  /** En la vista previa, las que habría que crear; al confirmar, las creadas. */
+  newCategories: NewCategory[]
   newAttributes: string[]
   newValues: { attribute: string; value: string }[]
 }

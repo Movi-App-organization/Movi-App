@@ -14,12 +14,12 @@ describe('import-service', () => {
     expect(apiDownload).toHaveBeenCalledWith('/products/import/template')
   })
 
-  it('vista previa y confirmación: mismo body, 60 s', async () => {
+  it('vista previa solo filas, confirmación además las categorías aprobadas; 60 s', async () => {
     await previewImport(rows)
-    await confirmImport(rows)
+    await confirmImport(rows, ['Camperas'])
     expect(IMPORT_TIMEOUT_MS).toBe(60_000)
     const options = { method: 'POST', body: { rows }, timeoutMs: IMPORT_TIMEOUT_MS }
     expect(apiFetch).toHaveBeenNthCalledWith(1, '/products/import?dryRun=true', options)
-    expect(apiFetch).toHaveBeenNthCalledWith(2, '/products/import', options)
+    expect(apiFetch).toHaveBeenNthCalledWith(2, '/products/import', { ...options, body: { rows, createCategories: ['Camperas'] } })
   })
 })
