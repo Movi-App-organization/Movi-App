@@ -25,7 +25,7 @@ const previewHtml = (errors: number, confirming = false) =>
   renderToStaticMarkup(
     createElement(PreviewView, { ...props, preview: preview(errors), confirming }),
   )
-const confirmButton = (markup: string) => markup.match(/<button[^>]*>(?:(?!<\/button>).)*Crear 2 productos, 3 variantes, 8 unidades/s)?.[0] ?? ''
+const confirmButton = (markup: string) => markup.match(/<button[^>]*>(?:(?!<\/button>).)*Crear<\/button>/s)?.[0] ?? ''
 
 describe('PreviewView', () => {
   it('resume, resalta lo nuevo y el botón Confirmar lleva el resumen, habilitado', () => {
@@ -44,7 +44,7 @@ describe('PreviewView', () => {
   })
 
   it('confirmando: deshabilitado', () => {
-    expect(confirmButton(previewHtml(0, true).replace('Importando…', 'Crear 2 productos, 3 variantes, 8 unidades'))).toContain('disabled=""')
+    expect(confirmButton(previewHtml(0, true).replace('Creando…', 'Crear'))).toContain('disabled=""')
   })
 
   it('muestra los primeros 50 errores y el total', () => {
@@ -104,13 +104,13 @@ describe('PreviewView con categorías nuevas', () => {
     expect(checked(markup)).toEqual([true, true, true])
     expect(markup).toContain('3 productos')
     expect(markup).toContain('1 producto<')
-    expect(button(markup, 'Crear 2 categorías, 3 productos, 6 variantes, 24 unidades')).not.toContain('disabled=""')
+    expect(button(markup, 'Crear</button>')).not.toContain('disabled=""')
   })
 
   it('con una desmarcada, ni ella ni la general quedan marcadas', () => {
     const markup = render({ unchecked: ['camperas'], created: 1 })
     expect(checked(markup)).toEqual([false, false, true])
-    expect(markup).toContain('Crear 1 categoría, 3 productos')
+    expect(markup).toContain('Se van a crear 1 categoría, 3 productos')
   })
 
   it('recalculando: no se puede confirmar, pero sí seguir marcando', () => {

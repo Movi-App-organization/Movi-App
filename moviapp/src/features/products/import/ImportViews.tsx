@@ -8,13 +8,16 @@ const SHOWN_ERRORS = 50
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-const summaryParts = (s: ImportSummary) => [
-  plural(s.products, 'producto', 'productos'),
-  plural(s.variants, 'variante', 'variantes'),
-  plural(s.units, 'unidad', 'unidades'),
-]
-
-const categoryCount = (n: number) => plural(n, 'categoría', 'categorías')
+/** "Se van a crear 2 categorías, 3 productos, 6 variantes y 24 unidades." Sin categorías, se omiten. */
+function summaryText(s: ImportSummary) {
+  const categories = s.newCategories.length
+  const parts = [
+    ...(categories > 0 ? [plural(categories, 'categoría', 'categorías')] : []),
+    plural(s.products, 'producto', 'productos'),
+    plural(s.variants, 'variante', 'variantes'),
+  ]
+  return `Se van a crear ${parts.join(', ')} y ${plural(s.units, 'unidad', 'unidades')}.`
+}
 
 function CategoryChecks({
   categories,
@@ -83,26 +86,21 @@ export function PreviewView({
   onCancel: () => void
 }) {
   const { summary, errors } = preview
-  const parts = summaryParts(summary)
   const hidden = errors.length - SHOWN_ERRORS
-  const created = summary.newCategories.length
-  const action = created > 0 ? [categoryCount(created), ...parts] : parts
   const confirmLabel = () => {
-    if (confirming) return 'Importando…'
+    if (confirming) return 'Creando…'
     if (recalculating) return 'Recalculando…'
-    return summary.products === 0 ? 'No hay productos para crear' : `Crear ${action.join(', ')}`
+    return summary.products === 0 ? 'No hay productos para crear' : 'Crear'
   }
   return (
     <>
-      <p className="text-body-sm font-semibold text-text tabular-nums">{parts.join(' · ')}</p>
-
       {categories.length > 0 && (
         <CategoryChecks categories={categories} unchecked={unchecked} disabled={confirming} onToggle={onToggle} onToggleAll={onToggleAll} />
       )}
 
       {(summary.newAttributes.length > 0 || summary.newValues.length > 0) && (
         <div className="flex shrink-0 flex-col gap-1.5">
-          <p className="text-[13px] text-text-muted">Se van a crear:</p>
+          <p className="text-[13px] text-text-muted">Atributos y valores nuevos:</p>
           <ul className="m-0 flex max-h-[18dvh] list-none flex-wrap gap-1.5 overflow-y-auto p-0">
             {summary.newAttributes.map((name) => (
               <li key={name} className={chip}>
@@ -141,6 +139,8 @@ export function PreviewView({
           {notice}
         </p>
       )}
+
+      <p className="shrink-0 py-1.5 text-[13px] text-text-muted tabular-nums">{summaryText(summary)}</p>
 
       <div className="flex shrink-0 flex-col gap-2 md:flex-row-reverse">
         <Button variant="confirm" size="lg" className="h-auto! min-h-12 py-2 md:min-h-10 md:flex-1" loading={confirming || recalculating} disabled={errors.length > 0 || summary.products === 0} onClick={onConfirm}>
