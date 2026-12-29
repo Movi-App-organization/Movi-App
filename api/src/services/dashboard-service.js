@@ -18,6 +18,15 @@ export function businessDay(now) {
   return new Date(now.getTime() + offsetMs).toISOString().slice(0, 10);
 }
 
+// Ventanas móviles del selector de Inicio, en días calendario del negocio contando hoy.
+export const PERIOD_DAYS = Object.freeze({ today: 1, week: 7, month: 30, quarter: 90, year: 365 });
+
+// Rango UTC [fromUtc, toUtc) del período: desde las 00:00 de Mendoza del primer día hasta el fin de hoy.
+export function resolvePeriodRange(period, now = new Date()) {
+  const first = new Date(now.getTime() - (PERIOD_DAYS[period] - 1) * 24 * 60 * 60 * 1000);
+  return movementsService.resolveDateRange(businessDay(first), businessDay(now));
+}
+
 // `now` se inyecta para poder probar los límites del día (medianoche de Mendoza) sin depender del reloj.
 export async function getDashboard(businessId, now = new Date()) {
   const day = businessDay(now);
