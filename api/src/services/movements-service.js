@@ -211,7 +211,7 @@ export function resolveDateRange(from, to) {
 }
 
 // Pesos con signo ("-5000.00"). Los montos de la base son strings de dos decimales.
-const signedMoney = (cents) => (cents < 0 ? `-${fromCents(-cents)}` : fromCents(cents));
+export const signedMoney = (cents) => (cents < 0 ? `-${fromCents(-cents)}` : fromCents(cents));
 
 // Diferencia de una devolución, con signo: positivo si se cobró (cambio más caro), negativo si se
 // reintegró plata, 0 si no hubo diferencia. La venta del cambio queda con total = lo que se cobra.

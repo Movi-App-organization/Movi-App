@@ -4,6 +4,7 @@ const COST_KEYS = new Set([
   'cost', 'unitCost', 'subtotalCost', 'totalCost', 'costBefore',
   'purchaseCost', 'finalCost', 'finalSubtotal', 'extraCosts', 'extraTotal', 'extraPerUnit', 'purchaseTotal',
   'purchase', 'voidedPurchasePaymentIds',
+  'collected', 'costsPaid', 'purchaseDebt', 'stockValue', 'stockShortage',
 ]);
 
 function withoutCosts(value) {
