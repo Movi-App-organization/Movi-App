@@ -25,7 +25,7 @@ const PANEL: Record<DialogVariant, string> = {
   corner: 'pop-in rounded-2xl p-5 shadow-sh-3',
 }
 
-const WIDTH = { sm: 'md:max-w-sm', md: 'md:max-w-[460px]', lg: 'md:max-w-md' } as const
+const WIDTH = { sm: 'md:max-w-sm', md: 'md:max-w-[460px]', lg: 'md:max-w-md', xl: 'md:max-w-[640px]' } as const
 
 /**
  * Base única de modales y hojas. Esc y tocar afuera cierran, salvo con `busy` (acción en curso)

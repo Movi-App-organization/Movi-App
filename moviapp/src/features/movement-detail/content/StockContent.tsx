@@ -87,7 +87,7 @@ function StockContent({ detail: d, sign, tone, heroLabel }: { detail: StockDetai
       right: <span className={color}>{qty}</span>,
     }
   })
-  const reason = d.type === 'stock_out' ? [{ label: 'Motivo', value: d.reason }] : []
+  const reason = d.type === 'stock_out' || d.reason ? [{ label: 'Motivo', value: d.reason }] : []
   const counts =
     d.type === 'stock_in'
       ? [

@@ -14,7 +14,7 @@ import { movementRef } from '../utils/refs.js';
 import { productActiveChange } from '../utils/product-active.js';
 import { nameKey } from '../validators/products-validator.js';
 
-const MAX_VARIANTS_PER_PRODUCT = 200;
+export const MAX_VARIANTS_PER_PRODUCT = 200;
 
 function comboSignature(valueIds) {
   return [...valueIds].sort((a, b) => a - b).join(',');
@@ -228,6 +228,78 @@ async function resolveNamedVariants(businessId, attributes, variants, conn) {
   }));
 }
 
+// Escribe el producto, sus variantes (con sus códigos) y el movimiento de alta, dentro de la transacción
+// de quien llama. Las variantes llegan con valueIds y la categoría ya validada. Lo usan el alta y la
+// importación.
+export async function insertProduct(conn, businessId, userId, { name, categoryId, variants, reason = null }) {
+  const allValueIds = [...new Set(variants.flatMap((v) => v.valueIds))];
+  const attributeByValueId = await resolveValueAttributeMap(allValueIds, businessId, conn);
+
+  assertOneValuePerAttribute(variants, attributeByValueId, ['variants']);
+
+  const signatures = variants.map((v) =>
+    attributeSetSignature(v.valueIds.map((id) => attributeByValueId.get(id))),
+  );
+  if (new Set(signatures).size > 1) {
+    throw AppError.badRequest(
+      'Todas las variantes deben usar el mismo conjunto de atributos',
+      'INCONSISTENT_ATTRIBUTES',
+    );
+  }
+
+  assertNoDuplicateCombosWithinInput(variants, ['variants']);
+
+  const normalizedVariants = variants.map((v) => ({
+    ...v,
+    price: normalizePrice(v.price),
+    cost: normalizePrice(v.cost),
+  }));
+
+  const productId = await productsRepository.create({ businessId, categoryId, name }, conn);
+
+  const createdVariants = [];
+  for (let i = 0; i < normalizedVariants.length; i += 1) {
+    const sequence = i + 1;
+    const code = generateVariantCode(productId, sequence);
+    const variantId = await variantsRepository.create(
+      { businessId, productId, code, price: normalizedVariants[i].price, cost: normalizedVariants[i].cost },
+      conn,
+    );
+    if (normalizedVariants[i].valueIds.length > 0) {
+      await variantsRepository.createValues(businessId, variantId, normalizedVariants[i].valueIds, conn);
+    }
+    createdVariants.push({
+      variantId,
+      code,
+      price: normalizedVariants[i].price,
+      valueIds: normalizedVariants[i].valueIds,
+    });
+  }
+
+  const movementId = await movementsRepository.create(
+    {
+      businessId,
+      userId,
+      type: MOVEMENT_TYPES.PRODUCT_CREATE,
+      reason,
+      details: {
+        productId,
+        name,
+        categoryId,
+        variants: createdVariants.map(({ variantId, code, price, valueIds }) => ({
+          variantId,
+          code,
+          price,
+          valueIds,
+        })),
+      },
+    },
+    conn,
+  );
+
+  return { productId, movementId };
+}
+
 export async function create(businessId, userId, { name, categoryId, attributes, variants: variantsInput }) {
   return withTransaction(async (conn) => {
     await assertCategoryBelongsToBusiness(categoryId, businessId, conn);
@@ -237,70 +309,7 @@ export async function create(businessId, userId, { name, categoryId, attributes,
       ? await resolveNamedVariants(businessId, attributes ?? [], variantsInput, conn)
       : variantsInput.map((v) => ({ ...v, valueIds: v.valueIds ?? [] }));
 
-    const allValueIds = [...new Set(variants.flatMap((v) => v.valueIds))];
-    const attributeByValueId = await resolveValueAttributeMap(allValueIds, businessId, conn);
-
-    assertOneValuePerAttribute(variants, attributeByValueId, ['variants']);
-
-    const signatures = variants.map((v) =>
-      attributeSetSignature(v.valueIds.map((id) => attributeByValueId.get(id))),
-    );
-    if (new Set(signatures).size > 1) {
-      throw AppError.badRequest(
-        'Todas las variantes deben usar el mismo conjunto de atributos',
-        'INCONSISTENT_ATTRIBUTES',
-      );
-    }
-
-    assertNoDuplicateCombosWithinInput(variants, ['variants']);
-
-    const normalizedVariants = variants.map((v) => ({
-      ...v,
-      price: normalizePrice(v.price),
-      cost: normalizePrice(v.cost),
-    }));
-
-    const productId = await productsRepository.create({ businessId, categoryId, name }, conn);
-
-    const createdVariants = [];
-    for (let i = 0; i < normalizedVariants.length; i += 1) {
-      const sequence = i + 1;
-      const code = generateVariantCode(productId, sequence);
-      const variantId = await variantsRepository.create(
-        { businessId, productId, code, price: normalizedVariants[i].price, cost: normalizedVariants[i].cost },
-        conn,
-      );
-      if (normalizedVariants[i].valueIds.length > 0) {
-        await variantsRepository.createValues(businessId, variantId, normalizedVariants[i].valueIds, conn);
-      }
-      createdVariants.push({
-        variantId,
-        code,
-        price: normalizedVariants[i].price,
-        valueIds: normalizedVariants[i].valueIds,
-      });
-    }
-
-    const movementId = await movementsRepository.create(
-      {
-        businessId,
-        userId,
-        type: MOVEMENT_TYPES.PRODUCT_CREATE,
-        reason: null,
-        details: {
-          productId,
-          name,
-          categoryId,
-          variants: createdVariants.map(({ variantId, code, price, valueIds }) => ({
-            variantId,
-            code,
-            price,
-            valueIds,
-          })),
-        },
-      },
-      conn,
-    );
+    const { productId, movementId } = await insertProduct(conn, businessId, userId, { name, categoryId, variants });
 
     const product = await productsRepository.findById(productId, businessId, conn);
     return {
@@ -728,8 +737,8 @@ function stockUnits(movement, items, productVariantIds) {
   return negative ? -quantity : quantity;
 }
 
-async function buildHistory(businessId, productId, variantIds) {
-  const movements = await movementsRepository.findProductHistory(businessId, productId, HISTORY_LIMIT);
+async function buildHistory(businessId, productId, variantIds, limit = HISTORY_LIMIT) {
+  const movements = await movementsRepository.findProductHistory(businessId, productId, limit);
   const items = await movementsRepository.findProductItems(
     businessId,
     productId,
@@ -768,6 +777,15 @@ async function buildHistory(businessId, productId, variantIds) {
     });
   }
   return history;
+}
+
+// El historial del detalle, con el tope que pida quien lo usa (la exportación lo quiere completo).
+export async function getHistory(businessId, productId, limit) {
+  if (!(await productsRepository.findById(productId, businessId))) {
+    throw AppError.notFound();
+  }
+  const variants = await variantsRepository.findByProductIds([productId], businessId);
+  return buildHistory(businessId, productId, new Set(variants.map((v) => v.id)), limit);
 }
 
 export async function getById(businessId, id, { now = new Date() } = {}) {

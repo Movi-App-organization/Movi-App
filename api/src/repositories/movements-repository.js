@@ -456,6 +456,38 @@ export async function findItemsByMovementIds(businessId, movementIds, conn = poo
   return byMovement;
 }
 
+// Ítems para exportar: con el producto, el código y el precio de cada uno. `resolution` distingue un
+// cambio de una devolución con reintegro.
+export async function findExportItems(businessId, movementIds, conn = pool) {
+  if (movementIds.length === 0) return [];
+
+  const placeholders = movementIds.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT mi.movement_id, mi.variant_id, mi.quantity, mi.unit_price, mi.discount, mi.is_backorder, mi.is_delivered,
+            v.code, p.name AS product_name, JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.resolution')) AS resolution
+     FROM movement_items mi
+     JOIN movements m ON m.business_id = mi.business_id AND m.id = mi.movement_id
+     JOIN variants v ON v.business_id = mi.business_id AND v.id = mi.variant_id
+     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+     WHERE mi.business_id = ? AND mi.movement_id IN (${placeholders})
+     ORDER BY mi.movement_id, mi.id`,
+    [businessId, ...movementIds],
+  );
+
+  return rows.map((row) => ({
+    movementId: row.movement_id,
+    variantId: row.variant_id,
+    quantity: row.quantity,
+    unitPrice: row.unit_price,
+    discount: row.discount,
+    isBackorder: Boolean(row.is_backorder),
+    isDelivered: Boolean(row.is_delivered),
+    code: row.code,
+    productName: row.product_name,
+    resolution: row.resolution,
+  }));
+}
+
 export async function getItemsAggregates(businessId, movementIds, conn = pool) {
   if (movementIds.length === 0) return new Map();
 

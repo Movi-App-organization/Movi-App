@@ -30,7 +30,7 @@ export type MovementFilters = {
 }
 
 /** Lo que recibe el service: fechas ya resueltas, inclusivas, en zona America/Argentina/Mendoza. */
-export type SearchMovementsParams = {
+export type MovementExportParams = {
   q: string
   type: MovementTypeFilter
   /** YYYY-MM-DD o null (sin límite) */
@@ -38,6 +38,9 @@ export type SearchMovementsParams = {
   to: string | null
   userId: string | null
   productId: string | null
+}
+
+export type SearchMovementsParams = MovementExportParams & {
   /** Página que se pide (desde 1). */
   page: number
 }

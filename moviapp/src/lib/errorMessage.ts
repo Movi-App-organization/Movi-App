@@ -6,6 +6,8 @@ export const NO_CONNECTION_MESSAGE = 'No hay conexión. Intentá de nuevo'
 export const TIMEOUT_MESSAGE = 'El servidor tardó demasiado en responder. Intentá de nuevo'
 export const FORBIDDEN_MESSAGE = 'No tenés permiso para esta acción'
 
+export const DOWNLOAD_ERROR_MESSAGE = 'No pudimos descargar el archivo. Intentá de nuevo'
+
 /** Primer `details[].message` de un VALIDATION_ERROR (el mensaje general solo dice "Datos de entrada inválidos"). */
 function firstDetailMessage(details: unknown): string | null {
   if (!Array.isArray(details)) return null
@@ -19,7 +21,7 @@ function firstDetailMessage(details: unknown): string | null {
 /**
  * Único lugar que decide qué texto ve el usuario ante un error de la API.
  *  - Red caída o timeout: si era un guardado (no GET), no sabemos si se guardó; si no, "no hay conexión".
- *  - 403: sin permiso. 409 y 422: el mensaje de la API. 429: el de la API.
+ *  - 403: sin permiso. 409, 413 y 422: el mensaje de la API. 429: el de la API.
  *  - 400 VALIDATION_ERROR: el primer detalle. Otros 400: el mensaje de la API.
  *  - 500 y todo lo demás: `fallback` (por defecto, un mensaje genérico).
  */
@@ -32,6 +34,7 @@ export function getErrorMessage(err: unknown, fallback: string = GENERIC_ERROR_M
     case 403:
       return FORBIDDEN_MESSAGE
     case 409:
+    case 413:
     case 422:
     case 429:
       return err.message || fallback
@@ -49,4 +52,10 @@ export function getLoginErrorMessage(err: unknown): string {
   // Un 401 acá es "credenciales inválidas": el mensaje de la API.
   if (err instanceof ApiError && err.status === 401) return err.message
   return getErrorMessage(err, 'No se pudo iniciar sesión. Intentá de nuevo.')
+}
+
+/** Mensaje de una exportación: es una lectura, así que red y timeout no hablan de guardados. */
+export function getDownloadErrorMessage(err: unknown): string {
+  if (err instanceof NetworkError || err instanceof TimeoutError) return DOWNLOAD_ERROR_MESSAGE
+  return getErrorMessage(err, DOWNLOAD_ERROR_MESSAGE)
 }

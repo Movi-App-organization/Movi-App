@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from '../lib/api'
+import { ApiError, apiDownload, apiFetch } from '../lib/api'
 import { readStockNotZero } from '../lib/apiErrors'
 import type { HiddenStock } from '../lib/apiErrors'
 import { deactivationStock } from '../features/products/deactivation'
@@ -10,16 +10,27 @@ import type { RawCreatedProduct, RawProductDetail, RawProductList, RawUpdatedPro
 
 export const PRODUCTS_PAGE_SIZE = 30
 
+/** Filtros de la pantalla → query de la API, sin paginado: la usan el listado y la exportación. */
+function productFilterQuery(filters: ProductFilters): [string, string][] {
+  const query: [string, string][] = [['active', String(filters.stock !== 'inactive')]]
+  const q = filters.q.trim()
+  if (q) query.push(['q', q])
+  if (filters.categoryId) query.push(['categoryId', filters.categoryId])
+  if (filters.stock === 'out') query.push(['stock', filters.stock])
+  return query
+}
+
 /** Una página del listado: productos activos o, con el filtro Inactivos, los dados de baja. */
 export async function getProducts(filters: ProductFilters, page = 1): Promise<ProductsPage> {
-  const inactive = filters.stock === 'inactive'
-  const params = new URLSearchParams({ page: String(page), limit: String(PRODUCTS_PAGE_SIZE), active: String(!inactive) })
-  const q = filters.q.trim()
-  if (q) params.set('q', q)
-  if (filters.categoryId) params.set('categoryId', filters.categoryId)
-  if (filters.stock === 'out') params.set('stock', filters.stock)
+  const params = new URLSearchParams([['page', String(page)], ['limit', String(PRODUCTS_PAGE_SIZE)], ...productFilterQuery(filters)])
   return mapProductsPage(await apiFetch<RawProductList>(`/products?${params.toString()}`))
 }
+
+export const exportProducts = (filters: ProductFilters) =>
+  apiDownload(`/products/export?${new URLSearchParams(productFilterQuery(filters)).toString()}`)
+
+export const exportProductHistory = (id: string | number) =>
+  apiDownload(`/products/${encodeURIComponent(String(id))}/history/export`)
 
 /** `null` = el producto no existe (404 real). */
 export async function getProduct(id: string): Promise<ProductDetail | null> {

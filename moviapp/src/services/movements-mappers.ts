@@ -492,6 +492,7 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
       return {
         ...base,
         type: 'stock_in',
+        reason: raw.reason ?? '',
         lines: lines.map((line, i) => {
           const l = (raw.lines ?? [])[i]
           return {
@@ -532,6 +533,7 @@ export function mapMovementDetail(raw: RawMovementDetail): MovementDetail {
       return {
         ...base,
         type: 'product_create',
+        reason: raw.reason ?? '',
         product: { id: (raw.product as { id: number }).id, name },
         variants,
         category: raw.category ?? '—',

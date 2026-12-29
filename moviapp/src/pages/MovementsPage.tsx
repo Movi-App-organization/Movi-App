@@ -31,7 +31,7 @@ export function MovementsPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
 
   const filters = readFilters(params, isAdmin)
-  const { data, total, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useMovements(filters)
+  const { params: resolvedParams, data, total, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useMovements(filters)
   // El filtro de usuario es solo del admin; sin usuarios que elegir no se muestra.
   const { data: users } = useMovementUsers(isAdmin)
   const { data: filteredProduct } = useProduct(filters.productId ?? undefined)
@@ -64,7 +64,13 @@ export function MovementsPage() {
   return (
     <div className="flex flex-col gap-4">
       <Reveal index={0}>
-        <MovementsHeader q={filters.q} activeCount={active} onSearch={onSearch} onOpenFilters={() => setSheetOpen(true)} />
+        <MovementsHeader
+          q={filters.q}
+          activeCount={active}
+          onSearch={onSearch}
+          onOpenFilters={() => setSheetOpen(true)}
+          exportParams={resolvedParams}
+        />
       </Reveal>
 
       <Reveal index={1}>

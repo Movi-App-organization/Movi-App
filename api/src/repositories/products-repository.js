@@ -178,3 +178,17 @@ export async function findNamesByIds(ids, businessId, conn = pool) {
   );
   return new Map(rows.map((row) => [row.id, row.name]));
 }
+
+// Nombres ocupados del negocio, de baja incluidos. No cuentan los productos con el alta anulada: así se
+// puede volver a importar después de deshacer.
+export async function findTakenNames(businessId, conn = pool) {
+  const [rows] = await conn.query(
+    `SELECT p.name FROM products p
+     WHERE p.business_id = ? AND p.id NOT IN (
+       SELECT CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.productId')) AS UNSIGNED) FROM movements m
+       WHERE m.business_id = ? AND m.type = 'product_create' AND m.status = 'voided'
+     )`,
+    [businessId, businessId],
+  );
+  return rows.map((row) => row.name);
+}

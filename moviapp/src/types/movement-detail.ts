@@ -132,6 +132,8 @@ export type StockInLineView = StockLineView & {
 }
 export type StockInMovement = Base & {
   type: 'stock_in'
+  /** '' si la compra no lo tiene. */
+  reason: string
   lines: StockInLineView[]
   totalCost: number | null
   extraCosts: { concept: string; amount: number }[]
@@ -158,6 +160,8 @@ export type CreatedVariantView = { name: string; code: string; price: number; in
 
 export type ProductCreateMovement = Base & {
   type: 'product_create'
+  /** '' en las altas cargadas a mano. */
+  reason: string
   product: { id: string | number; name: string }
   variants: CreatedVariantView[]
   category: string

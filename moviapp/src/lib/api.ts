@@ -49,12 +49,19 @@ export class TimeoutError extends Error {
 }
 
 export const REQUEST_TIMEOUT_MS = 15_000
+/** Una exportación grande tarda más que un pedido común. */
+export const DOWNLOAD_TIMEOUT_MS = 60_000
+
+/** Revisar o guardar una importación de hasta 1000 filas. */
+export const IMPORT_TIMEOUT_MS = 60_000
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
   /** false en el login: no manda token y un 401 no es "sesión vencida". Por defecto true. */
   auth?: boolean
+  /** Por defecto REQUEST_TIMEOUT_MS. */
+  timeoutMs?: number
 }
 
 /** Recibe el token con el que se hizo el pedido que devolvió 401. */
@@ -66,12 +73,21 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   onUnauthorized = handler
 }
 
-export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+type SendOptions = RequestOptions & { timeoutMs: number }
+
+/**
+ * Lo común de todo pedido: token, un único reloj que cubre la conexión Y la lectura del body, errores
+ * de red y errores de la API. `read` lee el body solo cuando la respuesta es correcta.
+ */
+async function send<T>(
+  path: string,
+  { method = 'GET', body, auth = true, timeoutMs }: SendOptions,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
   if (!envResult.ok) {
     throw new Error('La configuración de entorno es inválida.')
   }
   const { apiUrl } = envResult.env
-  const { method = 'GET', body, auth = true } = options
   const maybeSaved = method !== 'GET'
 
   // El token se toma al armar el pedido: si cambia mientras vuela, un 401 viejo no cierra la sesión nueva.
@@ -80,16 +96,16 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (sentToken) headers.Authorization = `Bearer ${sentToken}`
 
-  // Un único reloj de 15 s que cubre la conexión Y la lectura del body.
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
     timedOut = true
     controller.abort()
-  }, REQUEST_TIMEOUT_MS)
+  }, timeoutMs)
 
   let response: Response
-  let text: string
+  let data: T | undefined
+  let errorText = ''
   try {
     response = await fetch(`${apiUrl}${path}`, {
       method,
@@ -97,25 +113,16 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     })
-    text = response.status === 204 ? '' : await response.text()
+    if (response.ok) data = await read(response)
+    else errorText = await response.text()
   } catch {
     throw timedOut ? new TimeoutError(maybeSaved) : new NetworkError(maybeSaved)
   } finally {
     clearTimeout(timer)
   }
 
-  if (response.status === 204) {
-    return undefined as T
-  }
-
-  let payload: unknown
-  try {
-    payload = text ? JSON.parse(text) : null
-  } catch {
-    payload = null
-  }
-
   if (!response.ok) {
+    const payload = parseJson(errorText)
     const errorBody =
       payload && typeof payload === 'object' && 'error' in payload
         ? (payload as ApiErrorBody).error
@@ -127,5 +134,29 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     throw new ApiError(response.status, errorBody)
   }
 
-  return payload as T
+  return data as T
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return text ? JSON.parse(text) : null
+  } catch {
+    return null
+  }
+}
+
+export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return send(path, { timeoutMs: REQUEST_TIMEOUT_MS, ...options }, async (response) =>
+    response.status === 204 ? (undefined as T) : (parseJson(await response.text()) as T),
+  )
+}
+
+export type Download = { blob: Blob; filename: string }
+
+/** Baja un archivo (GET). El nombre lo pone la API en `Content-Disposition`. */
+export async function apiDownload(path: string): Promise<Download> {
+  return send(path, { timeoutMs: DOWNLOAD_TIMEOUT_MS }, async (response) => ({
+    filename: /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.csv',
+    blob: await response.blob(),
+  }))
 }

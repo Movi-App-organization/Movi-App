@@ -12,7 +12,7 @@ import { VoidPurchasePaymentDialog } from './VoidPurchasePaymentDialog'
 
 type Open = { concept: PurchaseConceptView; payment?: PurchasePaymentView } | null
 
-/** Pagos de la compra, por concepto. `purchase` null: compra de antes de los pagos. */
+/** Pagos de la compra, por concepto. `purchase` null: compra sin datos de pago (anterior a los pagos o importada). */
 export function PurchaseCard({ movementId, purchase, voided }: { movementId: string | number; purchase: PurchaseView | null; voided: boolean }) {
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
@@ -29,7 +29,7 @@ export function PurchaseCard({ movementId, purchase, voided }: { movementId: str
       </div>
 
       {!purchase ? (
-        <p className="px-3.5 py-5 text-body-sm text-text-muted md:px-[18px]">Sin datos de pago: esta compra es anterior a los pagos.</p>
+        <p className="px-3.5 py-5 text-body-sm text-text-muted md:px-[18px]">Sin datos de pago.</p>
       ) : (
         <>
           <ul className="m-0 list-none p-0">

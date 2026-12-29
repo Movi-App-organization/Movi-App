@@ -36,3 +36,9 @@ export const USER_ROLES = Object.freeze([ROLES.ADMIN]);
 
 // Inicio: lo ven los dos roles.
 export const DASHBOARD_ROLES = Object.freeze([ROLES.ADMIN, ROLES.SELLER]);
+
+// Exportar a CSV (incluye costos): solo admin.
+export const EXPORT_ROLES = Object.freeze([ROLES.ADMIN]);
+
+// Importar productos crea catálogo y stock: solo el admin.
+export const IMPORT_ROLES = Object.freeze([ROLES.ADMIN]);
