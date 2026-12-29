@@ -12,6 +12,7 @@ import {
   parseInDraft,
   patchInLine,
   toInLine,
+  withSuggested,
   totalCost,
 } from './stockIn'
 
@@ -149,5 +150,26 @@ describe('proveedor y pagos', () => {
     expect(parseInDraft(JSON.parse(JSON.stringify(draft)))).toMatchObject({ supplier: 'Textil Sur', goodsPay, extras: [envio], step: 2 })
     expect(parseInDraft({ items: [oldLine] })).toMatchObject({ supplier: '', goodsPay: { method: 'cash', amount: '' }, items: [{ quantity: 2 }] })
     expect(isInEmpty({ items: [], extras: [], supplier: 'X', goodsPay, step: 1 })).toBe(false)
+  })
+})
+
+describe('precio sugerido en el ingreso', () => {
+  const lines = () => addInLine([], variant(1, 1000, 2000))
+  const price = (l: ReturnType<typeof lines>, markup: number, perUnit = 0) => withSuggested(l, perUnit, markup)[0].newPrice
+
+  it('sin cambio de costo o sin porcentaje queda el precio actual', () => {
+    expect(price(lines(), 100)).toBe(formatMoney(2000))
+    expect(price(patchInLine(lines(), 1, { newCost: '1500' }), 0)).toBe(formatMoney(2000))
+  })
+  it('con cambio de costo propone el sugerido y se manda', () => {
+    const changed = patchInLine(lines(), 1, { newCost: '1500' })
+    expect(price(changed, 100)).toBe(formatMoney(3000))
+    expect(buildStockInPayload(withSuggested(changed, 0, 100)).items[0].price).toBe(3000)
+  })
+  it('respeta el precio elegido por el usuario, también desde el borrador', () => {
+    const typed = patchInLine(patchInLine(lines(), 1, { newCost: '1500' }), 1, { newPrice: '2500' })
+    expect(price(typed, 100)).toBe('2500')
+    const restored = parseInDraft(JSON.parse(JSON.stringify({ items: typed, step: 2 })))
+    expect(price(restored!.items, 100)).toBe('2500')
   })
 })

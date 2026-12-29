@@ -56,7 +56,7 @@ export const DOWNLOAD_TIMEOUT_MS = 60_000
 export const IMPORT_TIMEOUT_MS = 60_000
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   /** false en el login: no manda token y un 401 no es "sesión vencida". Por defecto true. */
   auth?: boolean

@@ -24,8 +24,11 @@ export type StockLine = VariantResult & {
 
 export type StockItemPayload = { variantId: string | number; quantity: number }
 
-/** Línea del ingreso: lo cargado va como texto, igual que en los demás campos de dinero. */
-export type StockInLine = StockLine & { newCost: string; newPrice: string }
+/**
+ * Línea del ingreso: lo cargado va como texto, igual que en los demás campos de dinero.
+ * `priceTouched`: el usuario eligió el precio; si no, se muestra el sugerido.
+ */
+export type StockInLine = StockLine & { newCost: string; newPrice: string; priceTouched?: boolean }
 export type StockInItemPayload = StockItemPayload & { unitCost: number; price?: number }
 
 /** Costo adicional de la compra (envío, embalaje). El monto va como texto mientras se edita. */
