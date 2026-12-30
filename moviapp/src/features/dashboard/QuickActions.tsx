@@ -33,7 +33,7 @@ export function QuickActions({ index = 0 }: { index?: number }) {
       as="nav"
       index={index}
       aria-label="Accesos rápidos"
-      className="grid gap-2 border-y border-border bg-surface px-3 py-2.5 md:gap-3 md:px-4 md:py-3"
+      className="-mx-4 -mt-1 grid gap-2 border-y border-border bg-surface px-3 py-2.5 md:mx-0 md:mt-0 md:gap-3 md:px-4 md:py-3"
       style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}
     >
       {actions.map((a) => (
