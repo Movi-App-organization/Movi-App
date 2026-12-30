@@ -6,6 +6,7 @@ import type {
   ProductHistoryEntry,
   ProductListItem,
   ProductVariant,
+  ShortageVariant,
   ProductsPage,
   ProductTotals,
 } from '../types/products'
@@ -33,6 +34,7 @@ type RawProductBase = {
   maxPrice: string | null
   attributes: RawAttribute[]
   variants: RawVariant[]
+  shortageVariants?: ShortageVariant[]
 }
 
 export type RawProductList = {
@@ -88,6 +90,7 @@ export function mapListItem(raw: RawProductBase): ProductListItem {
     totalStock: raw.totalStock,
     stockStatus: raw.stockStatus,
     outOfStockCount: raw.outOfStockCount,
+    ...(raw.shortageVariants ? { shortageVariants: raw.shortageVariants } : {}),
   }
 }
 
