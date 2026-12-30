@@ -203,7 +203,8 @@ del pool (`pool.on('connection', ...)`), `SET time_zone = '+00:00'`: toda la bas
 Hostinger) guarda siempre en UTC, sin depender de la configuración del servidor.
 
 El negocio opera en `BUSINESS_UTC_OFFSET` (`constants/enums.js`, fijo en `'-03:00'`, sin horario de
-verano). Los filtros `from`/`to` de `GET /movements` (fechas `YYYY-MM-DD`) se interpretan como días
+verano). Los períodos de Inicio usan los mismos días (ver
+"Inicio: período y listas"). Los filtros `from`/`to` de `GET /movements` (fechas `YYYY-MM-DD`) se interpretan como días
 completos en esa zona y se convierten a un rango UTC armando directamente la fecha con el offset:
 `new Date(\`${from}T00:00:00${BUSINESS_UTC_OFFSET}\`)`, dejando que el motor de JS haga la
 conversión (nunca se suman o restan horas a mano). `to` es exclusivo: se usa el inicio del día
@@ -273,6 +274,9 @@ incluye movimientos donde la variante aparece en `movement_items` **o** en
 `values` de atributo con el mismo patrón de dos consultas con `IN` + agrupado en JS que usa
 `products-service.js`.
 
+`collected`, `purchasePaid` y `excludeExchange` son los filtros de las listas de Inicio (ver
+"Inicio: período y listas").
+
 Un movimiento de otro negocio responde `404 NOT_FOUND` (nunca revela que existe en otro negocio).
 
 ## Anulación, recuperación y papelera
@@ -316,6 +320,36 @@ falla no se aplica nada. Un deadlock responde `409 LOCK_CONFLICT`.
   productos activos con `0 < stock <= umbral`, ordenadas por stock, nombre del producto e id. Las de
   stock 0 cuentan en `outOfStockCount`, nunca en las dos. Es una sola consulta. La ven `admin` y `seller`.
 - La API no calcula precios sugeridos: lo hace cada front.
+
+## Inicio: período y listas
+
+Todos los cálculos se hacen en la API; el front solo muestra. Contrato y reglas de negocio:
+`README.md`, "Inicio (dashboard)".
+
+- `GET /dashboard?period=today|week|month|quarter|year` (default `today`;
+  `validators/dashboard-validator.js`, inválido → `400`). `resolvePeriodRange` toma 1/7/30/90/365 días
+  calendario de Mendoza contando hoy (`PERIOD_DAYS`) y devuelve el rango UTC `[fromUtc, toUtc)`.
+- Respuesta: los campos anteriores sin cambios, más `period` (`salesTotal`, `collected`, `costsPaid`)
+  y `current` (`pendingCount`, `pendingSales`, `purchaseDebt`, `stockValue`, `stockShortage`).
+  Las consultas van en paralelo.
+- **Roles:** el service fuerza `today` para el vendedor y no ejecuta las consultas de `collected`,
+  `costsPaid`, `purchaseDebt`, `stockValue` ni `stockShortage`; recibe solo `salesTotal` y pendientes.
+  Esos cinco nombres están además en `utils/hide-costs.js`, como segunda barrera.
+- **Pendiente / terminada:** terminada = activa + pagada por completo + entregada; pendiente = activa a
+  la que le falta pago o entrega.
+- **Cobrado** = cobros activos menos reintegros, cada uno por su fecha; se resta con signo
+  (`signedMoney`). **Deuda** = mercadería + adicionales − pagado, de compras activas.
+- **`stockValue`** y **`stockShortage`**: solo variantes activas de productos activos. En falta =
+  `stock = 0` o `stock <= low_stock_threshold`; con umbral 0, solo stock 0.
+- **Reglas compartidas** entre Inicio y las listas, para que los números coincidan:
+  `STOCK_SHORTAGE_CONDITION` (`utils/stock-shortage.js`) y `NOT_EXCHANGE_SALE`
+  (`repositories/movements-repository.js`).
+- **`GET /movements`**: `collected=1` y `purchasePaid=1` (solo `admin`, `403` al vendedor, no
+  combinables) filtran por fecha de pago en vez de fecha del movimiento y agregan `periodAmount` por
+  fila y `periodTotal` de todo lo filtrado. `collected` incluye las devoluciones con reintegro, porque
+  `collected` de Inicio es neto. `excludeExchange=1` saca las ventas de reemplazo.
+- **`GET /products?stock=low`**: productos activos con alguna variante en falta. `total` cuenta
+  productos; `shortageCount`, variantes (es lo que coincide con `stockShortage.total`).
 
 ## Ventas
 

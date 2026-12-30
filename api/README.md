@@ -75,7 +75,11 @@ Escritura (`POST`/`PATCH`): solo `admin`. Sin `DELETE` en esta etapa.
 Crear y editar productos: solo `admin`. Leer: ambos. Los costos solo los recibe el `admin`. Sin `DELETE` (se
 desactiva con `active: false`).
 
-- `GET /api/v1/products?q=&categoryId=&active=&page=1&limit=20` → `{ items, page, limit, total }`
+- `GET /api/v1/products?q=&categoryId=&active=&stock=&page=1&limit=20` → `{ items, page, limit, total }`
+  `stock=out`: productos con alguna variante activa en 0. `stock=low` (`admin` y `seller`): productos
+  **activos** con alguna variante activa en falta (la regla de `stockShortage`, ver
+  [Inicio](#inicio-dashboard)), y suma `shortageCount`. Ojo: `total` cuenta **productos** y
+  `shortageCount` cuenta **variantes** de todo lo filtrado, no solo de la página.
 - `GET /api/v1/products/:id` → producto + categoría + variantes con sus valores
 - `GET /api/v1/variants?q=` y `GET /api/v1/variants/by-code/:code` → variantes; para el `admin`
   incluyen `purchaseCost`: el costo de la última compra activa sin adicionales (si nunca se compró,
@@ -139,6 +143,8 @@ Compra de productos (`stock_in`) y egreso: solo `admin`. Historial y detalle: am
 - `GET /api/v1/movements?type=&status=active&from=&to=&userId=&variantId=&page=1&limit=20`
   Cada compra trae `purchase: { supplierName, total, balance, paymentStatus }` (solo `admin`).
   `type=purchase_unpaid` (solo `admin`, `403` para el vendedor): compras activas con algo sin pagar.
+  Además acepta los filtros de las listas de Inicio (`collected`, `purchasePaid` y `excludeExchange`,
+  ver [Inicio](#inicio-dashboard)).
 - `GET /api/v1/movements/:id` → detalle completo con `items` y sus `values`. En una compra suma, solo
   para el `admin`: en cada línea `finalCost` y `finalSubtotal`; y `extraCosts`, `extraTotal`,
   `extraPerUnit` y `purchaseTotal` (mercadería más adicionales reales; `totalCost` es solo la
@@ -188,6 +194,97 @@ Solo `admin` (`seller`: 403). Cada negocio tiene dos valores, enteros de 0 a 999
 El umbral define el stock bajo de `GET /api/v1/dashboard` (`admin` y `seller`): `lowStockCount` y
 `lowStock` (hasta 5 variantes `{ variantId, productId, productName, label, stock }`). El precio
 sugerido lo calcula el front: la API solo guarda el porcentaje.
+
+## Inicio (dashboard)
+
+`admin` y `seller`.
+
+### `GET /api/v1/dashboard?period=today|week|month|quarter|year`
+
+`period` es opcional (default `today`). Cualquier otro valor, incluido vacío, responde
+`400 VALIDATION_ERROR` en los dos roles. La ventana son días calendario de Mendoza (`-03:00`)
+contando hoy, desde las 00:00 del primer día:
+
+| `period` | `today` | `week` | `month` | `quarter` | `year` |
+|---|---|---|---|---|---|
+| Días | 1 | 7 | 30 | 90 | 365 |
+
+`week` es hoy y los 6 días anteriores, no las últimas 168 horas.
+
+```json
+{
+  "soldToday": "100.00", "salesToday": 1, "pendingCount": 1, "pendingSales": [],
+  "outOfStockCount": 1, "lowStockCount": 0, "lowStock": [], "recentMovements": [],
+  "period": { "salesTotal": 2, "collected": "100.00", "costsPaid": "300.00" },
+  "current": {
+    "pendingCount": 1,
+    "pendingSales": [{ "id": 12, "ref": "V-0012", "customerName": "Juana Pérez",
+      "paymentStatus": "pending", "deliveryStatus": "delivered", "isBackorder": false,
+      "pendingItems": [], "balance": "100.00", "createdAt": "2026-12-29T23:45:57.000Z" }],
+    "purchaseDebt": { "total": "700.00", "count": 1 },
+    "stockValue": "9000.00",
+    "stockShortage": { "total": 1,
+      "items": [{ "variantId": 5, "productId": 3, "productName": "Remera", "label": "M", "stock": 0 }] }
+  }
+}
+```
+
+- `period`: depende de `period`. `current`: la foto a hoy, sin importar el período.
+- `salesTotal` es un entero; los montos son texto decimal. `collected` puede ser negativo.
+- `current.pendingSales`: hasta 5, la más nueva primero. `current.stockShortage.items`: hasta 5, la de
+  menor stock primero.
+- Los campos fuera de `period` y `current` son los anteriores y se mantienen igual, también para el
+  vendedor. `soldToday` y `salesToday` cuentan ventas **terminadas** hoy (no son `collected` ni
+  `salesTotal`), `pendingSales` trae hasta 10 y `recentMovements` hasta 6.
+
+**Vendedor:** siempre recibe hoy, pida el período que pida. `period` trae solo `salesTotal` y `current`
+solo `pendingCount` y `pendingSales`. `collected`, `costsPaid`, `purchaseDebt`, `stockValue` y
+`stockShortage` son solo del `admin`: no se calculan para el vendedor y además están en
+`utils/hide-costs.js`.
+
+### Reglas
+
+- **Terminada:** venta activa, pagada por completo y entregada. **Pendiente:** venta activa a la que le
+  falta alguna de las dos cosas.
+- `salesTotal`: ventas activas creadas en el período, pendientes incluidas, sin las de reemplazo de un
+  cambio.
+- `collected`: cobros activos del período (por fecha de cobro) menos los reintegros de las
+  devoluciones activas del período (por fecha de la devolución).
+- `costsPaid`: pagos activos de compras, por fecha de pago.
+- `purchaseDebt`: de las compras activas, mercadería + adicionales − pagado; `count` son las que deben
+  algo. Los ingresos sin datos de pago (importados o anteriores a los pagos) no suman deuda ni pagos.
+- `stockValue`: stock × costo actual de cada variante activa de un producto activo.
+- `stockShortage`: variantes activas de productos activos con `stock = 0` o `stock <=` el umbral de
+  [Configuración del negocio](#configuración-del-negocio). Con umbral 0 (o sin configurar) solo
+  cuentan las de stock 0.
+
+### Filtros de las listas (`GET /api/v1/movements`)
+
+Se activan con `=1`; cualquier otro valor responde `400 VALIDATION_ERROR`. `from`/`to` son opcionales
+(sin fechas, todo el historial).
+
+| Filtro | Quién | Qué lista |
+|---|---|---|
+| `collected=1` | `admin` | Ventas activas con cobros activos en `from`/`to` (por fecha de **cobro**) y devoluciones activas con reintegro en esas fechas |
+| `purchasePaid=1` | `admin` | Compras activas con pagos activos en `from`/`to` (por fecha de **pago**) |
+| `excludeExchange=1` | `admin` y `seller` | Saca las ventas de reemplazo de un cambio |
+
+- El vendedor recibe `403 FORBIDDEN` con `collected` o `purchasePaid`. Los dos juntos: `400`.
+- Con `collected` o `purchasePaid`, cada fila suma `periodAmount` (lo que aporta al total: el
+  reintegro es negativo) y la respuesta `periodTotal`, de **todo** lo filtrado y no solo de la página.
+  Solo devuelven activos (`status=voided` viene vacío). Cada fila conserva la fecha del movimiento.
+- `type`, `userId`, `q`, etc. se pueden combinar, pero achican `periodTotal`.
+- La exportación CSV respeta los filtros, sin columna `periodAmount`. La papelera no los usa.
+
+Para que el número de cada bloque coincida (mismas fechas que el período):
+
+| Bloque | Lista | Qué comparar |
+|---|---|---|
+| `salesTotal` | `/movements?type=sale&status=active&excludeExchange=1&from=&to=` | `total` |
+| `collected` | `/movements?collected=1&from=&to=` | `periodTotal` |
+| `costsPaid` | `/movements?purchasePaid=1&from=&to=` | `periodTotal` |
+| `purchaseDebt` | `/movements?type=purchase_unpaid` | `total` = `count` |
+| `stockShortage` | `/products?stock=low` | `shortageCount` = `total` del bloque |
 
 ## Ventas y cobros
 
