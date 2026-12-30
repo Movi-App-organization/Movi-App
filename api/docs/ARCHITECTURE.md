@@ -283,7 +283,7 @@ Un movimiento de otro negocio responde `404 NOT_FOUND` (nunca revela que existe 
 
 - `POST /movements/:id/void` (`reason` obligatorio) y `POST /movements/:id/restore` (`reason`
   opcional): solo `admin`.
-- `GET /movements/trash`: `admin` y `seller`. Mismos filtros que el historial. Se declara antes
+- `GET /movements/trash`: solo `admin`. Mismos filtros que el historial. Se declara antes
   de `GET /movements/:id`.
 
 Anular pone `status = 'voided'`, completa `voided_*` y revierte el efecto. Recuperar vuelve a
