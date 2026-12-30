@@ -7,7 +7,17 @@ import { resolveRange } from '../utils/dateRange'
 export function useMovements(filters: MovementFilters) {
   const q = filters.q.trim()
   const { from, to } = resolveRange(filters)
-  const params = { q, type: filters.type, from, to, userId: filters.userId, productId: filters.productId }
+  const { money, excludeExchange } = filters
+  const params = {
+    q,
+    type: filters.type,
+    from,
+    to,
+    userId: filters.userId,
+    productId: filters.productId,
+    ...(money ? { money } : {}),
+    ...(excludeExchange ? { excludeExchange } : {}),
+  }
   const query = useInfiniteQuery({
     queryKey: ['movements', params],
     queryFn: ({ pageParam }) => searchMovements({ ...params, page: pageParam }),
@@ -19,6 +29,7 @@ export function useMovements(filters: MovementFilters) {
     // Si se creó un movimiento entre dos páginas, las filas se corren: no se repite ninguna.
     data: pages ? dedupeById(pages.map((p) => p.items)) : null,
     total: pages?.[0]?.total,
+    periodTotal: pages?.[0]?.periodTotal,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,

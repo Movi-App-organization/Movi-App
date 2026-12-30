@@ -6,6 +6,7 @@ import type { DayGroup } from '../../utils/dateRange'
 import { formatMovementAmount } from '../../utils/movements'
 import { getRowStatus } from './rowStatus'
 import { pendingItemsText } from '../../utils/sales'
+import { PeriodAmount } from './PeriodAmount'
 import { StatusPill } from './StatusPill'
 import { TypeBadge } from './TypeBadge'
 
@@ -39,7 +40,7 @@ function Row({ m }: { m: HistoryMovement }) {
         {m.pendingItems && m.status === 'active' && <p className="truncate text-[12.5px] text-warning-700">{pendingItemsText(m.pendingItems)}</p>}
       </td>
       <td className={`whitespace-nowrap px-4 py-[13px] text-right text-body-sm font-semibold tabular-nums ${strike}`}>
-        {formatMovementAmount(m, formatMoney)}
+        {m.periodAmount !== undefined ? <PeriodAmount value={m.periodAmount} /> : formatMovementAmount(m, formatMoney)}
       </td>
       <td className="w-[170px] px-4 py-[13px]">
         <StatusPill status={getRowStatus(m)} />

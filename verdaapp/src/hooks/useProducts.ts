@@ -23,6 +23,7 @@ export function useProducts(filters: ProductFilters) {
     items,
     total: pages?.[0]?.total ?? 0,
     totals: pages?.[0]?.totals,
+    shortageCount: pages?.[0]?.shortageCount,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,

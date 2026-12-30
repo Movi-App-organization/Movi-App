@@ -7,10 +7,14 @@ import { SectionCard } from './SectionCard'
 
 export function PendingSales({
   sales,
+  total,
+  linkTo,
   isLoading,
   index = 2,
 }: {
   sales: PendingSale[] | null
+  total?: number
+  linkTo: string
   isLoading: boolean
   index?: number
 }) {
@@ -21,10 +25,8 @@ export function PendingSales({
       id="pendientes-titulo"
       index={index}
       title="Ventas pendientes"
-      count={sales?.length}
-      linkTo="/movimientos?tipo=pending"
-      linkLabel="Ver todas"
-      linkLabelShort="Ver todas"
+      count={total}
+      linkTo={linkTo}
       state={state}
       empty={{
         icon: ShoppingBag,

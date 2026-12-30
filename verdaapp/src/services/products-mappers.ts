@@ -41,6 +41,7 @@ export type RawProductList = {
   limit: number
   total: number
   totals: ProductTotals
+  shortageCount?: number
 }
 
 type RawHistoryEntry = {
@@ -91,7 +92,8 @@ export function mapListItem(raw: RawProductBase): ProductListItem {
 }
 
 export function mapProductsPage(raw: RawProductList): ProductsPage {
-  return { items: raw.items.map(mapListItem), total: raw.total, page: raw.page, limit: raw.limit, totals: raw.totals }
+  return { items: raw.items.map(mapListItem), total: raw.total, page: raw.page, limit: raw.limit, totals: raw.totals,
+    ...(raw.shortageCount !== undefined ? { shortageCount: raw.shortageCount } : {}) }
 }
 
 function mapVariant(raw: RawVariant): ProductVariant {

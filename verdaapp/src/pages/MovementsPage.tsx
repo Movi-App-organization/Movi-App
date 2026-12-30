@@ -9,12 +9,13 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Reveal } from '../components/ui/Reveal'
 import { Skeleton } from '../components/ui/Skeleton'
-import { countActive, readFilters, withDates, writeFilters } from '../features/movements/filters'
+import { applyFilterChange, countActive, readFilters, withDates, writeFilters } from '../features/movements/filters'
 import { FiltersSheet } from '../features/movements/FiltersSheet'
 import { MovementCards } from '../features/movements/MovementCards'
 import { MovementsFilters } from '../features/movements/MovementsFilters'
 import { MovementsHeader } from '../features/movements/MovementsHeader'
 import { MovementsTable } from '../features/movements/MovementsTable'
+import { PeriodSummary } from '../features/movements/PeriodSummary'
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { useMovements } from '../hooks/useMovements'
@@ -31,7 +32,7 @@ export function MovementsPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
 
   const filters = readFilters(params, isAdmin)
-  const { data, total, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useMovements(filters)
+  const { data, total, periodTotal, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useMovements(filters)
   // El filtro de usuario es solo del admin; sin usuarios que elegir no se muestra.
   const { data: users } = useMovementUsers(isAdmin)
   const { data: filteredProduct } = useProduct(filters.productId ?? undefined)
@@ -40,7 +41,7 @@ export function MovementsPage() {
   // Los filtros viven en la URL. Siempre se parte de la URL actual (no del render) para no pisar cambios.
   const update = useCallback(
     (next: Partial<MovementFilters>) => {
-      setParams((prev) => writeFilters(prev, { ...readFilters(prev, isAdmin), ...next }), { replace: true })
+      setParams((prev) => writeFilters(prev, applyFilterChange(readFilters(prev, isAdmin), next)), { replace: true })
     },
     [setParams, isAdmin],
   )
@@ -80,6 +81,16 @@ export function MovementsPage() {
             Quitar filtro
           </button>
         </div>
+      )}
+
+      {filters.money && periodTotal !== undefined && <PeriodSummary money={filters.money} total={periodTotal} />}
+      {filters.excludeExchange && (
+        <p className="text-body-sm text-ink-600">No incluye las ventas de reemplazo de un cambio.</p>
+      )}
+      {(filters.money || filters.excludeExchange) && (
+        <button type="button" className="self-start text-body-sm font-semibold text-primary-700 hover:underline" onClick={() => update({ type: 'all' })}>
+          Quitar filtro
+        </button>
       )}
 
       <Reveal index={2}>

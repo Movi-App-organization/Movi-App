@@ -4,8 +4,9 @@ import { getBusinessSettings, saveBusinessSettings } from '../services/business-
 
 const KEY = ['business-settings']
 
-export function useBusinessSettings() {
-  const { data, error, isFetchedAfterMount, refetch } = useQuery({ queryKey: KEY, queryFn: getBusinessSettings })
+/** El endpoint es solo del admin: con otro rol hay que pasar `enabled = false`. */
+export function useBusinessSettings(enabled = true) {
+  const { data, error, isFetchedAfterMount, refetch } = useQuery({ queryKey: KEY, queryFn: getBusinessSettings, enabled })
   return { data: data ?? null, error, isFetchedAfterMount, refetch }
 }
 

@@ -9,8 +9,8 @@ export type ProductFilters = {
   q: string
   /** Id de la categoría; null = todas */
   categoryId: string | null
-  /** null = todos · 'inactive' = dados de baja (solo admin). */
-  stock: 'out' | 'inactive' | null
+  /** null = todos · 'low' = en o bajo el umbral · 'inactive' = dados de baja (solo admin). */
+  stock: 'out' | 'low' | 'inactive' | null
 }
 
 export type ProductListItem = {
@@ -39,6 +39,8 @@ export type ProductsPage = {
   page: number
   limit: number
   totals: ProductTotals
+  /** Solo con stock=low: variantes en falta (`total` cuenta productos). */
+  shortageCount?: number
 }
 
 export type ProductAttribute = { name: string; values: string[] }

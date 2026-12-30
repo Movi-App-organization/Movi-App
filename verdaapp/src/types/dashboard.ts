@@ -45,12 +45,32 @@ export type RecentMovement = {
   createdAt: string
 }
 
+export type StockShortageItem = {
+  variantId: number
+  productId: number
+  productName: string
+  label: string
+  stock: number
+}
+
+/** Los campos opcionales son costos: al vendedor la API no se los manda. */
 export type Dashboard = {
-  soldToday: number
-  salesToday: number
-  pendingCount: number
-  /** Productos activos sin stock (todas sus variantes activas en 0). */
-  outOfStockCount: number
-  pendingSales: PendingSale[]
-  recentMovements: RecentMovement[]
+  /** `salesTotal` es la CANTIDAD de ventas del período; los otros dos son pesos. */
+  period: { salesTotal: number; collected?: number; costsPaid?: number }
+  current: {
+    pendingCount: number
+    pendingSales: PendingSale[]
+    purchaseDebt?: { total: number; count: number }
+    stockValue?: number
+    stockShortage?: { total: number; items: StockShortageItem[] }
+  }
+}
+
+export type UnpaidPurchase = {
+  id: number
+  ref: string
+  supplierName: string | null
+  total: number
+  balance: number
+  createdAt: string
 }

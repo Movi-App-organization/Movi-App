@@ -43,6 +43,7 @@ export type RawMovementRow = {
   voided?: RawVoided
   /** Solo compras, y solo para el admin. */
   purchase?: { balance: Money } | null
+  periodAmount?: Money
 }
 
 type RawPurchase = {
@@ -68,7 +69,7 @@ export type RawTrashRow = RawMovementRow & {
   stockDelta: { variantId: number; name: string; delta: number }[]
 }
 
-export type RawPage<T> = { items: T[]; page: number; limit: number; total: number }
+export type RawPage<T> = { items: T[]; page: number; limit: number; total: number; periodTotal?: Money }
 
 const money = (value: Money | null): number | null => (value === null ? null : parseApiMoney(value))
 
@@ -101,11 +102,17 @@ export function mapHistoryRow(raw: RawMovementRow): HistoryMovement {
     ...(raw.isBackorder ? { isBackorder: true } : {}),
     ...(raw.pendingItems?.length ? { pendingItems: raw.pendingItems } : {}),
     purchaseBalance: moneyOrNull(raw.purchase?.balance),
+    ...(raw.periodAmount !== undefined ? { periodAmount: parseApiMoney(raw.periodAmount) } : {}),
   }
 }
 
 export function mapMovementsPage(raw: RawPage<RawMovementRow>): MovementsPage {
-  return { items: raw.items.map(mapHistoryRow), page: raw.page, total: raw.total }
+  return {
+    items: raw.items.map(mapHistoryRow),
+    page: raw.page,
+    total: raw.total,
+    ...(raw.periodTotal !== undefined ? { periodTotal: parseApiMoney(raw.periodTotal) } : {}),
+  }
 }
 
 export function mapVoidedRow(raw: RawTrashRow): VoidedMovement {

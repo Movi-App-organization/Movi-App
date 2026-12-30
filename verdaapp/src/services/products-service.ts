@@ -17,7 +17,7 @@ export async function getProducts(filters: ProductFilters, page = 1): Promise<Pr
   const q = filters.q.trim()
   if (q) params.set('q', q)
   if (filters.categoryId) params.set('categoryId', filters.categoryId)
-  if (filters.stock === 'out') params.set('stock', filters.stock)
+  if (filters.stock === 'out' || filters.stock === 'low') params.set('stock', filters.stock)
   return mapProductsPage(await apiFetch<RawProductList>(`/products?${params.toString()}`))
 }
 

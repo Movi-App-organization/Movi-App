@@ -32,7 +32,10 @@ export function readFilters(params: URLSearchParams, isAdmin: boolean): Movement
   const to = params.get('hasta') ?? ''
   const validFrom = YMD.test(from) ? from : ''
   const validTo = YMD.test(to) ? to : ''
+  const money = !isAdmin ? null : params.get('collected') === '1' ? 'collected' : params.get('purchasePaid') === '1' ? 'purchasePaid' : null
   return {
+    ...(money ? { money } : {}),
+    ...(params.get('excludeExchange') === '1' ? { excludeExchange: true } : {}),
     q: params.get('q') ?? '',
     type: typeChips(isAdmin).some((c) => c.value === type) ? type : 'all',
     range: RANGE_VALUES.includes(range) ? range : '7d',
@@ -54,12 +57,20 @@ export function writeFilters(prev: URLSearchParams, f: MovementFilters): URLSear
   set('hasta', f.range === 'custom' ? f.to : null)
   set('usuario', f.userId)
   set('producto', f.productId)
+  set('collected', f.money === 'collected' ? '1' : null)
+  set('purchasePaid', f.money === 'purchasePaid' ? '1' : null)
+  set('excludeExchange', f.excludeExchange ? '1' : null)
   return p
 }
 
 /** Cuenta la búsqueda, el tipo, la fecha (distinta de "Últimos 7 días") y el usuario. */
 export function countActive(f: MovementFilters): number {
-  return (f.q.trim() ? 1 : 0) + (f.type !== 'all' ? 1 : 0) + (f.range !== '7d' ? 1 : 0) + (f.userId ? 1 : 0) + (f.productId ? 1 : 0)
+  return (f.q.trim() ? 1 : 0) + (f.type !== 'all' ? 1 : 0) + (f.range !== '7d' ? 1 : 0) + (f.userId ? 1 : 0) + (f.productId ? 1 : 0) + (f.money || f.excludeExchange ? 1 : 0)
+}
+
+/** Elegir un tipo de movimiento sale de la lista de Inicio; cambiar fechas o buscar, no. */
+export function applyFilterChange(f: MovementFilters, next: Partial<MovementFilters>): MovementFilters {
+  return { ...f, ...(next.type !== undefined ? { money: undefined, excludeExchange: undefined } : {}), ...next }
 }
 
 /** Aplica un cambio de fechas manteniendo Desde <= Hasta. */
