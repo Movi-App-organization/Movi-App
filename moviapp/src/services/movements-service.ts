@@ -10,7 +10,12 @@ export const MOVEMENTS_PAGE_SIZE = 30
 /** Filtros del historial → query de la API. "Pendientes" es solo de ventas activas; "Anulados" son solo
  *  los anulados; el resto incluye anulados (se ven con su estado). */
 function addFilters(query: URLSearchParams, params: MovementExportParams): URLSearchParams {
-  if (params.type === 'voided') {
+  if (params.money || params.excludeExchange) {
+    // Los totales de Inicio cuentan solo activos (el default de la API): no va status=all.
+    if (params.money) query.set(params.money, '1')
+    if (params.excludeExchange) query.set('excludeExchange', '1')
+    if (params.type !== 'all') query.set('type', params.type)
+  } else if (params.type === 'voided') {
     query.set('status', 'voided')
   } else if (params.type === 'pending' || params.type === 'purchase_unpaid') {
     query.set('type', params.type)

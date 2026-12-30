@@ -9,31 +9,23 @@ import { Button } from '../components/ui/Button'
 import { PlusButton } from '../components/ui/PlusButton'
 import { Reveal } from '../components/ui/Reveal'
 import { Skeleton } from '../components/ui/Skeleton'
+import { readProductFilters } from '../features/products/filters'
 import { ProductCard } from '../features/products/ProductCard'
 import { ProductsFilters } from '../features/products/ProductsFilters'
 import { ProductsHeader } from '../features/products/ProductsHeader'
 import { ProductsTable } from '../features/products/ProductsTable'
+import { ShortageSummary } from '../features/products/ShortageSummary'
 import { useCategories } from '../hooks/useCategories'
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll'
 import { useProducts } from '../hooks/useProducts'
 import { getErrorMessage } from '../lib/errorMessage'
 import type { ProductFilters } from '../types/products'
 
-function readFilters(params: URLSearchParams, isAdmin: boolean): ProductFilters {
-  const stock = params.get('stock')
-  return {
-    q: params.get('q') ?? '',
-    categoryId: params.get('categoria') || null,
-    // "agotado" era el nombre viejo del filtro: se sigue aceptando por si queda algún enlace.
-    stock: stock === 'out' || stock === 'agotado' ? 'out' : stock === 'inactive' && isAdmin ? 'inactive' : null,
-  }
-}
-
 export function ProductsPage() {
   const [params, setParams] = useSearchParams()
   const { session } = useAuth()
   const isAdmin = session?.role === ROLES.ADMIN
-  const filters = readFilters(params, isAdmin)
+  const filters = readProductFilters(params, isAdmin)
   const list = useProducts(filters)
   const { items, total, totals, isLoading, error, refetch } = list
   const cats = useCategories()
@@ -88,6 +80,10 @@ export function ProductsPage() {
                 showInactive={isAdmin}
               />
             </Reveal>
+          )}
+
+          {filters.stock === 'low' && list.shortageCount !== undefined && (
+            <ShortageSummary shortageCount={list.shortageCount} products={total} />
           )}
 
           <Reveal index={2}>

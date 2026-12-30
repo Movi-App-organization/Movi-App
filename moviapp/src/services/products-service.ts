@@ -16,7 +16,7 @@ function productFilterQuery(filters: ProductFilters): [string, string][] {
   const q = filters.q.trim()
   if (q) query.push(['q', q])
   if (filters.categoryId) query.push(['categoryId', filters.categoryId])
-  if (filters.stock === 'out') query.push(['stock', filters.stock])
+  if (filters.stock === 'out' || filters.stock === 'low') query.push(['stock', filters.stock])
   return query
 }
 

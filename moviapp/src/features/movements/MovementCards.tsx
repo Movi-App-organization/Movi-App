@@ -4,6 +4,7 @@ import { formatMoney } from '../../utils/format'
 import { formatTimeMendoza } from '../../utils/dateRange'
 import type { DayGroup } from '../../utils/dateRange'
 import { formatMovementAmount, getTypeMeta } from '../../utils/movements'
+import { PeriodAmount } from './PeriodAmount'
 import { getRowStatus } from './rowStatus'
 import { pendingItemsText } from '../../utils/sales'
 
@@ -32,7 +33,7 @@ function Card({ m }: { m: HistoryMovement }) {
         {m.pendingItems && !voided && <span className="text-[12.5px] text-warning-700 tabular-nums">{pendingItemsText(m.pendingItems)}</span>}
         {status.tone !== 'active' && <span className={`text-caption font-semibold ${STATUS_TEXT[status.tone]}`}>{status.label}</span>}
       </span>
-      <span className={`whitespace-nowrap text-body-sm font-bold tabular-nums ${strike}`}>{formatMovementAmount(m, formatMoney)}</span>
+      <span className={`whitespace-nowrap text-body-sm font-bold tabular-nums ${strike}`}>{m.periodAmount !== undefined ? <PeriodAmount value={m.periodAmount} /> : formatMovementAmount(m, formatMoney)}</span>
     </Link>
   )
 }

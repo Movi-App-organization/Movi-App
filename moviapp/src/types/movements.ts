@@ -15,6 +15,9 @@ export type MovementTypeFilter =
 
 export type DateRange = 'today' | '7d' | 'month' | 'custom'
 
+/** Listas de Inicio (solo admin): cobrado o pagado en el período, por fecha de cobro o de pago. */
+export type MoneyFilter = 'collected' | 'purchasePaid'
+
 /** Filtros tal como los edita el usuario (viven en la URL). `from`/`to` solo aplican con range = 'custom'. */
 export type MovementFilters = {
   q: string
@@ -27,6 +30,9 @@ export type MovementFilters = {
   userId: string | null
   /** null = todos los productos (URL: ?producto=<id>) */
   productId: string | null
+  money?: MoneyFilter
+  /** Sin las ventas de reemplazo de un cambio. */
+  excludeExchange?: boolean
 }
 
 /** Lo que recibe el service: fechas ya resueltas, inclusivas, en zona America/Argentina/Mendoza. */
@@ -38,6 +44,8 @@ export type MovementExportParams = {
   to: string | null
   userId: string | null
   productId: string | null
+  money?: MoneyFilter
+  excludeExchange?: boolean
 }
 
 export type SearchMovementsParams = MovementExportParams & {
@@ -55,6 +63,8 @@ export type HistoryMovement = RecentMovement & {
   pendingItems?: PendingItem[]
   /** Solo compras, y solo para el admin: lo que queda sin pagar. */
   purchaseBalance: number | null
+  /** Con `money`: lo cobrado o pagado de este movimiento dentro del período (con signo). */
+  periodAmount?: number
 }
 
 export type MovementsPage = {
@@ -62,6 +72,8 @@ export type MovementsPage = {
   page: number
   /** Total que cumple los filtros (para "Ver N movimientos"). */
   total: number
+  /** Con `money`: la suma de todo lo filtrado, no solo de la página. */
+  periodTotal?: number
 }
 
 export type MovementUser = { id: string; name: string }

@@ -12,6 +12,9 @@ const STOCK_CHIPS: { value: ProductFilters['stock']; label: string; dot?: string
   { value: 'out', label: 'Sin stock', dot: 'text-danger-700' },
 ]
 
+/** Solo aparece cuando se llegó con ese filtro (desde Inicio). */
+const LOW_CHIP: (typeof STOCK_CHIPS)[number] = { value: 'low', label: 'Falta stock', dot: 'text-warning-700' }
+
 /** Solo admin: los productos dados de baja. */
 const INACTIVE_CHIP: (typeof STOCK_CHIPS)[number] = { value: 'inactive', label: 'Inactivos', dot: 'text-text-muted' }
 
@@ -73,7 +76,7 @@ export function ProductsFilters({
       {/* Mobile: una sola fila con scroll horizontal (stock primero). Desktop: dos grupos. */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:contents md:overflow-visible md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div role="group" aria-label="Estado de stock" className="flex shrink-0 gap-2 md:order-3">
-          {(showInactive ? [...STOCK_CHIPS, INACTIVE_CHIP] : STOCK_CHIPS).map((c) => (
+          {[...STOCK_CHIPS, ...(filters.stock === 'low' ? [LOW_CHIP] : []), ...(showInactive ? [INACTIVE_CHIP] : [])].map((c) => (
             <Chip
               key={c.label}
               pressed={filters.stock === c.value}
