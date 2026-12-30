@@ -92,7 +92,7 @@ describe('GET /products', () => {
     assert.equal(out.body.total, 2);
     assert.deepEqual(out.body.totals, { products: 3, variants: 5, units: 24 });
     assert.ok(!out.body.items.some((i) => i.id === ok.id));
-    assertError(await get(business.admin, '/products?stock=low'), 400, 'VALIDATION_ERROR');
+    assertError(await get(business.admin, '/products?stock=nada'), 400, 'VALIDATION_ERROR');
   });
 
   it('una variante agotada y otra disponible: el producto tiene stock', async () => {

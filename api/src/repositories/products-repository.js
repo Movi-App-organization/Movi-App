@@ -1,3 +1,4 @@
+import { STOCK_SHORTAGE_CONDITION } from '../utils/stock-shortage.js';
 import { pool } from '../config/db.js';
 import { wordConditions } from '../utils/search.js';
 import { creationVoidedExists } from './movements-repository.js';
@@ -86,6 +87,8 @@ const PRODUCT_WORDS = {
 
 // Una fila por producto con sus agregados de variantes ACTIVAS (cantidad, unidades, rango de precios).
 // stock = 'out' deja los productos con al menos una variante activa en 0.
+// stock = 'low' deja los productos activos con alguna variante activa en falta (ver
+// STOCK_SHORTAGE_CONDITION) y devuelve `shortageCount`, las variantes en falta de todo lo filtrado.
 export async function search({ businessId, q, categoryId, active, stock, page, limit }, conn = pool) {
   const conditions = ['p.business_id = ?'];
   const params = [businessId];
@@ -108,21 +111,29 @@ export async function search({ businessId, q, categoryId, active, stock, page, l
     conditions.push(`NOT ${creationVoidedExists('p.business_id', 'p.id')}`);
   }
 
-  const having = stock === 'out' ? 'HAVING COALESCE(SUM(v.stock = 0), 0) > 0' : '';
+  const low = stock === 'low';
+  if (low) conditions.push('p.active = 1');
+  const stockCondition = low ? STOCK_SHORTAGE_CONDITION : stock === 'out' ? 'v.stock = 0' : null;
+  const having = stockCondition ? `HAVING COALESCE(SUM(${stockCondition}), 0) > 0` : '';
   const base = `
     SELECT p.id, p.category_id, c.name AS category_name, p.name, p.active,
            COUNT(v.id) AS variant_count,
            COALESCE(SUM(v.stock), 0) AS total_stock,
            COALESCE(SUM(v.stock = 0), 0) AS out_of_stock_count,
            MIN(v.price) AS min_price, MAX(v.price) AS max_price
+           ${low ? `, COALESCE(SUM(${STOCK_SHORTAGE_CONDITION}), 0) AS shortage_count` : ''}
     FROM products p
     JOIN categories c ON c.business_id = p.business_id AND c.id = p.category_id
     LEFT JOIN variants v ON v.business_id = p.business_id AND v.product_id = p.id AND v.active = 1
+    ${low ? 'LEFT JOIN business_settings bs ON bs.business_id = p.business_id' : ''}
     WHERE ${conditions.join(' AND ')}
     GROUP BY p.id, p.category_id, c.name, p.name, p.active
     ${having}`;
 
-  const [countRows] = await conn.query(`SELECT COUNT(*) AS total FROM (${base}) t`, params);
+  const [countRows] = await conn.query(
+    `SELECT COUNT(*) AS total ${low ? ', COALESCE(SUM(t.shortage_count), 0) AS shortage' : ''} FROM (${base}) t`,
+    params,
+  );
   const total = countRows[0].total;
 
   const offset = (page - 1) * limit;
@@ -134,6 +145,7 @@ export async function search({ businessId, q, categoryId, active, stock, page, l
 
   return {
     total,
+    ...(low ? { shortageCount: Number(countRows[0].shortage) } : {}),
     items: rows.map((row) => ({
       id: row.id,
       categoryId: row.category_id,

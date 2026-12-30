@@ -90,9 +90,23 @@ export function checkDateRange(data, ctx) {
   }
 }
 
+// Los filtros de las listas de Inicio se activan con "1". No van en la papelera.
+const flag = z.enum(['1']).optional();
+
 export const movementsQuerySchema = z
   .object({
     ...movementFiltersShape,
     status: z.enum(['active', 'voided', 'all']).default('active'),
+    // Ventas cobradas y devoluciones reintegradas en el período, por fecha de cobro (solo admin).
+    collected: flag,
+    // Compras pagadas en el período, por fecha de pago (solo admin).
+    purchasePaid: flag,
+    // Sin las ventas de reemplazo de un cambio, como salesTotal de Inicio.
+    excludeExchange: flag,
   })
-  .superRefine(checkDateRange);
+  .superRefine(checkDateRange)
+  .superRefine((data, ctx) => {
+    if (data.collected && data.purchasePaid) {
+      ctx.addIssue({ code: 'custom', path: ['purchasePaid'], message: 'No se puede combinar con collected' });
+    }
+  });

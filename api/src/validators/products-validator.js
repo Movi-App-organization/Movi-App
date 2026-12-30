@@ -195,7 +195,7 @@ export const productsQuerySchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((value) => (value === undefined ? undefined : value === 'true')),
-  stock: z.enum(['out']).optional(),
+  stock: z.enum(['out', 'low']).optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
 });

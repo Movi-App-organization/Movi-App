@@ -5,6 +5,68 @@ import { tokenize } from '../utils/search.js';
 const DETAILS_PRODUCT_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.productId')) AS UNSIGNED)";
 const DETAILS_EXCHANGE_SALE_ID = "CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.exchangeSaleId')) AS UNSIGNED)";
 
+// Condición SQL "`m` no es la venta de reemplazo de un cambio": las que lo son aparecen en
+// details.exchangeSaleId de alguna devolución (null en un reintegro). Lleva un parámetro: el negocio.
+export const NOT_EXCHANGE_SALE = `m.id NOT IN (
+  SELECT COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(r.details, '$.exchangeSaleId')) AS UNSIGNED), 0)
+  FROM movements r
+  WHERE r.business_id = ? AND r.type = 'return')`;
+
+// Reintegro de la devolución `m`, 0 si no tuvo.
+const REFUND_AMOUNT = "COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(m.details, '$.refundAmount')) AS DECIMAL(12,2)), 0)";
+
+// Pagos activos del movimiento `m` hechos en [fromUtc, toUtc) (sin límite si no vienen las fechas).
+function paymentsInPeriod(table, idColumn, fromUtc, toUtc) {
+  const conditions = [`x.business_id = m.business_id AND x.${idColumn} = m.id AND x.status = 'active'`];
+  const params = [];
+  if (fromUtc) {
+    conditions.push('x.created_at >= ?');
+    params.push(fromUtc);
+  }
+  if (toUtc) {
+    conditions.push('x.created_at < ?');
+    params.push(toUtc);
+  }
+  return { from: `FROM ${table} x WHERE ${conditions.join(' AND ')}`, params };
+}
+
+// Filtros de las listas de Inicio: las fechas son las del pago, no las del movimiento (salvo en las
+// devoluciones, que reintegran cuando se registran). Devuelve la condición y `amount`, lo que cada fila
+// aporta al total del período (con signo).
+function moneyFilter({ collected, purchasePaid, fromUtc, toUtc }) {
+  if (collected) {
+    const paid = paymentsInPeriod('sale_payments', 'sale_id', fromUtc, toUtc);
+    const dates = [];
+    const dateParams = [];
+    if (fromUtc) {
+      dates.push('AND m.created_at >= ?');
+      dateParams.push(fromUtc);
+    }
+    if (toUtc) {
+      dates.push('AND m.created_at < ?');
+      dateParams.push(toUtc);
+    }
+    return {
+      condition: `m.status = 'active' AND (
+        (m.type = 'sale' AND EXISTS (SELECT 1 ${paid.from}))
+        OR (m.type = 'return' AND ${REFUND_AMOUNT} > 0 ${dates.join(' ')}))`,
+      params: [...paid.params, ...dateParams],
+      amount: `CASE WHEN m.type = 'return' THEN -${REFUND_AMOUNT} ELSE (SELECT COALESCE(SUM(x.amount), 0) ${paid.from}) END`,
+      amountParams: paid.params,
+    };
+  }
+  if (purchasePaid) {
+    const paid = paymentsInPeriod('purchase_payments', 'purchase_id', fromUtc, toUtc);
+    return {
+      condition: `m.status = 'active' AND m.type = 'stock_in' AND EXISTS (SELECT 1 ${paid.from})`,
+      params: paid.params,
+      amount: `(SELECT COALESCE(SUM(x.amount), 0) ${paid.from})`,
+      amountParams: paid.params,
+    };
+  }
+  return null;
+}
+
 // Condición SQL "el alta de este producto está anulada", para filtrar listados de productos.
 export const creationVoidedExists = (businessIdExpr, productIdExpr) => `EXISTS (
   SELECT 1 FROM movements m
@@ -309,7 +371,7 @@ function queryConditions(q, conditions, params) {
 // Filtros del historial y de la papelera. `status`: active | voided | all.
 export async function search(
   businessId,
-  { type, status, fromUtc, toUtc, userId, variantId, productId, q, page, limit },
+  { type, status, fromUtc, toUtc, userId, variantId, productId, q, page, limit, collected, purchasePaid, excludeExchange },
   conn = pool,
 ) {
   const conditions = ['m.business_id = ?'];
@@ -335,13 +397,23 @@ export async function search(
     conditions.push('m.type = ?');
     params.push(type);
   }
-  if (fromUtc) {
-    conditions.push('m.created_at >= ?');
-    params.push(fromUtc);
+  const money = moneyFilter({ collected, purchasePaid, fromUtc, toUtc });
+  if (money) {
+    conditions.push(money.condition);
+    params.push(...money.params);
+  } else {
+    if (fromUtc) {
+      conditions.push('m.created_at >= ?');
+      params.push(fromUtc);
+    }
+    if (toUtc) {
+      conditions.push('m.created_at < ?');
+      params.push(toUtc);
+    }
   }
-  if (toUtc) {
-    conditions.push('m.created_at < ?');
-    params.push(toUtc);
+  if (excludeExchange) {
+    conditions.push(NOT_EXCHANGE_SALE);
+    params.push(businessId);
   }
   if (userId) {
     conditions.push('m.user_id = ?');
@@ -383,7 +455,13 @@ export async function search(
      LEFT JOIN purchases pu ON pu.business_id = m.business_id AND pu.movement_id = m.id
      WHERE ${conditions.join(' AND ')}`;
 
-  const [countRows] = await conn.query(`SELECT COUNT(*) AS total ${from}`, params);
+  // periodTotal es de todo lo filtrado, no solo de la página.
+  const [countRows] = await conn.query(
+    money
+      ? `SELECT COUNT(*) AS total, CAST(COALESCE(SUM(${money.amount}), 0) AS DECIMAL(20,2)) AS period_total ${from}`
+      : `SELECT COUNT(*) AS total ${from}`,
+    money ? [...money.amountParams, ...params] : params,
+  );
 
   const offset = (page - 1) * limit;
   const [rows] = await conn.query(
@@ -395,14 +473,16 @@ export async function search(
               WHERE pec.business_id = m.business_id AND pec.purchase_id = m.id) AS purchase_total,
             pu.paid_amount + (SELECT COALESCE(SUM(pec.paid_amount), 0) FROM purchase_extra_costs pec
               WHERE pec.business_id = m.business_id AND pec.purchase_id = m.id) AS purchase_paid
+            ${money ? `, CAST(${money.amount} AS DECIMAL(20,2)) AS period_amount` : ''}
      ${from}
      ORDER BY m.created_at DESC, m.id DESC
      LIMIT ? OFFSET ?`,
-    [...params, limit, offset],
+    [...(money?.amountParams ?? []), ...params, limit, offset],
   );
 
   return {
     total: countRows[0].total,
+    ...(money ? { periodTotal: countRows[0].period_total } : {}),
     rows: rows.map((row) => ({
       id: row.id,
       type: row.type,
@@ -424,6 +504,7 @@ export async function search(
         ? { supplierName: row.supplier_name, total: String(row.purchase_total), paidAmount: String(row.purchase_paid) }
         : null,
       ...(row.status === 'voided' ? { voided: mapVoided(row) } : {}),
+      ...(money ? { periodAmount: row.period_amount } : {}),
     })),
   };
 }

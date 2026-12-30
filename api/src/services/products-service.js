@@ -584,7 +584,7 @@ export async function update(businessId, userId, productId, body) {
 }
 
 export async function list(businessId, { q, categoryId, active, stock, page, limit }) {
-  const { total, items } = await productsRepository.search({
+  const { total, items, shortageCount } = await productsRepository.search({
     businessId,
     q,
     categoryId,
@@ -638,6 +638,7 @@ export async function list(businessId, { q, categoryId, active, stock, page, lim
     page,
     limit,
     total,
+    ...(shortageCount !== undefined ? { shortageCount } : {}),
     totals,
   };
 }

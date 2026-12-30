@@ -273,7 +273,7 @@ export async function search(businessId, filters, { stockDelta = false } = {}) {
   const { from, to, ...rest } = filters;
   const { fromUtc, toUtc } = resolveDateRange(from, to);
 
-  const { total, rows } = await movementsRepository.search(businessId, { ...rest, fromUtc, toUtc });
+  const { total, rows, periodTotal } = await movementsRepository.search(businessId, { ...rest, fromUtc, toUtc });
 
   const exchangeIds = rows.filter((row) => row.type === MOVEMENT_TYPES.RETURN && row.details?.exchangeSaleId)
     .map((row) => row.details.exchangeSaleId);
@@ -333,6 +333,7 @@ export async function search(businessId, filters, { stockDelta = false } = {}) {
           ? { supplierName: row.purchase.supplierName, ...purchaseDebt(row.purchase) }
           : null,
         ...(row.voided ? { voided: row.voided } : {}),
+        ...(row.periodAmount !== undefined ? { periodAmount: row.periodAmount } : {}),
         ...(row.type === MOVEMENT_TYPES.PRODUCT_EDIT ? { productActive: productActiveChange(row.details) } : {}),
       };
       if (stockDelta) {
@@ -346,6 +347,7 @@ export async function search(businessId, filters, { stockDelta = false } = {}) {
     page: filters.page,
     limit: filters.limit,
     total,
+    ...(periodTotal !== undefined ? { periodTotal } : {}),
   };
 }
 

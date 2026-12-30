@@ -1,4 +1,6 @@
 import { pool } from '../config/db.js';
+import { NOT_EXCHANGE_SALE } from './movements-repository.js';
+import { STOCK_SHORTAGE_CONDITION } from '../utils/stock-shortage.js';
 
 // Una venta está pendiente si es activa y no está pagada por completo o no se entregó (decisión 12).
 const PENDING_CONDITION = "m.type = 'sale' AND m.status = 'active' AND (s.payment_status <> 'paid' OR s.delivery_status <> 'delivered')";
@@ -106,24 +108,19 @@ export async function findLowStock(businessId, limit, conn = pool) {
   return findVariantsByStock('v.stock > 0 AND v.stock <= bs.low_stock_threshold', businessId, limit, conn);
 }
 
-// Falta de stock: en 0, o hasta el umbral. Sin configuración o con umbral 0 quedan solo las de 0.
+// Falta de stock (ver STOCK_SHORTAGE_CONDITION).
 export async function findStockShortage(businessId, limit, conn = pool) {
-  return findVariantsByStock('(v.stock = 0 OR v.stock <= bs.low_stock_threshold)', businessId, limit, conn);
+  return findVariantsByStock(STOCK_SHORTAGE_CONDITION, businessId, limit, conn);
 }
 
-// Ventas activas creadas en [fromUtc, toUtc), pendientes incluidas. No cuentan las ventas de reemplazo de
-// un cambio: son las que alguna devolución nombra en details.exchangeSaleId (null en un reintegro).
+// Ventas activas creadas en [fromUtc, toUtc), pendientes incluidas. Sin las de reemplazo de un cambio.
 export async function countSalesBetween(businessId, fromUtc, toUtc, conn = pool) {
   const [rows] = await conn.query(
     `SELECT COUNT(*) AS n
      FROM sales s JOIN movements m ON m.business_id = s.business_id AND m.id = s.movement_id
      WHERE s.business_id = ? AND m.type = 'sale' AND m.status = 'active'
        AND m.created_at >= ? AND m.created_at < ?
-       AND m.id NOT IN (
-         SELECT COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(r.details, '$.exchangeSaleId')) AS UNSIGNED), 0)
-         FROM movements r
-         WHERE r.business_id = ? AND r.type = 'return'
-       )`,
+       AND ${NOT_EXCHANGE_SALE}`,
     [businessId, fromUtc, toUtc, businessId],
   );
   return Number(rows[0].n);

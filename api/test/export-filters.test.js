@@ -174,7 +174,7 @@ describe('exportar: los filtros del listado', () => {
       for (const query of ['page=3&limit=1', 'limit=500', 'page=0']) {
         assert.deepEqual(await exportColumn(business.admin, `/products/export?${query}`, 'codigo'), all, query);
       }
-      for (const query of ['active=si', 'stock=low', 'categoryId=abc', 'q=']) {
+      for (const query of ['active=si', 'stock=nada', 'categoryId=abc', 'q=']) {
         const listed = await request(business.admin, 'GET', `/products?${query}`);
         const exported = await request(business.admin, 'GET', `/products/export?${query}`);
         assert.equal(listed.status, 400, query);
