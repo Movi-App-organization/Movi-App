@@ -4,7 +4,7 @@ import { parseApiMoney } from '../utils/money'
 /** Único lugar que conoce el formato de GET /dashboard y de la lista de compras con deuda. */
 
 export type RawDashboard = {
-  period: { salesTotal: string; collected?: string; costsPaid?: string }
+  period: { salesTotal: number; collected?: string; costsPaid?: string }
   current: {
     pendingCount: number
     pendingSales: {
@@ -35,7 +35,7 @@ export type RawUnpaidRow = {
 export function mapDashboard({ period, current }: RawDashboard): Dashboard {
   return {
     period: {
-      salesTotal: parseApiMoney(period.salesTotal),
+      salesTotal: period.salesTotal,
       ...(period.collected !== undefined ? { collected: parseApiMoney(period.collected) } : {}),
       ...(period.costsPaid !== undefined ? { costsPaid: parseApiMoney(period.costsPaid) } : {}),
     },

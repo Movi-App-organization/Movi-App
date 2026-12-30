@@ -13,7 +13,7 @@ vi.mock('../hooks/useDashboard', () => ({ useDashboard: vi.fn(), useUnpaidPurcha
 vi.mock('../hooks/useBusinessSettings', () => ({ useBusinessSettings: () => ({ data: { lowStockThreshold: 3, suggestedMarkup: 0 } }) }))
 
 const admin: Dashboard = {
-  period: { salesTotal: 32130, collected: 30000, costsPaid: 1000 },
+  period: { salesTotal: 17, collected: 30000, costsPaid: 1000 },
   current: {
     pendingCount: 12,
     pendingSales: [{ id: 9, ref: 'V-0009', customerName: 'Juana', paymentStatus: 'partial', deliveryStatus: 'pending', balance: 600, createdAt: '2026-03-10T16:00:00.000Z' }],
@@ -28,7 +28,7 @@ const admin: Dashboard = {
     },
   },
 }
-const seller: Dashboard = { period: { salesTotal: 100 }, current: { pendingCount: 0, pendingSales: [] } }
+const seller: Dashboard = { period: { salesTotal: 4 }, current: { pendingCount: 0, pendingSales: [] } }
 const empty: Dashboard = {
   period: { salesTotal: 0, collected: 0, costsPaid: 0 },
   current: { pendingCount: 0, pendingSales: [], purchaseDebt: { total: 0, count: 0 }, stockValue: 0, stockShortage: { total: 0, items: [] } },
@@ -68,7 +68,8 @@ describe('Inicio · admin', () => {
     expect(m).toContain('aria-label="Período"')
     expect(m).toContain('aria-live="polite"')
     expect(m).toContain('Últimos 7 días · del 23 al 29 de diciembre')
-    expect(m).toContain('$ 32.130')
+    expect(m).toMatch(/data-card="Ventas totales"(?:(?!<\/a>).)*>17</)
+    expect(m).not.toContain('$ 17')
     expect(m).toContain('Incluye las ventas pendientes')
     expect(has(m, '/movimientos?tipo=sale&fecha=custom&desde=2026-12-23&hasta=2026-12-29&excludeExchange=1')).toBe(true)
     expect(has(m, '/movimientos?tipo=pending&fecha=custom')).toBe(true)
@@ -160,7 +161,7 @@ describe('Inicio · estados', () => {
   it('cambiando de período: quedan los datos anteriores con indicador', () => {
     dashboard({ data: admin, period: 'today', isRefreshing: true })
     const m = render('/?periodo=month')
-    expect(m).toContain('$ 32.130')
+    expect(m).toContain('$ 30.000')
     expect(m).toContain('Actualizando…')
     // Los enlaces son del período de los datos que se ven.
     expect(has(m, '/movimientos?fecha=custom&desde=2026-12-29&hasta=2026-12-29&collected=1')).toBe(true)

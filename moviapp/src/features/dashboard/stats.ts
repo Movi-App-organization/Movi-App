@@ -7,9 +7,9 @@ type Links = ReturnType<typeof dashboardLinks>
 
 export function salesStats({ period, current }: Dashboard, links: Links, isAdmin: boolean): Stat[] {
   const pending: Stat = { label: 'Ventas pendientes', value: String(current.pendingCount), note: 'A hoy · sin finalizar', to: links.pending }
-  if (!isAdmin) return [{ label: 'Ventas de hoy', value: formatMoney(period.salesTotal), to: links.sales }, pending]
+  if (!isAdmin) return [{ label: 'Ventas de hoy', value: String(period.salesTotal), to: links.sales }, pending]
   return [
-    { label: 'Ventas totales', value: formatMoney(period.salesTotal), note: 'Incluye las ventas pendientes', to: links.sales },
+    { label: 'Ventas totales', value: String(period.salesTotal), note: 'Incluye las ventas pendientes', to: links.sales },
     pending,
     { label: 'Ingresos cobrados', value: formatMoney(period.collected!), to: links.collected },
   ]

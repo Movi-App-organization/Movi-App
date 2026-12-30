@@ -14,7 +14,7 @@ const pendingSale = {
 } as const
 
 const adminRaw: RawDashboard = {
-  period: { salesTotal: '32130.00', collected: '30000.00', costsPaid: '1000.00' },
+  period: { salesTotal: 17, collected: '30000.00', costsPaid: '1000.00' },
   current: {
     pendingCount: 12,
     pendingSales: [pendingSale],
@@ -23,7 +23,7 @@ const adminRaw: RawDashboard = {
     stockShortage: { total: 1, items: [{ variantId: 3, productId: 7, productName: 'Remera', label: 'S', stock: 0 }] },
   },
 }
-const sellerRaw: RawDashboard = { period: { salesTotal: '100.00' }, current: { pendingCount: 0, pendingSales: [] } }
+const sellerRaw: RawDashboard = { period: { salesTotal: 4 }, current: { pendingCount: 0, pendingSales: [] } }
 
 const stubFetch = (body: unknown) => {
   const f = vi.fn().mockImplementation(() => Promise.resolve(json(200, body)))
@@ -42,9 +42,9 @@ afterEach(() => {
 })
 
 describe('mapDashboard', () => {
-  it('admin: montos a pesos enteros', () => {
+  it('admin: salesTotal es cantidad de ventas; los montos, a pesos enteros', () => {
     const d = mapDashboard(adminRaw)
-    expect(d.period).toEqual({ salesTotal: 32130, collected: 30000, costsPaid: 1000 })
+    expect(d.period).toEqual({ salesTotal: 17, collected: 30000, costsPaid: 1000 })
     expect(d.current.pendingCount).toBe(12)
     expect(d.current.pendingSales[0]).toEqual({ ...pendingSale, balance: 600 })
     expect(d.current.purchaseDebt).toEqual({ total: 5000, count: 2 })
@@ -54,12 +54,12 @@ describe('mapDashboard', () => {
 
   it('vendedor: los campos de costos no existen (no se inventan ceros)', () => {
     const d = mapDashboard(sellerRaw)
-    expect(d.period).toEqual({ salesTotal: 100 })
+    expect(d.period).toEqual({ salesTotal: 4 })
     expect(d.current).toEqual({ pendingCount: 0, pendingSales: [] })
   })
 
   it('un monto con centavos falla en vez de redondear', () => {
-    expect(() => mapDashboard({ ...sellerRaw, period: { salesTotal: '100.50' } })).toThrow()
+    expect(() => mapDashboard({ ...sellerRaw, period: { salesTotal: 4, collected: '100.50' } })).toThrow()
   })
 })
 

@@ -55,6 +55,7 @@ export type StockShortageItem = {
 
 /** Los campos opcionales son costos: al vendedor la API no se los manda. */
 export type Dashboard = {
+  /** `salesTotal` es la CANTIDAD de ventas del período; los otros dos son pesos. */
   period: { salesTotal: number; collected?: number; costsPaid?: number }
   current: {
     pendingCount: number
