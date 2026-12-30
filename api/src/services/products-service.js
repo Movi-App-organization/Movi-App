@@ -615,6 +615,12 @@ export async function list(businessId, { q, categoryId, active, stock, page, lim
   }
 
   const totals = await productsRepository.totals(businessId);
+  // Con stock=low, además, cuáles son las variantes en falta de cada producto.
+  const shortage =
+    stock === 'low'
+      ? Map.groupBy(await variantsRepository.findShortageByProductIds(ids, businessId), (v) => v.productId)
+      : null;
+  const labels = shortage ? variantLabels(valueRows) : null;
 
   return {
     items: items.map((item) => {
@@ -633,6 +639,15 @@ export async function list(businessId, { q, categoryId, active, stock, page, lim
         maxPrice: item.maxPrice,
         attributes: summarizeAttributes(productVariants),
         variants: productVariants,
+        ...(shortage
+          ? {
+              shortageVariants: (shortage.get(item.id) ?? []).map((v) => ({
+                variantId: v.id,
+                label: labels.get(v.id) ?? '',
+                stock: v.stock,
+              })),
+            }
+          : {}),
       };
     }),
     page,

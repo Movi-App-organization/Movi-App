@@ -1,3 +1,4 @@
+import { STOCK_SHORTAGE_CONDITION } from '../utils/stock-shortage.js';
 import { pool } from '../config/db.js';
 import { AppError } from '../utils/AppError.js';
 import { exactValueScore, wordConditions } from '../utils/search.js';
@@ -12,6 +13,22 @@ function mapVariantRow(row) {
     stock: row.stock,
     active: Boolean(row.active),
   };
+}
+
+// Variantes activas en falta (misma regla que Inicio y el filtro stock=low), la de menor stock primero.
+export async function findShortageByProductIds(productIds, businessId, conn = pool) {
+  if (productIds.length === 0) return [];
+
+  const placeholders = productIds.map(() => '?').join(',');
+  const [rows] = await conn.query(
+    `SELECT v.id, v.product_id, v.stock FROM variants v
+     LEFT JOIN business_settings bs ON bs.business_id = v.business_id
+     WHERE v.business_id = ? AND v.product_id IN (${placeholders}) AND v.active = 1
+       AND ${STOCK_SHORTAGE_CONDITION}
+     ORDER BY v.stock ASC, v.id ASC`,
+    [businessId, ...productIds],
+  );
+  return rows.map((row) => ({ id: row.id, productId: row.product_id, stock: row.stock }));
 }
 
 export async function findByProductIds(productIds, businessId, conn = pool) {

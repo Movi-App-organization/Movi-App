@@ -79,7 +79,9 @@ desactiva con `active: false`).
   `stock=out`: productos con alguna variante activa en 0. `stock=low` (`admin` y `seller`): productos
   **activos** con alguna variante activa en falta (la regla de `stockShortage`, ver
   [Inicio](#inicio-dashboard)), y suma `shortageCount`. Ojo: `total` cuenta **productos** y
-  `shortageCount` cuenta **variantes** de todo lo filtrado, no solo de la página.
+  `shortageCount` cuenta **variantes** de todo lo filtrado, no solo de la página. Cada producto trae
+  además `shortageVariants: [{ variantId, label, stock }]`, solo las variantes en falta, la de menor
+  stock primero; sumadas entre todas las páginas dan `shortageCount`.
 - `GET /api/v1/products/:id` → producto + categoría + variantes con sus valores
 - `GET /api/v1/variants?q=` y `GET /api/v1/variants/by-code/:code` → variantes; para el `admin`
   incluyen `purchaseCost`: el costo de la última compra activa sin adicionales (si nunca se compró,
@@ -274,7 +276,9 @@ Se activan con `=1`; cualquier otro valor responde `400 VALIDATION_ERROR`. `from
   reintegro es negativo) y la respuesta `periodTotal`, de **todo** lo filtrado y no solo de la página.
   Solo devuelven activos (`status=voided` viene vacío). Cada fila conserva la fecha del movimiento.
 - `type`, `userId`, `q`, etc. se pueden combinar, pero achican `periodTotal`.
-- La exportación CSV respeta los filtros, sin columna `periodAmount`. La papelera no los usa.
+- La exportación CSV respeta los filtros. Con `collected` o `purchasePaid` agrega al final la columna
+  `importe_periodo` (el `periodAmount`), solo en la primera fila de cada movimiento, para que la suma
+  de la columna sea `periodTotal`. La papelera no los usa.
 
 Para que el número de cada bloque coincida (mismas fechas que el período):
 

@@ -183,12 +183,17 @@ export async function movements(businessId, filters) {
   const values = await variantsRepository.findValuesByVariantIds([...new Set(lines.map((l) => l.variantId))], businessId);
   const labels = productsService.variantLabels(values);
 
+  // Con collected o purchasePaid se agrega lo cobrado o pagado en el período. Va solo en la primera fila
+  // de cada movimiento: así la suma de la columna es periodTotal.
+  const withPeriod = Boolean(filters.collected || filters.purchasePaid);
+  const periodCell = (movement, index) => (withPeriod ? [index === 0 ? amount(movement.periodAmount) : ''] : []);
+
   const rows = items.flatMap((movement) => {
     const own = byMovement.get(movement.id);
-    if (!own) return [[...movementColumns(movement), movement.detail, '', '', '', '', '', '', '']];
+    if (!own) return [[...movementColumns(movement), movement.detail, '', '', '', '', '', '', '', ...periodCell(movement, 0)]];
 
     const isSale = movement.type === MOVEMENT_TYPES.SALE;
-    return own.map((line) => [
+    return own.map((line, index) => [
       ...movementColumns(movement, line.resolution),
       line.productName,
       labels.get(line.variantId),
@@ -198,8 +203,9 @@ export async function movements(businessId, filters) {
       amount(line.discount),
       isSale ? yesNo(line.isBackorder) : '',
       isSale ? yesNo(line.isDelivered) : '',
+      ...periodCell(movement, index),
     ]);
   });
 
-  return file('movimientos', MOVEMENT_HEADERS, rows);
+  return file('movimientos', withPeriod ? [...MOVEMENT_HEADERS, 'importe_periodo'] : MOVEMENT_HEADERS, rows);
 }

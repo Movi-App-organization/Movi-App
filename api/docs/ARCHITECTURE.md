@@ -349,7 +349,8 @@ Todos los cálculos se hacen en la API; el front solo muestra. Contrato y reglas
   fila y `periodTotal` de todo lo filtrado. `collected` incluye las devoluciones con reintegro, porque
   `collected` de Inicio es neto. `excludeExchange=1` saca las ventas de reemplazo.
 - **`GET /products?stock=low`**: productos activos con alguna variante en falta. `total` cuenta
-  productos; `shortageCount`, variantes (es lo que coincide con `stockShortage.total`).
+  productos; `shortageCount`, variantes (es lo que coincide con `stockShortage.total`). Cada producto
+  trae `shortageVariants`, con la misma regla (`utils/stock-shortage.js`).
 
 ## Ventas
 
