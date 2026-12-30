@@ -3,6 +3,7 @@ import { Badge, StockBadge } from '../../components/ui/Badge'
 import type { ProductListItem } from '../../types/products'
 import { formatPriceFrom } from '../../utils/format'
 import { AttributeChip } from './ProductsTable'
+import { ShortageVariants } from './ShortageVariants'
 
 /** Tarjeta mobile (< md). */
 export function ProductCard({ product: p }: { product: ProductListItem }) {
@@ -31,8 +32,15 @@ export function ProductCard({ product: p }: { product: ProductListItem }) {
             {p.outOfStockCount} sin stock
           </Badge>
         )}
-        <StockBadge status={p.stockStatus}>{p.stockStatus === 'out' ? 'Agotado' : `${p.totalStock} u.`}</StockBadge>
+        {!(p.shortageVariants && p.stockStatus === 'ok') && (
+          <StockBadge status={p.stockStatus}>{p.stockStatus === 'out' ? 'Agotado' : `${p.totalStock} u.`}</StockBadge>
+        )}
       </div>
+      {p.shortageVariants && (
+        <div className="border-t border-ink-100 pt-2.5">
+          <ShortageVariants variants={p.shortageVariants} />
+        </div>
+      )}
     </Link>
   )
 }

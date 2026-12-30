@@ -27,7 +27,11 @@ export type ProductListItem = {
   stockStatus: StockStatus
   /** Variantes activas en 0. */
   outOfStockCount: number
+  /** Solo con stock=low: las variantes en falta, la de menor stock primero. */
+  shortageVariants?: ShortageVariant[]
 }
+
+export type ShortageVariant = { variantId: number; label: string; stock: number }
 
 export type ProductTotals = { products: number; variants: number; units: number }
 

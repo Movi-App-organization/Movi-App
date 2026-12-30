@@ -1,8 +1,10 @@
 import { ChevronRight } from 'lucide-react'
+import { Fragment } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Badge, StockBadge } from '../../components/ui/Badge'
 import type { ProductListItem } from '../../types/products'
 import { formatPriceFrom } from '../../utils/format'
+import { ShortageVariants } from './ShortageVariants'
 
 const th = 'bg-ink-50 px-4 py-3 text-left text-caption font-semibold uppercase tracking-[0.04em] text-text-muted whitespace-nowrap'
 
@@ -36,10 +38,10 @@ export function ProductsTable({ items }: { items: ProductListItem[] }) {
         </thead>
         <tbody>
           {items.map((p) => (
+            <Fragment key={p.id}>
             <tr
-              key={p.id}
               onClick={() => navigate(`/productos/${p.id}`)}
-              className="group cursor-pointer border-b border-ink-100 transition-colors duration-fast hover:bg-ink-50"
+              className={`group cursor-pointer transition-colors duration-fast hover:bg-ink-50 ${p.shortageVariants ? '' : 'border-b border-ink-100'}`}
             >
               <td className="px-4 py-3.5">
                 <Link to={`/productos/${p.id}`} className="block" onClick={(e) => e.stopPropagation()}>
@@ -64,7 +66,7 @@ export function ProductsTable({ items }: { items: ProductListItem[] }) {
                     {p.outOfStockCount} sin stock
                   </Badge>
                 ) : (
-                  <StockBadge status={p.stockStatus} />
+                  !(p.shortageVariants && p.stockStatus === 'ok') && <StockBadge status={p.stockStatus} />
                 )}
               </td>
               <td className="px-4 py-3.5">
@@ -78,6 +80,16 @@ export function ProductsTable({ items }: { items: ProductListItem[] }) {
                 </Link>
               </td>
             </tr>
+            {p.shortageVariants && (
+              <tr className="border-b border-ink-100">
+                <td colSpan={7} className="px-4 pb-3.5">
+                  <div className="max-w-[420px]">
+                    <ShortageVariants variants={p.shortageVariants} />
+                  </div>
+                </td>
+              </tr>
+            )}
+            </Fragment>
           ))}
         </tbody>
       </table>
