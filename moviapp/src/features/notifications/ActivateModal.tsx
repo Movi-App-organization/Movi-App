@@ -6,6 +6,7 @@ import { SuccessMark } from '../products/form/SuccessMark'
 import { NotificationItems } from './NotificationItems'
 
 const ITEMS = [
+  { title: 'Cada venta', detail: 'Apenas se registra una venta, con el total.' },
   { title: 'Ventas de hoy', detail: 'Un resumen a las 21:00.' },
   { title: 'Deudas', detail: 'Lo que te deben y lo que debés, a las 09:00.' },
   { title: 'Stock bajo', detail: 'Apenas un talle o color llega al umbral.' },
