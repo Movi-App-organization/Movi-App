@@ -34,3 +34,18 @@ export async function findAdminSubscriptions(businessId, conn = pool) {
   );
   return rows;
 }
+
+// Umbral de cada variante activa de un producto activo. Sin configuración, 0.
+export async function findStockThresholds(businessId, variantIds, conn = pool) {
+  const [rows] = await conn.query(
+    `SELECT v.id, COALESCE(bs.low_stock_threshold, 0) AS threshold
+     FROM variants v
+     JOIN products p ON p.business_id = v.business_id AND p.id = v.product_id
+     LEFT JOIN business_settings bs ON bs.business_id = v.business_id
+     WHERE v.business_id = ? AND v.active = 1 AND p.active = 1 AND v.id IN (?)
+     ORDER BY v.id`,
+    [businessId, variantIds],
+  );
+  // MariaDB devuelve el COALESCE como texto ('0').
+  return rows.map(({ id, threshold }) => ({ id, threshold: Number(threshold) }));
+}
