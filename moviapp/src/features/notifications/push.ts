@@ -84,19 +84,27 @@ async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 /** Si el DELETE falla no se avisa: el navegador ya no recibe y la API borra la fila al fallar el envío. */
-export async function disablePush(timeoutMs?: number): Promise<void> {
+export async function disablePush(): Promise<void> {
   const subscription = await currentSubscription()
   if (!subscription) return
   await subscription.unsubscribe()
-  await deletePushSubscription(subscription.endpoint, timeoutMs).catch(() => {})
+  await deletePushSubscription(subscription.endpoint).catch(() => {})
 }
 
 const LOGOUT_TIMEOUT_MS = 4_000
 
-/** Para cerrar sesión: nunca falla ni demora el cierre más que el tiempo del pedido. */
+/**
+ * Para cerrar sesión: DELETE y unsubscribe se intentan los dos aunque uno falle. Nunca rechaza ni
+ * demora el cierre más que el tiempo del pedido.
+ */
 export async function disablePushOnLogout(): Promise<void> {
   try {
-    await disablePush(LOGOUT_TIMEOUT_MS)
+    const subscription = await currentSubscription()
+    if (!subscription) return
+    await Promise.allSettled([
+      deletePushSubscription(subscription.endpoint, LOGOUT_TIMEOUT_MS),
+      subscription.unsubscribe(),
+    ])
   } catch {
     // Cerrar sesión no puede depender de esto.
   }

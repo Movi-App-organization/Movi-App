@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { envResult } from '../config/env'
+import { disablePushOnLogout } from '../features/notifications/push'
 import { ApiError, apiFetch, setUnauthorizedHandler } from '../lib/api'
 import { queryClient } from '../lib/queryClient'
 import { forgetUser, rememberUser } from './drafts'
@@ -23,7 +24,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   /** Cierre manual: además se borran los borradores y el recuerdo del último usuario. */
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    // Primero, mientras todavía hay token: este dispositivo deja de recibir avisos.
+    await disablePushOnLogout()
     tokenStore.clear()
     queryClient.clear()
     forgetUser()

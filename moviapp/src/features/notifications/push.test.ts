@@ -107,6 +107,24 @@ describe('desactivar', () => {
     await expect(disablePushOnLogout()).resolves.toBeUndefined()
   })
 
+  it('al cerrar sesión manda el DELETE y además desuscribe el navegador', async () => {
+    const { subscription } = fakeBrowser({ subscribed: true })
+    const f = vi.fn().mockResolvedValue(noContent())
+    vi.stubGlobal('fetch', f)
+    await disablePushOnLogout()
+    expect(calls(f)).toEqual([['DELETE', '/api/v1/push/subscribe', { endpoint: ENDPOINT }]])
+    expect(subscription.unsubscribe).toHaveBeenCalled()
+  })
+
+  it('al cerrar sesión, si no puede desuscribir, igual manda el DELETE', async () => {
+    const { subscription } = fakeBrowser({ subscribed: true })
+    subscription.unsubscribe.mockRejectedValue(new Error('x'))
+    const f = vi.fn().mockResolvedValue(noContent())
+    vi.stubGlobal('fetch', f)
+    await expect(disablePushOnLogout()).resolves.toBeUndefined()
+    expect(calls(f)).toEqual([['DELETE', '/api/v1/push/subscribe', { endpoint: ENDPOINT }]])
+  })
+
   it('al cerrar sesión sigue aunque falle el navegador', async () => {
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: () => Promise.reject(new Error('x')) } })
     vi.stubGlobal('PushManager', class {})
