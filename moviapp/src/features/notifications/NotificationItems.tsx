@@ -1,10 +1,10 @@
-import { Banknote, ChartLine, Package } from 'lucide-react'
+import { Banknote, ChartLine, Package, ShoppingBag } from 'lucide-react'
 
 export type NotificationItem = { title: string; detail: string }
 
-const ICONS = [ChartLine, Banknote, Package]
+const ICONS = [ShoppingBag, ChartLine, Banknote, Package]
 
-/** Los tres avisos, en el orden ventas, deudas y stock. */
+/** Los cuatro avisos, en el orden cada venta, ventas del día, deudas y stock. */
 export function NotificationItems({ items }: { items: NotificationItem[] }) {
   return (
     <ul className="flex flex-col gap-3">
