@@ -10,6 +10,7 @@ import * as returnsRepository from '../repositories/returns-repository.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
 import * as movementsService from './movements-service.js';
 import * as stockService from './stock-service.js';
+import { trackSale } from './sale-notifier.js';
 
 export const saleNumber = (id) => movementRef(MOVEMENT_TYPES.SALE, id);
 export const returnNumber = (id) => movementRef(MOVEMENT_TYPES.RETURN, id);
@@ -177,7 +178,11 @@ export async function hydrateSale(businessId, id, conn = pool) {
 }
 
 export async function create(businessId, userId, body) {
-  return withTransaction((conn) => createSaleWithConn(conn, businessId, userId, body));
+  return withTransaction(async (conn) => {
+    const sale = await createSaleWithConn(conn, businessId, userId, body);
+    trackSale(conn, businessId, sale, { isNew: true });
+    return sale;
+  });
 }
 
 // Crea la venta dentro de una transacción ya abierta (`conn`). `discountFromSubtotal(subtotalCents)`
@@ -349,6 +354,8 @@ export async function deliver(businessId, userId, id, { itemIds } = {}) {
       items.map((item) => ({ isDelivered: item.isDelivered || chosen.has(item.id) })),
     );
     await salesRepository.updateDelivery(id, businessId, { status, userId }, conn);
-    return hydrateSale(businessId, id, conn);
+    const updated = await hydrateSale(businessId, id, conn);
+    trackSale(conn, businessId, updated);
+    return updated;
   });
 }

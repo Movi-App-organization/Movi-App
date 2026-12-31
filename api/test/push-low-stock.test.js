@@ -20,10 +20,13 @@ async function setup(threshold) {
   return { business, product, s: product.variants[0].id, m: product.variants[1].id };
 }
 
-// Lo enviado desde la última lectura.
+// Lo enviado desde la última lectura, sin los avisos de venta (se prueban en push-sale.test.js).
 async function received() {
   await afterCommitSettled();
-  return sent.splice(0).map(({ title, body }) => ({ title, body }));
+  return sent
+    .splice(0)
+    .filter(({ title }) => !/: (nueva venta|venta finalizada)$/.test(title))
+    .map(({ title, body }) => ({ title, body }));
 }
 
 const low = (business, body) => ({ title: `${business.slug}: stock bajo`, body });
