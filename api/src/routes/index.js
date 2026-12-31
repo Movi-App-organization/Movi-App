@@ -13,6 +13,7 @@ import purchasesRoutes from './purchases-routes.js';
 import dashboardRoutes from './dashboard-routes.js';
 import usersRoutes from './users-routes.js';
 import businessSettingsRoutes from './business-settings-routes.js';
+import pushRoutes from './push-routes.js';
 
 const router = Router();
 
@@ -31,5 +32,6 @@ router.use('/returns', returnsRoutes);
 router.use('/purchases', purchasesRoutes);
 router.use('/users', usersRoutes);
 router.use('/dashboard', dashboardRoutes);
+router.use('/push', pushRoutes);
 
 export default router;
