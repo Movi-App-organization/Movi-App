@@ -1,4 +1,5 @@
 import { inputClass } from '../../components/ui/fieldStyles'
+import { Switch } from '../../components/ui/Switch'
 import { formatMoney } from '../../utils/format'
 import { suggestedPrice } from '../../utils/suggested-price'
 import { cleanDigits, toggleThreshold, typeThreshold } from './settingsForm'
@@ -62,20 +63,14 @@ export function SettingsFields({ form, readOnly, onChange }: {
           <p id="low-stock-label" className="text-[15px] font-semibold text-text md:col-start-1 md:row-start-1">
             Umbral de stock bajo
           </p>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={form.thresholdOn}
+          <Switch
+            checked={form.thresholdOn}
+            label={form.thresholdOn ? 'Activado' : 'Desactivado'}
             aria-labelledby="low-stock-label"
             disabled={readOnly}
             onClick={() => onChange(toggleThreshold(form))}
-            className="flex h-11 items-center gap-2.5 text-[13.5px] font-semibold text-ink-700 md:col-start-2 md:row-span-2"
-          >
-            <span className={`relative h-[26px] w-11 rounded-pill transition-colors duration-fast ${form.thresholdOn ? 'bg-success-700' : 'bg-text-muted'}`}>
-              <span className={`absolute left-[3px] top-[3px] h-5 w-5 rounded-pill bg-white shadow-sh-1 transition-transform duration-base ${form.thresholdOn ? 'translate-x-[18px]' : ''}`} />
-            </span>
-            <span className="min-w-[84px] text-left">{form.thresholdOn ? 'Activado' : 'Desactivado'}</span>
-          </button>
+            className="md:col-start-2 md:row-span-2"
+          />
           <p className={`${help} col-span-2 !mt-0 max-w-[520px] md:col-span-1 md:col-start-1 md:row-start-2`}>
             Si un talle o color baja a esta cantidad o menos, aparece en la lista de stock bajo de Inicio. Cada uno se
             controla por separado.
