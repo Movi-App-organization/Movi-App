@@ -389,6 +389,38 @@ CREATE TABLE business_settings (
     CONSTRAINT chk_bs_markup CHECK (suggested_markup <= 999)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 18. push_subscriptions. Una por navegador y negocio; endpoint_hash = SHA-256 del endpoint.
+
+CREATE TABLE push_subscriptions (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    business_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    endpoint TEXT NOT NULL,
+    endpoint_hash CHAR(64) NOT NULL,
+    p256dh VARCHAR(255) NOT NULL,
+    auth VARCHAR(255) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_push_biz_endpoint (business_id, endpoint_hash),
+    KEY idx_push_business (business_id),
+    CONSTRAINT fk_push_member FOREIGN KEY (user_id, business_id)
+        REFERENCES user_businesses (user_id, business_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 19. push_log. Un resumen diario por negocio, tipo y dia.
+
+CREATE TABLE push_log (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    business_id INT UNSIGNED NOT NULL,
+    kind ENUM('daily_sales', 'daily_debts') NOT NULL,
+    log_date DATE NOT NULL,
+    sent_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_push_log_day (business_id, kind, log_date),
+    CONSTRAINT fk_push_log_business FOREIGN KEY (business_id) REFERENCES businesses (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Validaciones a cargo de la API (la base no puede garantizarlas):
 -- * El business_id siempre sale del JWT, nunca del body ni de la URL.
 -- * El usuario que opera debe tener acceso al negocio (user_businesses) y estar activo.

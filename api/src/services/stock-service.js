@@ -3,6 +3,7 @@ import { AppError } from '../utils/AppError.js';
 import * as variantsRepository from '../repositories/variants-repository.js';
 import * as productsRepository from '../repositories/products-repository.js';
 import * as salesRepository from '../repositories/sales-repository.js';
+import { trackStockChange } from './low-stock-notifier.js';
 import { MOVEMENT_TYPES } from '../constants/enums.js';
 import { movementRef } from '../utils/refs.js';
 
@@ -77,6 +78,7 @@ export async function increase(conn, businessId, items) {
     ]);
     stockByVariant.set(item.variantId, after);
     results.push({ variantId: item.variantId, before, after });
+    trackStockChange(conn, businessId, item.variantId, before, after);
   }
 
   return results;
@@ -111,6 +113,7 @@ export async function decrease(conn, businessId, items, { reserved = new Map() }
     await conn.query('UPDATE variants SET stock = ? WHERE id = ? AND business_id = ?', [after, variantId, businessId]);
     stockByVariant.set(variantId, after);
     changes.push({ variantId, before, after });
+    trackStockChange(conn, businessId, variantId, before, after);
   }
   return changes;
 }
@@ -141,12 +144,13 @@ export async function planDeltas(conn, businessId, deltas) {
 export async function applyPlanned(conn, businessId, planned) {
   assertTxConn(conn);
 
-  for (const { variantId, after } of planned) {
+  for (const { variantId, before, after } of planned) {
     await conn.query('UPDATE variants SET stock = ? WHERE id = ? AND business_id = ?', [
       after,
       variantId,
       businessId,
     ]);
+    trackStockChange(conn, businessId, variantId, before, after);
   }
 }
 

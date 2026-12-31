@@ -113,7 +113,7 @@ export async function request(user, method, path, body) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: response.status === 204 ? null : await response.json() };
 }
 
 // Respuesta sin interpretar (para los CSV): cabeceras y texto tal cual, con el BOM.

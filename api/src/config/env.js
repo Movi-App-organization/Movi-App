@@ -10,6 +10,12 @@ if (existsSync(envPath)) {
   dotenv.config({ path: envPath });
 }
 
+// Vacía cuenta como no cargada.
+const optionalText = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().trim().optional(),
+);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
@@ -26,6 +32,9 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
   JWT_EXPIRES_IN: z.string().default('8h'),
   CORS_ORIGINS: z.string().min(1, 'CORS_ORIGINS es obligatorio'),
+  VAPID_PUBLIC_KEY: optionalText,
+  VAPID_PRIVATE_KEY: optionalText,
+  VAPID_SUBJECT: optionalText,
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -53,4 +62,7 @@ export const env = Object.freeze({
   JWT_SECRET: data.JWT_SECRET,
   JWT_EXPIRES_IN: data.JWT_EXPIRES_IN,
   CORS_ORIGINS: data.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),
+  VAPID_PUBLIC_KEY: data.VAPID_PUBLIC_KEY,
+  VAPID_PRIVATE_KEY: data.VAPID_PRIVATE_KEY,
+  VAPID_SUBJECT: data.VAPID_SUBJECT,
 });

@@ -52,9 +52,39 @@ const LOCK_TIMEOUT_SECONDS = 5;
 const isDeadlock = (error) => error?.errno === 1213;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Estado propio de cada transacción en curso, para lo que tiene que correr solo si se confirma.
+const transactionStates = new WeakMap(); // conn -> Map(key -> { state, run })
+const afterCommitTasks = new Set();
+
+// Devuelve el estado de `key` en la transacción de `conn` (lo crea con `create` la primera vez).
+// Si la transacción hace commit, se llama `run(state)` sin esperarla. Si no, se descarta.
+// Fuera de withTransaction devuelve null.
+export function transactionState(conn, key, create, run) {
+  const hooks = transactionStates.get(conn);
+  if (!hooks) return null;
+  if (!hooks.has(key)) hooks.set(key, { state: create(), run });
+  return hooks.get(key).state;
+}
+
+function runAfterCommit(hooks) {
+  for (const { state, run } of hooks.values()) {
+    const task = Promise.resolve()
+      .then(() => run(state))
+      .catch((error) => console.error('Falló una tarea posterior al commit:', error.message))
+      .finally(() => afterCommitTasks.delete(task));
+    afterCommitTasks.add(task);
+  }
+}
+
+export async function afterCommitSettled() {
+  await Promise.all(afterCommitTasks);
+}
+
 async function runTransaction(fn, readCommitted, lock) {
   const conn = await pool.getConnection();
+  const hooks = new Map();
   let locked = false;
+  let committed = false;
   try {
     // Antes del SET TRANSACTION: si no, este SELECT se llevaría el aislamiento pedido.
     if (lock) {
@@ -65,8 +95,10 @@ async function runTransaction(fn, readCommitted, lock) {
     // Sin SESSION, vale solo para la transacción que empieza a continuación.
     if (readCommitted) await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await conn.beginTransaction();
+    transactionStates.set(conn, hooks);
     const result = await fn(conn);
     await conn.commit();
+    committed = true;
     return result;
   } catch (error) {
     try {
@@ -76,7 +108,9 @@ async function runTransaction(fn, readCommitted, lock) {
     }
     throw error;
   } finally {
+    transactionStates.delete(conn);
     await releaseConnection(conn, locked ? lock : null);
+    if (committed) runAfterCommit(hooks);
   }
 }
 
@@ -115,5 +149,6 @@ export async function withTransaction(fn, { readCommitted = true, lock } = {}) {
 }
 
 export async function closePool() {
+  await afterCommitSettled();
   await pool.end();
 }

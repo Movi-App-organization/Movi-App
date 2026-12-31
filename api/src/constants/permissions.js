@@ -45,3 +45,6 @@ export const EXPORT_ROLES = Object.freeze([ROLES.ADMIN]);
 
 // Importar productos crea catálogo y stock: solo el admin.
 export const IMPORT_ROLES = Object.freeze([ROLES.ADMIN]);
+
+// Notificaciones push: solo admin.
+export const PUSH_ROLES = Object.freeze([ROLES.ADMIN]);

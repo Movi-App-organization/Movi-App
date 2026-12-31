@@ -1,6 +1,7 @@
 import { env } from './config/env.js';
 import app from './app.js';
 import { ping, closePool } from './config/db.js';
+import { startJobs } from './jobs/index.js';
 
 const server = app.listen(env.PORT, async () => {
   console.log(`Servidor escuchando en el puerto ${env.PORT} (${env.NODE_ENV})`);
@@ -13,8 +14,11 @@ const server = app.listen(env.PORT, async () => {
   }
 });
 
+const stopJobs = startJobs();
+
 async function shutdown() {
   console.log('Cerrando servidor...');
+  stopJobs();
   server.close(async () => {
     await closePool();
     process.exit(0);
