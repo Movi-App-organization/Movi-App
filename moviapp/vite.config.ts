@@ -41,6 +41,8 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           // Precachea el shell de la app. La API nunca se cachea: siempre va a la red.
+          // Avisos push (public/push-sw.js) dentro del mismo service worker.
+          importScripts: ['push-sw.js'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {

@@ -9,7 +9,7 @@ export type AuthContextValue = {
   session: Session | null
   login: (email: string, password: string) => Promise<void>
   /** Cierre manual: borra la sesión, el caché y los borradores. */
-  logout: () => void
+  logout: () => Promise<void>
   /** Vuelve a verificar la sesión después de un error de red o del servidor. */
   retry: () => void
 }

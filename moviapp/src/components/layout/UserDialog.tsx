@@ -49,7 +49,7 @@ export function UserDialog({
         {header}
         <button
           type="button"
-          onClick={logout}
+          onClick={() => void logout()}
           className="mt-1 flex min-h-14 items-center gap-3.5 px-1 text-left text-body font-semibold text-danger-700"
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-danger-50">
@@ -66,7 +66,7 @@ export function UserDialog({
       {header}
       <button
         type="button"
-        onClick={logout}
+        onClick={() => void logout()}
         className="flex h-11 items-center justify-center gap-2 rounded-control border border-danger-200 bg-danger-50 text-body-sm font-semibold text-danger-700 transition-colors hover:bg-danger-100"
       >
         <LogOut className="h-[18px] w-[18px]" aria-hidden />

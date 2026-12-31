@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Skeleton } from '../components/ui/Skeleton'
+import { NotificationsSection } from '../features/notifications/NotificationsSection'
 import { SettingsFields } from '../features/settings/SettingsFields'
 import { toForm, toSettings } from '../features/settings/settingsForm'
 import { useBusinessSettings, useSaveBusinessSettings } from '../hooks/useBusinessSettings'
@@ -33,6 +34,7 @@ function SettingsFormView({ initial }: { initial: BusinessSettings }) {
             save.reset()
           }}
         />
+        <NotificationsSection />
       </div>
       <footer className="sticky bottom-0 flex flex-col gap-2.5 border-t border-border bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1.75rem)] pt-3 text-center md:static md:flex-row md:items-center md:justify-end md:gap-4 md:border-0 md:bg-transparent md:p-0">
         {save.isError && (
