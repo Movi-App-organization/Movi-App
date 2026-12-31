@@ -5,6 +5,7 @@ import { withTransaction } from '../config/db.js';
 import * as paymentsRepository from '../repositories/payments-repository.js';
 import * as salesRepository from '../repositories/sales-repository.js';
 import * as salesService from './sales-service.js';
+import { trackSale } from './sale-notifier.js';
 
 // Orden de bloqueo: venta/movimiento -> cobros. La venta ya tiene que estar bloqueada.
 export async function recalculate(businessId, sale, conn) {
@@ -36,7 +37,9 @@ export async function create(businessId, userId, saleId, { method, amount }) {
     await paymentsRepository.create({ businessId, saleId, amount: fromCents(cents), method, userId }, conn);
     await recalculate(businessId, sale, conn);
 
-    return salesService.hydrateSale(businessId, saleId, conn);
+    const updated = await salesService.hydrateSale(businessId, saleId, conn);
+    trackSale(conn, businessId, updated);
+    return updated;
   });
 }
 
