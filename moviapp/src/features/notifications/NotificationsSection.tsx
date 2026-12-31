@@ -9,7 +9,7 @@ import { NotificationItems } from './NotificationItems'
 import type { PushState } from './push'
 
 const ITEMS = [
-  { title: 'Cada venta', detail: 'Apenas se registra una venta, con el total.' },
+  { title: 'Cada venta', detail: 'Una venta nueva pendiente o finalizada, con el total y si está cobrada.' },
   { title: 'Ventas de hoy', detail: 'Resumen todos los días a las 21:00.' },
   { title: 'Deudas', detail: 'Lo que te deben clientes y lo que debés a proveedores, a las 09:00.' },
   { title: 'Stock bajo', detail: 'Al momento en que un talle o color llega al umbral o a 0.' },
